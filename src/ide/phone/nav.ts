@@ -7,6 +7,7 @@ export interface PhoneNav {
     back: () => void;
     theme: "dark" | "light";
     toggleTheme: () => void;
+    feedback: () => void;
 }
 
 export const PhoneNavContext = createContext<PhoneNav | null>(null);

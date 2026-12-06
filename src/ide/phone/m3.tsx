@@ -150,9 +150,8 @@ export function ExtendedFab({ icon: Icon, label, onClick, expanded }: { icon: Ic
             </span>
             <span
                 className={`overflow-hidden whitespace-nowrap transition-[max-width,padding] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${
-                    expanded ? "max-w-32 pr-4" : "max-w-0 pr-0"
-                }`}
-                style={{ marginLeft: expanded ? -6 : 0 }}
+                    expanded ? "-ml-1.5 max-w-32 pr-4" : "max-w-0 pr-0"
+                } compact:ml-0 compact:max-w-0 compact:pr-0`}
             >
                 {label}
             </span>
@@ -271,10 +270,12 @@ interface TextFieldProps {
     onChange: (value: string) => void;
     type?: string;
     multiline?: boolean;
+    /** Must match the container color, so the floating label cuts the outline cleanly */
+    labelClassName?: string;
 }
 
 /** Outlined text field with a floating label */
-export function OutlinedTextField({ label, value, onChange, type = "text", multiline = false }: TextFieldProps) {
+export function OutlinedTextField({ label, value, onChange, type = "text", multiline = false, labelClassName = "bg-surface" }: TextFieldProps) {
     const field =
         "peer m3-body-lg block w-full rounded border border-outline bg-transparent px-3 text-on-surface outline-none transition-colors placeholder:text-transparent focus:border-2 focus:border-primary focus:px-[11px]";
     return (
@@ -285,7 +286,7 @@ export function OutlinedTextField({ label, value, onChange, type = "text", multi
                 <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder=" " className={`${field} h-12 focus:h-12`} />
             )}
             <span
-                className={`m3-body-sm pointer-events-none absolute left-2 top-0 -translate-y-1/2 bg-surface px-1 text-on-surface-variant transition-all duration-150 peer-focus:top-0 peer-focus:text-[11px] peer-focus:text-primary peer-placeholder-shown:text-[14px] ${
+                className={`m3-body-sm pointer-events-none absolute left-2 top-0 -translate-y-1/2 ${labelClassName} px-1 text-on-surface-variant transition-all duration-150 peer-focus:top-0 peer-focus:text-[11px] peer-focus:text-primary peer-placeholder-shown:text-[14px] ${
                     multiline ? "peer-placeholder-shown:top-6" : "peer-placeholder-shown:top-1/2"
                 }`}
             >
@@ -326,8 +327,31 @@ export function NavigationBar({ items, active, onSelect }: { items: NavItem[]; a
                         type="button"
                         onClick={() => onSelect(tab)}
                         aria-current={selected ? "page" : undefined}
-                        className="group flex flex-1 flex-col items-center justify-center gap-1 pt-1"
+                        className="group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 pt-1"
                     >
+                        <span
+                            className={`m3-state grid h-7 w-12 compact:w-10 place-items-center rounded-full transition-colors duration-200 ${
+                                selected ? "bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"
+                            }`}
+                        >
+                            {selected ? <ActiveIcon size={19} /> : <Icon size={19} />}
+                        </span>
+                        <span className={`m3-label-sm max-w-full truncate px-0.5 compact:tracking-normal ${selected ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>{label}</span>
+                    </button>
+                );
+            })}
+        </nav>
+    );
+}
+
+/** Navigation rail: the wide-screen (foldable/tablet) counterpart of the navigation bar */
+export function NavigationRail({ items, active, onSelect }: { items: NavItem[]; active: PhoneTab; onSelect: (tab: PhoneTab) => void }) {
+    return (
+        <nav className="flex w-[72px] shrink-0 flex-col items-center gap-2 bg-surface pt-4" aria-label="App navigation">
+            {items.map(({ tab, label, icon: Icon, activeIcon: ActiveIcon }) => {
+                const selected = tab === active;
+                return (
+                    <button key={tab} type="button" onClick={() => onSelect(tab)} aria-current={selected ? "page" : undefined} className="flex w-full flex-col items-center gap-1">
                         <span
                             className={`m3-state grid h-7 w-12 place-items-center rounded-full transition-colors duration-200 ${
                                 selected ? "bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"

@@ -9,6 +9,8 @@ import TipsDialog from "./ide/ui/TipsDialog.tsx";
 import SearchEverywhere from "./ide/ui/SearchEverywhere.tsx";
 import { FILE_BY_ID, FILES } from "./ide/files.tsx";
 import Overview from "./overview/Overview.tsx";
+import FeedbackDialog from "./components/FeedbackDialog.tsx";
+import { DEFAULT_DEVICE, type Device, DEVICE_BY_ID, deviceLabel } from "./ide/devices.ts";
 import WelcomeDialog, { type ViewChoice } from "./overview/WelcomeDialog.tsx";
 
 const BOOTED_KEY = "kvrae-booted"; // session: splash already shown
@@ -61,6 +63,8 @@ export default function App() {
     const [welcomeOpen, setWelcomeOpen] = useState(() => !booting && needsWelcome);
     const [tipsOpen, setTipsOpen] = useState(() => !booting && !welcomeOpen && view === "ide" && shouldShowTips());
     const [searchOpen, setSearchOpen] = useState(false);
+    const [feedbackOpen, setFeedbackOpen] = useState(false);
+    const openFeedback = useCallback(() => setFeedbackOpen(true), []);
 
     // A shared link (#About.kt) opens that file; otherwise start on the README
     const [initialId] = useState(fileIdFromHash);
@@ -78,6 +82,13 @@ export default function App() {
 
     const [build, setBuild] = useState<BuildRequest | null>(null);
     const [launchKey, setLaunchKey] = useState(0);
+    const [device, setDevice] = useState<Device>(() => DEVICE_BY_ID[localStorage.getItem("kvrae-device") as Device["id"]] ?? DEFAULT_DEVICE);
+    const changeDevice = useCallback((next: Device) => {
+        localStorage.setItem("kvrae-device", next.id);
+        setDevice(next);
+        // Switching the emulator shows the app on it: make sure the preview is visible
+        setMode((m) => (m === "code" ? "split" : m));
+    }, []);
     const [status, setStatus] = useState<"synced" | "building" | "success">("synced");
 
     const openFile = useCallback(
@@ -206,9 +217,9 @@ export default function App() {
             setStatus("building");
             setBottomTab("build");
             setBottomOpen(true);
-            setBuild({ id: Date.now(), run });
+            setBuild({ id: Date.now(), run, device: deviceLabel(device) });
         },
-        [status]
+        [status, device]
     );
 
     const onBuildFinished = useCallback(
@@ -254,11 +265,14 @@ export default function App() {
                 view={view}
                 onViewChange={changeView}
                 onContact={contact}
+                onFeedback={openFeedback}
+                device={device}
+                onDeviceChange={changeDevice}
             />
 
             {view === "overview" ? (
                 <main className="min-h-0 flex-1">
-                    <Overview onOpenInIde={openInIde} />
+                    <Overview onOpenInIde={openInIde} onFeedback={openFeedback} />
                 </main>
             ) : (
             <>
@@ -293,7 +307,9 @@ export default function App() {
                             onLineSelect={setSelectedLine}
                             onOpen={openFile}
                             onRun={() => startBuild(true)}
+                            onFeedback={openFeedback}
                             launchKey={launchKey}
+                            device={device}
                         />
                     </div>
                     {bottomOpen && (
@@ -308,6 +324,9 @@ export default function App() {
                                 onRun={() => startBuild(true)}
                                 onBuild={() => startBuild(false)}
                                 onSearch={() => setSearchOpen(true)}
+                                onFeedback={openFeedback}
+                                device={device}
+                                onDeviceChange={changeDevice}
                             />
                         </div>
                     )}
@@ -327,6 +346,13 @@ export default function App() {
             {searchOpen && <SearchEverywhere onOpen={openFile} onClose={() => setSearchOpen(false)} />}
             {tipsOpen && <TipsDialog onClose={closeTips} />}
             {welcomeOpen && <WelcomeDialog onChoose={chooseView} />}
+            {feedbackOpen && (
+                <FeedbackDialog
+                    // Match the page underneath: the Overview's chosen theme, dark in the IDE
+                    theme={view === "overview" && localStorage.getItem("kvrae-overview-theme") === "light" ? "light" : "dark"}
+                    onClose={() => setFeedbackOpen(false)}
+                />
+            )}
             {/* Splash overlays the already-mounted IDE so its exit animation reveals it */}
             {booting && <SplashScreen {...splashChoices} onLaunch={changeView} onDone={finishBoot} />}
         </div>

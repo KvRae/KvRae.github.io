@@ -20,6 +20,7 @@ export type Lang = "kotlin" | "xml" | "gradle" | "markdown";
 export interface PreviewContext {
     onOpen: (fileId: string) => void;
     onRun: () => void;
+    onFeedback: () => void;
 }
 
 export interface IdeFile {

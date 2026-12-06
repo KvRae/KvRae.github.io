@@ -27,6 +27,14 @@ const FACE_RGB: Record<Face, string> = {
     java: "231,111,0",
 };
 
+/** Deep backgrounds tinted with each logo's color: the screen washes into them as the logo changes */
+const FACE_BG: Record<Face, string> = {
+    k: "#15130a",
+    android: "#06190f",
+    kotlin: "#120a28",
+    java: "#1e1005",
+};
+
 const ENTRANCE_MS = 1100; // icon spring + K draw before the steps start
 const STEP_MS = 900;
 const EXIT_MS = 850;
@@ -113,6 +121,10 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
     const [step, setStep] = useState(-1); // -1: entrance; STEPS.length: ready
     const [exit, setExit] = useState<{ view: ViewChoice; x: number; y: number; r: number } | null>(null);
     const launchRef = useRef<HTMLButtonElement>(null);
+    const iconRef = useRef<HTMLDivElement>(null);
+    const launchedRef = useRef(false);
+    // Color washes: each logo change grows a circle of its tint from the icon over the previous one
+    const [washes, setWashes] = useState<{ id: number; color: string; x: number; y: number }[]>([]);
     const ready = step >= STEPS.length;
 
     const skip = useCallback(() => setStep(STEPS.length), []);
@@ -124,10 +136,33 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
         return () => clearTimeout(id);
     }, [step, ready, reduced]);
 
+    const launchAt = useCallback(
+        (view: ViewChoice, x: number, y: number) => {
+            if (launchedRef.current) return;
+            launchedRef.current = true;
+            // Radius that just reaches the farthest corner, so the circle's pace is even on any screen
+            const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+            setExit({ view, x, y, r: radius });
+            onLaunch(view);
+        },
+        [onLaunch]
+    );
+
     useEffect(() => {
         if (ready) {
             launchRef.current?.focus();
-            return;
+            // Enter launches wherever focus is (it may be lost to a click on the background);
+            // a focused splash button keeps its own Enter/Space behaviour
+            const onKey = (e: KeyboardEvent) => {
+                if (e.key !== "Enter") return;
+                const active = document.activeElement;
+                if (active instanceof HTMLButtonElement && active.closest(".splash-root")) return;
+                e.preventDefault();
+                const r = launchRef.current?.getBoundingClientRect();
+                launchAt(primary.view, r ? r.left + r.width / 2 : window.innerWidth / 2, r ? r.top + r.height / 2 : window.innerHeight / 2);
+            };
+            window.addEventListener("keydown", onKey);
+            return () => window.removeEventListener("keydown", onKey);
         }
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Tab") return;
@@ -136,7 +171,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [ready, skip]);
+    }, [ready, skip, launchAt, primary.view]);
 
     useEffect(() => {
         if (!exit) return;
@@ -146,18 +181,23 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
 
     const launch = (view: ViewChoice) => (e: MouseEvent<HTMLElement>) => {
         e.stopPropagation();
-        if (exit) return;
         const r = e.currentTarget.getBoundingClientRect();
         // Keyboard "clicks" report 0,0: open from the button's center instead
-        const x = e.clientX || r.left + r.width / 2;
-        const y = e.clientY || r.top + r.height / 2;
-        // Radius that just reaches the farthest corner, so the circle's pace is even on any screen
-        const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-        setExit({ view, x, y, r: radius });
-        onLaunch(view);
+        launchAt(view, e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2);
     };
 
     const face: Face = ready || step < 0 ? "k" : STEPS[step].face;
+
+    const shownFace = useRef<Face>("k");
+    useEffect(() => {
+        if (face === shownFace.current) return;
+        shownFace.current = face;
+        const r = iconRef.current?.getBoundingClientRect();
+        const x = r ? r.left + r.width / 2 : window.innerWidth / 2;
+        const y = r ? r.top + r.height / 2 : window.innerHeight * 0.42;
+        // Keep the last two: the newest grows over the previous one, older ones are fully covered
+        setWashes((w) => [...w.slice(-1), { id: performance.now(), color: FACE_BG[face], x, y }]);
+    }, [face]);
     const rgb = FACE_RGB[face];
     // One key per logo appearance: remounting replays the flip-in and the tile bump (steps -1 and 0 share the drawing K)
     const faceKey = ready ? "end" : step < 1 ? "start" : String(step);
@@ -166,15 +206,27 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
 
     return (
         <div
-            className={`splash-root fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden bg-[#0e0e10] ${ready ? "" : "cursor-pointer"} ${
+            className={`splash-root fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden ${ready ? "" : "cursor-pointer"} ${
                 exit ? "splash-reveal" : ""
             }`}
-            style={exit ? ({ "--reveal-x": `${exit.x}px`, "--reveal-y": `${exit.y}px`, "--reveal-max": `${exit.r}px` } as CSSProperties) : undefined}
+            style={{
+                backgroundColor: FACE_BG.k,
+                ...(exit ? ({ "--reveal-x": `${exit.x}px`, "--reveal-y": `${exit.y}px`, "--reveal-max": `${exit.r}px` } as CSSProperties) : {}),
+            }}
             onClick={ready ? undefined : skip}
             role="status"
             aria-live="polite"
             aria-label={`Loading: ${status}`}
         >
+            {washes.map((w) => (
+                <div
+                    key={w.id}
+                    className="splash-wash pointer-events-none absolute inset-0"
+                    style={{ backgroundColor: w.color, "--wx": `${w.x}px`, "--wy": `${w.y}px` } as CSSProperties}
+                    aria-hidden
+                />
+            ))}
+
             {/* Ambient glow per logo color, cross-fading as the logo changes */}
             {(Object.keys(FACE_RGB) as Face[]).map((f) => (
                 <div key={f} className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${f === face ? "opacity-100" : "opacity-0"}`}>
@@ -187,12 +239,12 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
 
             <div className={`relative flex flex-col items-center ${exit ? "splash-exit-content" : ""}`}>
                 {/* App icon with pulse rings */}
-                <div className={`relative grid place-items-center ${exit ? "splash-exit-icon" : ""}`}>
+                <div ref={iconRef} className={`relative grid place-items-center ${exit ? "splash-exit-icon" : ""}`}>
                     <span className="splash-ring absolute h-28 w-28 rounded-[34%] border transition-colors duration-500" style={{ borderColor: `rgba(${rgb},0.4)` }} />
                     <span className="splash-ring absolute h-28 w-28 rounded-[34%] border transition-colors duration-500 [animation-delay:0.9s]" style={{ borderColor: `rgba(${rgb},0.3)` }} />
                     <div
                         key={`tile-${faceKey}`}
-                        className={`relative grid h-28 w-28 place-items-center rounded-[34%] border bg-gradient-to-br from-[#221f12] via-[#151410] to-[#0e0e10] transition-[border-color,box-shadow] duration-500 [perspective:600px] ${
+                        className={`relative grid h-28 w-28 place-items-center rounded-[34%] border bg-gradient-to-br from-white/[0.07] via-black/30 to-black/50 transition-[border-color,box-shadow] duration-500 [perspective:600px] ${
                             step < 0 ? "splash-icon" : "splash-tile-bump"
                         }`}
                         style={{ borderColor: `rgba(${rgb},0.3)`, boxShadow: `0 20px 60px -10px rgba(${rgb},0.4)` }}

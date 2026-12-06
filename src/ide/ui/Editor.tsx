@@ -3,6 +3,7 @@ import { FILE_BY_ID, type IdeFile, type PreviewContext } from "../files.tsx";
 import { TOKEN_CLASS } from "../tokens.ts";
 import FileIcon from "./FileIcon.tsx";
 import PhoneShell from "../phone/PhoneShell.tsx";
+import type { Device } from "../devices.ts";
 
 export type ViewMode = "code" | "split" | "design";
 
@@ -18,6 +19,7 @@ interface EditorProps extends PreviewContext {
     onLineSelect: (line: number) => void;
     /** Bumped when Run finishes: the phone plays its launch screen */
     launchKey: number;
+    device: Device;
 }
 
 function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selectedLine: number | null; onLineSelect: (line: number) => void }) {
@@ -47,19 +49,19 @@ function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selecte
     );
 }
 
-function PreviewPane({ file, ctx, launchKey }: { file: IdeFile; ctx: PreviewContext; launchKey: number }) {
+function PreviewPane({ file, ctx, launchKey, device }: { file: IdeFile; ctx: PreviewContext; launchKey: number; device: Device }) {
     return (
         <div className="flex h-full flex-col bg-ide-preview">
             <div className="flex h-8 shrink-0 items-center gap-2 border-b border-ide-border px-3 font-mono text-[11px] text-ide-muted">
                 <span className="h-2 w-2 rounded-full bg-ide-run" />
                 {file.previewName}
             </div>
-            <div className={`flex-1 overflow-auto ${file.previewIsDocument ? "" : "grid place-items-center p-6"}`}>
+            <div className={`flex-1 overflow-auto ${file.previewIsDocument ? "" : "grid grid-cols-[minmax(0,1fr)] place-items-center p-6"}`}>
                 {file.previewIsDocument ? (
                     <div key={file.id} className="contents">{file.renderPreview(ctx)}</div>
                 ) : (
                     // The phone stays mounted; only the screen inside it changes (keyed, so its state resets)
-                    <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} launchKey={launchKey}>
+                    <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} onFeedback={ctx.onFeedback} device={device} launchKey={launchKey}>
                         {file.renderPreview(ctx)}
                     </PhoneShell>
                 )}
@@ -75,11 +77,11 @@ const MODES: { mode: ViewMode; label: string; icon: typeof FiCode; desktopOnly?:
 ];
 
 export default function Editor(props: EditorProps) {
-    const { openTabs, activeId, mode, isDesktop, selectedLine, onSelect, onClose, onModeChange, onLineSelect, onOpen, onRun } = props;
+    const { openTabs, activeId, mode, isDesktop, selectedLine, onSelect, onClose, onModeChange, onLineSelect, onOpen, onRun, onFeedback } = props;
     const file = activeId ? FILE_BY_ID[activeId] : null;
     // Split needs width; phones fall back to Design
     const effectiveMode: ViewMode = mode === "split" && !isDesktop ? "design" : mode;
-    const ctx = { onOpen, onRun };
+    const ctx = { onOpen, onRun, onFeedback };
 
     return (
         <div className="flex h-full min-w-0 flex-col bg-ide-bg">
@@ -156,7 +158,7 @@ export default function Editor(props: EditorProps) {
                     )}
                     {effectiveMode !== "code" && (
                         <div className={effectiveMode === "split" ? "w-1/2 min-w-0" : "w-full min-w-0"}>
-                            <PreviewPane file={file} ctx={ctx} launchKey={props.launchKey} />
+                            <PreviewPane file={file} ctx={ctx} launchKey={props.launchKey} device={props.device} />
                         </div>
                     )}
                 </div>

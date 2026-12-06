@@ -1,5 +1,6 @@
 import { type PointerEvent, type ReactNode, useEffect, useState } from "react";
 import { MdBatteryFull, MdSignalCellularAlt, MdWifi } from "react-icons/md";
+import { DEFAULT_DEVICE, type Device } from "../ide/devices.ts";
 
 function useTunisClock() {
     const [now, setNow] = useState(() => new Date());
@@ -12,8 +13,12 @@ function useTunisClock() {
 
 interface PhoneMockupProps {
     children: ReactNode;
+    /** Frame profile (size, corners, navigation layout); defaults to the medium phone */
+    device?: Device;
     /** Pinned under the screen content, above the gesture bar (e.g. a navigation bar) */
     bottomBar?: ReactNode;
+    /** Pinned to the left of the screen content (e.g. a navigation rail on wide devices) */
+    sideBar?: ReactNode;
     /** Color scheme scope for everything on the screen (.m3-dark / .m3-light) */
     themeClass?: string;
     onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
@@ -22,20 +27,38 @@ interface PhoneMockupProps {
     className?: string;
 }
 
-/** Generic phone frame: status bar (Tunis time), punch-hole camera, screen, gesture bar. Sized to the viewport height. */
-export default function PhoneMockup({ children, bottomBar, themeClass = "m3-dark", onPointerDown, overlay, className = "" }: PhoneMockupProps) {
+/**
+ * Device frame: status bar (Tunis time), camera, screen, gesture bar. Sized to the viewport height;
+ * switching devices animates the frame to its new size.
+ */
+export default function PhoneMockup({
+    children,
+    device = DEFAULT_DEVICE,
+    bottomBar,
+    sideBar,
+    themeClass = "m3-dark",
+    onPointerDown,
+    overlay,
+    className = "",
+}: PhoneMockupProps) {
     const time = useTunisClock();
+    const tablet = device.id === "tablet";
 
     return (
-        <div data-tour="phone" className={`relative w-[280px] shrink-0 rounded-[2.75rem] border border-[#3a3a3c] bg-[#0a0a0b] p-2.5 shadow-[0_30px_80px_-20px_rgba(244,206,20,0.25)] ${className}`}>
+        <div
+            data-tour="phone"
+            className={`device-frame relative shrink-0 border border-[#3a3a3c] bg-[#0a0a0b] shadow-[0_30px_80px_-20px_rgba(244,206,20,0.25)] ${device.frame} ${className}`}
+        >
+            {/* Tablets keep the camera in the bezel */}
+            {tablet && <span className="absolute left-1/2 top-[5px] h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#1c1c1f] ring-1 ring-white/10" />}
             <div
-                className={`${themeClass} phone-screen relative flex h-[clamp(470px,calc(100dvh-400px),620px)] flex-col overflow-hidden rounded-[2.25rem] bg-surface font-sans text-on-surface transition-colors duration-300`}
+                className={`${themeClass} @container/phone phone-screen device-screen relative flex flex-col overflow-hidden bg-surface font-sans text-on-surface ${device.screen}`}
                 onPointerDown={onPointerDown}
             >
                 {/* Status bar */}
                 <div className="flex shrink-0 items-center justify-between bg-surface px-6 pb-1 pt-3 text-[11px] font-medium text-on-surface transition-colors duration-300">
                     <span>{time}</span>
-                    <span className="absolute left-1/2 top-3 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-black ring-1 ring-white/10" />
+                    {!tablet && <span className="absolute left-1/2 top-3 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-black ring-1 ring-white/10" />}
                     <span className="flex items-center gap-1">
                         <MdWifi size={13} />
                         <MdSignalCellularAlt size={13} />
@@ -43,7 +66,10 @@ export default function PhoneMockup({ children, bottomBar, themeClass = "m3-dark
                     </span>
                 </div>
 
-                <div className="relative min-h-0 flex-1">{children}</div>
+                <div className="relative flex min-h-0 flex-1">
+                    {sideBar}
+                    <div className="relative min-w-0 flex-1">{children}</div>
+                </div>
 
                 <div className={bottomBar ? "bg-surface-container" : "bg-surface"}>
                     {bottomBar}
@@ -52,6 +78,9 @@ export default function PhoneMockup({ children, bottomBar, themeClass = "m3-dark
                         <span className="h-1 w-24 rounded-full bg-on-surface/60" />
                     </div>
                 </div>
+
+                {/* Foldable hinge crease */}
+                {device.fold && <span className="pointer-events-none absolute inset-y-0 left-1/2 w-6 -translate-x-1/2 bg-gradient-to-r from-transparent via-black/15 to-transparent" aria-hidden />}
                 {overlay}
             </div>
         </div>

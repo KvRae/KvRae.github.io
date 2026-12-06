@@ -12,6 +12,7 @@ import {
     MdOpenInNew,
     MdOutlineArchitecture,
     MdOutlineMail,
+    MdOutlineRateReview,
     MdPlace,
     MdSchool,
     MdSend,
@@ -69,17 +70,17 @@ export function HomeScreen() {
                 <p className="m3-body-sm mt-1 inline-flex items-center gap-1 text-on-surface-variant">
                     <MdPlace size={13} /> {about.location}
                 </p>
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex gap-2 compact:w-full compact:flex-col">
                     <Button icon={MdDownload} href={resumeUrl} download={resumeFileName}>Résumé</Button>
                     <Button variant="outlined" icon={FaLinkedin} href={about.socials.linkedin}>LinkedIn</Button>
                 </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2 px-4">
+            <div className="mt-5 grid grid-cols-3 gap-2 px-4 compact:gap-1.5 compact:px-3">
                 {stats.map(([value, label]) => (
-                    <Card key={label} className="px-2 py-3 text-center">
+                    <Card key={label} className="px-2 py-3 text-center compact:px-1">
                         <p className="m3-title-lg font-medium text-primary">{value}</p>
-                        <p className="m3-label-sm text-on-surface-variant">{label}</p>
+                        <p className="m3-label-sm truncate text-on-surface-variant compact:tracking-normal">{label}</p>
                     </Card>
                 ))}
             </div>
@@ -169,7 +170,7 @@ export function WorkScreen() {
                                 <MdExpandMore size={20} className={`mt-2 shrink-0 text-on-surface-variant transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
                             </button>
                             {open && (
-                                <ul className="m3-expand space-y-1.5 pb-3 pl-[68px] pr-4">
+                                <ul className="m3-expand space-y-1.5 pb-3 pl-[68px] pr-4 compact:pl-6">
                                     {job.description.map((point) => (
                                         <li key={point} className="m3-body-md flex gap-2 text-on-surface-variant">
                                             <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-primary" />
@@ -220,8 +221,14 @@ export function SkillsScreen() {
 /* ---------- Reviews (strings.xml) ---------- */
 
 export function ReviewsScreen() {
+    const { feedback } = usePhone();
     return (
-        <Screen title="Reviews" subtitle="What people I've worked with say" actions={<ThemeToggle />}>
+        <Screen
+            title="Reviews"
+            subtitle="What people I've worked with say"
+            actions={<ThemeToggle />}
+            fab={{ icon: MdOutlineRateReview, label: "Leave feedback", onClick: feedback }}
+        >
             <ul className="space-y-2.5 px-4">
                 {testimonials.map((tm) => (
                     <li key={`${tm.name}-${tm.date}`}>

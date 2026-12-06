@@ -1,6 +1,13 @@
 @import url("https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&family=JetBrains+Mono:wght@400;600&display=swap");
 @import "tailwindcss";
 
+/* Phone screens narrower than 240px (Small Phone): tighter navigation, stacked buttons, smaller indents */
+@custom-variant compact {
+    @container phone (width < 240px) {
+        @slot;
+    }
+}
+
 /* Material 3-inspired dark tonal palette seeded from the KvRae gold (#F4CE14) */
 @theme {
     --font-sans: "Roboto Flex", system-ui, sans-serif;
@@ -226,6 +233,15 @@ body {
     transition: opacity 200ms ease-out;
     opacity: 0 !important;
 }
+/* Background wash: the new logo's tint grows as a circle from the icon */
+.splash-wash {
+    clip-path: circle(0px at var(--wx) var(--wy));
+    animation: splash-wash 1100ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+@keyframes splash-wash {
+    to { clip-path: circle(150vmax at var(--wx) var(--wy)); }
+}
+
 /* Launch: a circle opens from the Launch button and reveals the IDE underneath */
 @property --reveal-r {
     syntax: "<length>";
@@ -495,4 +511,39 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .tour-spotlight, .tour-card { transition: none; }
     .tour-pulse { animation: none; }
+}
+
+/* ---------- Feedback dialog ---------- */
+.m3-dialog {
+    animation: m3-dialog-in 320ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+@keyframes m3-dialog-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.94); }
+}
+.feedback-check {
+    animation: feedback-check 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes feedback-check {
+    from { transform: scale(0.3) rotate(-25deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .m3-dialog, .feedback-check { animation: none; }
+}
+
+/* ---------- Device switching ---------- */
+/* The frame glides to the new device's size and corners */
+.device-frame,
+.device-screen {
+    transition: width 550ms cubic-bezier(0.2, 0, 0, 1), height 550ms cubic-bezier(0.2, 0, 0, 1), border-radius 550ms cubic-bezier(0.2, 0, 0, 1),
+        padding 550ms cubic-bezier(0.2, 0, 0, 1), background-color 300ms;
+}
+.device-menu {
+    animation: device-menu-in 160ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes device-menu-in {
+    from { opacity: 0; transform: scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .device-frame, .device-screen { transition: none; }
+    .device-menu { animation: none; }
 }

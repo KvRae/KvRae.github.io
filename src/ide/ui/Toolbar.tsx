@@ -1,4 +1,4 @@
-import { FiBriefcase, FiCode, FiDownload, FiHelpCircle, FiMail, FiMenu, FiPlay, FiSearch, FiSmartphone, FiTool } from "react-icons/fi";
+import { FiBriefcase, FiCode, FiDownload, FiHelpCircle, FiMail, FiMenu, FiMessageSquare, FiPlay, FiSearch, FiTool } from "react-icons/fi";
 import type { ViewChoice } from "../../overview/WelcomeDialog.tsx";
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
 import { VscSourceControl } from "react-icons/vsc";
@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Logo } from "../../components/ui.tsx";
 import AndroidHead from "../../components/AndroidHead.tsx";
 import { about, resumeFileName, resumeUrl } from "../../utils/content.ts";
+import DeviceMenu from "./DeviceMenu.tsx";
+import type { Device } from "../devices.ts";
 
 interface ToolbarProps {
     building: boolean;
@@ -17,9 +19,12 @@ interface ToolbarProps {
     view: ViewChoice;
     onViewChange: (view: ViewChoice) => void;
     onContact: () => void;
+    onFeedback: () => void;
+    device: Device;
+    onDeviceChange: (device: Device) => void;
 }
 
-export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onTips, view, onViewChange, onContact }: ToolbarProps) {
+export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onTips, view, onViewChange, onContact, onFeedback, device, onDeviceChange }: ToolbarProps) {
     const ide = view === "ide";
     // Tap toggles the logo flip on touch screens; hover/focus flips it on desktop
     const [logoFlipped, setLogoFlipped] = useState(false);
@@ -93,9 +98,9 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
 
             {ide && (
             <>
-            <span className="hidden items-center gap-1.5 rounded px-2 py-1 text-ide-muted xl:inline-flex">
-                <FiSmartphone /> Phone API 35
-            </span>
+            <div className="hidden lg:block">
+                <DeviceMenu device={device} onChange={onDeviceChange} />
+            </div>
             <button
                 onClick={onRun}
                 data-tour="run"
@@ -117,6 +122,15 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
             </>
             )}
 
+            <button
+                onClick={onFeedback}
+                data-tour="feedback"
+                className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text"
+                title="Share your feedback"
+                aria-label="Feedback"
+            >
+                <FiMessageSquare size={13} /> <span className="hidden lg:inline">Feedback</span>
+            </button>
             <button
                 onClick={onContact}
                 className="inline-flex items-center gap-1.5 rounded border border-ide-border px-2 py-1 text-ide-text hover:bg-ide-hover"

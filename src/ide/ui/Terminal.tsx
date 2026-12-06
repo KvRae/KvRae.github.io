@@ -8,6 +8,7 @@ interface TerminalProps {
     onRun: () => void;
     onBuild: () => void;
     onSearch: () => void;
+    onFeedback: () => void;
 }
 
 type Entry = { kind: "in" | "out" | "err"; text: string };
@@ -25,6 +26,7 @@ const HELP = `Available commands:
   contact           How to reach me
   resume            Download my résumé (PDF)
   search            Open Search Everywhere
+  feedback          Tell me what you think of this site
   ./gradlew build   Build the app
   run               Build and launch the app
   clear             Clear the terminal`;
@@ -36,7 +38,7 @@ const findFile = (name: string) => {
         ?? FILES.find((f) => f.name.toLowerCase().startsWith(n));
 };
 
-export default function Terminal({ onOpen, onRun, onBuild, onSearch }: TerminalProps) {
+export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback }: TerminalProps) {
     const [entries, setEntries] = useState<Entry[]>([{ kind: "out", text: "Welcome! Type help to see what you can do." }]);
     const [input, setInput] = useState("");
     const [history, setHistory] = useState<string[]>([]);
@@ -80,6 +82,9 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch }: TerminalP
             case "search":
                 onSearch();
                 return [];
+            case "feedback":
+                onFeedback();
+                return [{ kind: "out", text: "Opening the feedback form… thanks for taking a minute!" }];
             case "run":
                 onRun();
                 return [{ kind: "out", text: "Running 'app'… see the Build tab." }];

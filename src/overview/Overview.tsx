@@ -40,6 +40,7 @@ import { OutlinedTextField } from "../ide/phone/m3.tsx";
 interface OverviewProps {
     /** Switch to the IDE with a given file open */
     onOpenInIde: (fileId: string) => void;
+    onFeedback: () => void;
 }
 
 const THEME_KEY = "kvrae-overview-theme";
@@ -319,7 +320,7 @@ function Skills() {
     );
 }
 
-function Apps({ onOpenInIde }: OverviewProps) {
+function Apps({ onOpenInIde }: Pick<OverviewProps, "onOpenInIde">) {
     return (
         <Section id="apps" title="Android apps I've built" subtitle="Published apps and Android projects, with links to try them.">
             <ul className="grid gap-4 sm:grid-cols-2">
@@ -446,7 +447,7 @@ function Education() {
     );
 }
 
-function Reviews() {
+function Reviews({ onFeedback }: { onFeedback: () => void }) {
     const track = useRef<HTMLUListElement>(null);
     const scroll = (dir: number) => track.current?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: "smooth" });
     return (
@@ -455,9 +456,12 @@ function Reviews() {
             title="What people say"
             subtitle="Feedback from people I've worked with."
             action={
-                <div className="hidden gap-1 sm:flex">
-                    <IconBtn icon={MdChevronLeft} label="Previous reviews" onClick={() => scroll(-1)} />
-                    <IconBtn icon={MdChevronRight} label="Next reviews" onClick={() => scroll(1)} />
+                <div className="flex items-center gap-1">
+                    <span className="hidden gap-1 sm:flex">
+                        <IconBtn icon={MdChevronLeft} label="Previous reviews" onClick={() => scroll(-1)} />
+                        <IconBtn icon={MdChevronRight} label="Next reviews" onClick={() => scroll(1)} />
+                    </span>
+                    <M3Button variant="tonal" icon={MdOutlineRateReview} onClick={onFeedback} className="ml-1">Leave feedback</M3Button>
                 </div>
             }
         >
@@ -531,7 +535,7 @@ function Contact({ onSnack }: { onSnack: (message: string) => void }) {
 /* ---------- Page ---------- */
 
 /** Plain-language, one-page summary for recruiters in Material 3: no code, no IDE concepts. */
-export default function Overview({ onOpenInIde }: OverviewProps) {
+export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
     const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
     const [active, setActive] = useState<SectionId>("about");
     const [scrolled, setScrolled] = useState(false);
@@ -603,7 +607,7 @@ export default function Overview({ onOpenInIde }: OverviewProps) {
                     <Apps onOpenInIde={onOpenInIde} />
                     <Experience />
                     <Education />
-                    <Reviews />
+                    <Reviews onFeedback={onFeedback} />
                     <Contact onSnack={setSnack} />
 
                     <footer className="relative overflow-hidden rounded-[28px] bg-surface-container p-8 text-center">

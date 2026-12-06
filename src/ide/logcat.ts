@@ -59,7 +59,7 @@ export function careerLog(): LogEntry[] {
 
 const kotlinFiles = FILES.filter((f) => f.lang === "kotlin").length;
 
-export function buildOutput(run: boolean): string[] {
+export function buildOutput(run: boolean, device = "Medium Phone API 35"): string[] {
     const lines = [
         "> Configure project :app",
         "> Task :app:preBuild UP-TO-DATE",
@@ -75,7 +75,7 @@ export function buildOutput(run: boolean): string[] {
         "34 actionable tasks: 9 executed, 25 up-to-date",
     ];
     if (run) {
-        lines.push("", "Installing APK 'app-debug.apk' on 'Phone API 35'", "Launching 'app' on Phone API 35.", "$ adb shell am start -n dev.kvrae.portfolio/.MainActivity");
+        lines.push("", `Installing APK 'app-debug.apk' on '${device}'`, `Launching 'app' on ${device}.`, "$ adb shell am start -n dev.kvrae.portfolio/.MainActivity");
     }
     return lines;
 }

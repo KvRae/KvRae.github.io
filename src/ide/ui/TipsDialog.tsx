@@ -51,6 +51,13 @@ const TIPS: Tip[] = [
         hints: { "bottom-tabs": "Click a tab to switch", "bottom-toggle": "Tap here to open the panel" },
     },
     {
+        title: "Tell me what you think",
+        body: "Liked something, or spotted a bug? Leave a quick rating and a few words. It goes straight to me.",
+        targets: ["feedback"],
+        hints: { feedback: "Click to leave feedback" },
+        closeOnTargetClick: true,
+    },
+    {
         title: "Prefer a simple résumé?",
         body: "Switch to Overview anytime for a plain one-page summary: experience, apps, skills and a contact form.",
         targets: ["view-toggle"],

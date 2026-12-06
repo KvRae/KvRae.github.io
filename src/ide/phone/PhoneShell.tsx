@@ -5,7 +5,8 @@ import PhoneMockup from "../../components/PhoneMockup.tsx";
 import { Logo } from "../../components/ui.tsx";
 import { spawnRipple } from "../../utils/ripple.ts";
 import { startDragScroll } from "../../utils/dragScroll.ts";
-import { NavigationBar, type NavItem } from "./m3.tsx";
+import { NavigationBar, NavigationRail, type NavItem } from "./m3.tsx";
+import type { Device } from "../devices.ts";
 import { type PhoneNav, PhoneNavContext, type PhoneTab } from "./nav.ts";
 
 const NAV_ITEMS: NavItem[] = [
@@ -35,13 +36,15 @@ interface PhoneShellProps {
     /** Detail screens slide in over their tab and hide the navigation bar */
     detail: boolean;
     onOpen: (fileId: string) => void;
+    onFeedback: () => void;
+    device: Device;
     /** Bumped by Run: plays the app launch screen */
     launchKey: number;
     children: ReactNode;
 }
 
 /** The persistent Material 3 app around every screen: frame, theme, navigation bar, ripples, launch screen. */
-export default function PhoneShell({ screenKey, tab, detail, onOpen, launchKey, children }: PhoneShellProps) {
+export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback, device, launchKey, children }: PhoneShellProps) {
     const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
     const [launching, setLaunching] = useState(false);
 
@@ -60,8 +63,8 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, launchKey, 
     }, []);
 
     const nav = useMemo<PhoneNav>(
-        () => ({ open: onOpen, back: () => onOpen(TAB_FILE[tab]), theme, toggleTheme }),
-        [onOpen, tab, theme, toggleTheme]
+        () => ({ open: onOpen, back: () => onOpen(TAB_FILE[tab]), theme, toggleTheme, feedback: onFeedback }),
+        [onOpen, tab, theme, toggleTheme, onFeedback]
     );
 
     return (
@@ -83,7 +86,9 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, launchKey, 
                         </div>
                     )
                 }
-                bottomBar={detail ? undefined : <NavigationBar items={NAV_ITEMS} active={tab} onSelect={(t) => onOpen(TAB_FILE[t])} />}
+                device={device}
+                bottomBar={detail || device.rail ? undefined : <NavigationBar items={NAV_ITEMS} active={tab} onSelect={(t) => onOpen(TAB_FILE[t])} />}
+                sideBar={detail || !device.rail ? undefined : <NavigationRail items={NAV_ITEMS} active={tab} onSelect={(t) => onOpen(TAB_FILE[t])} />}
             >
                 <div key={screenKey} className={`h-full ${detail ? "m3-slide-in" : "m3-fade-through"}`}>
                     {children}
