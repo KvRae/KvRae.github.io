@@ -409,7 +409,7 @@ function Apps({ onOpenInIde }: Pick<OverviewProps, "onOpenInIde">) {
                     >
                         <div className="flex items-center gap-4">
                             <div className="transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-6 group-hover:scale-110">
-                                <AppIcon name={app.name} />
+                                <AppIcon name={app.name} icon={app.icon} />
                             </div>
                             <div className="min-w-0">
                                 <h3 className="truncate text-[22px] leading-7">{app.name}</h3>

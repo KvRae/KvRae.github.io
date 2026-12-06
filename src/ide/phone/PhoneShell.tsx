@@ -7,6 +7,7 @@ import { spawnRipple } from "../../utils/ripple.ts";
 import { startDragScroll } from "../../utils/dragScroll.ts";
 import { NavigationBar, NavigationRail, type NavItem } from "./m3.tsx";
 import type { Device } from "../devices.ts";
+import type { AppId } from "../apps.ts";
 import { type PhoneNav, PhoneNavContext, type PhoneTab } from "./nav.ts";
 
 const NAV_ITEMS: NavItem[] = [
@@ -37,6 +38,7 @@ interface PhoneShellProps {
     detail: boolean;
     onOpen: (fileId: string) => void;
     onFeedback: () => void;
+    onRunApp: (id: AppId) => void;
     device: Device;
     /** Bumped by Run: plays the app launch screen */
     launchKey: number;
@@ -44,7 +46,7 @@ interface PhoneShellProps {
 }
 
 /** The persistent Material 3 app around every screen: frame, theme, navigation bar, ripples, launch screen. */
-export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback, device, launchKey, children }: PhoneShellProps) {
+export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback, onRunApp, device, launchKey, children }: PhoneShellProps) {
     const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
     const [launching, setLaunching] = useState(false);
 
@@ -63,8 +65,8 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
     }, []);
 
     const nav = useMemo<PhoneNav>(
-        () => ({ open: onOpen, back: () => onOpen(TAB_FILE[tab]), theme, toggleTheme, feedback: onFeedback }),
-        [onOpen, tab, theme, toggleTheme, onFeedback]
+        () => ({ open: onOpen, back: () => onOpen(TAB_FILE[tab]), theme, toggleTheme, feedback: onFeedback, runApp: onRunApp }),
+        [onOpen, tab, theme, toggleTheme, onFeedback, onRunApp]
     );
 
     return (

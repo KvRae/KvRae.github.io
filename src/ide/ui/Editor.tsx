@@ -4,6 +4,9 @@ import { TOKEN_CLASS } from "../tokens.ts";
 import FileIcon from "./FileIcon.tsx";
 import PhoneShell from "../phone/PhoneShell.tsx";
 import type { Device } from "../devices.ts";
+import type { AppId } from "../apps.ts";
+import EasyKitchenApp from "../apps/easykitchen/EasyKitchenApp.tsx";
+import { AppIconSmall } from "./RunConfigMenu.tsx";
 
 export type ViewMode = "code" | "split" | "design";
 
@@ -20,6 +23,9 @@ interface EditorProps extends PreviewContext {
     /** Bumped when Run finishes: the phone plays its launch screen */
     launchKey: number;
     device: Device;
+    /** App the emulator is running (run configuration) */
+    runningApp: AppId;
+    onRunApp: (id: AppId) => void;
 }
 
 function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selectedLine: number | null; onLineSelect: (line: number) => void }) {
@@ -49,19 +55,47 @@ function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selecte
     );
 }
 
-function PreviewPane({ file, ctx, launchKey, device }: { file: IdeFile; ctx: PreviewContext; launchKey: number; device: Device }) {
+interface PreviewPaneProps {
+    file: IdeFile;
+    ctx: PreviewContext;
+    launchKey: number;
+    device: Device;
+    runningApp: AppId;
+    onRunApp: (id: AppId) => void;
+}
+
+function PreviewPane({ file, ctx, launchKey, device, runningApp, onRunApp }: PreviewPaneProps) {
+    // README is a document; every other preview is the emulator, showing whichever app was run last
+    const otherApp = !file.previewIsDocument && runningApp !== "kvrae";
     return (
         <div className="flex h-full flex-col bg-ide-preview">
             <div className="flex h-8 shrink-0 items-center gap-2 border-b border-ide-border px-3 font-mono text-[12.5px] text-ide-muted">
                 <span className="h-2 w-2 rounded-full bg-ide-run" />
-                {file.previewName}
+                {otherApp ? (
+                    <>
+                        <AppIconSmall id={runningApp} className="h-3.5 w-3.5" />
+                        <span className="truncate">EasyKitchenApp · com.kvrae.easykitchen</span>
+                        <button
+                            type="button"
+                            onClick={() => onRunApp("kvrae")}
+                            className="ml-auto shrink-0 rounded border border-ide-border px-2 py-0.5 font-sans text-[12px] text-ide-text hover:bg-ide-hover"
+                            title="Run my portfolio app on the emulator again"
+                        >
+                            Run portfolio app
+                        </button>
+                    </>
+                ) : (
+                    file.previewName
+                )}
             </div>
             <div className={`flex-1 overflow-auto ${file.previewIsDocument ? "" : "grid grid-cols-[minmax(0,1fr)] place-items-center p-6"}`}>
                 {file.previewIsDocument ? (
                     <div key={file.id} className="contents">{file.renderPreview(ctx)}</div>
+                ) : otherApp ? (
+                    <EasyKitchenApp device={device} launchKey={launchKey} />
                 ) : (
                     // The phone stays mounted; only the screen inside it changes (keyed, so its state resets)
-                    <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} onFeedback={ctx.onFeedback} device={device} launchKey={launchKey}>
+                    <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} onFeedback={ctx.onFeedback} onRunApp={onRunApp} device={device} launchKey={launchKey}>
                         {file.renderPreview(ctx)}
                     </PhoneShell>
                 )}
@@ -158,7 +192,7 @@ export default function Editor(props: EditorProps) {
                     )}
                     {effectiveMode !== "code" && (
                         <div className={effectiveMode === "split" ? "w-1/2 min-w-0" : "w-full min-w-0"}>
-                            <PreviewPane file={file} ctx={ctx} launchKey={props.launchKey} device={props.device} />
+                            <PreviewPane file={file} ctx={ctx} launchKey={props.launchKey} device={props.device} runningApp={props.runningApp} onRunApp={props.onRunApp} />
                         </div>
                     )}
                 </div>

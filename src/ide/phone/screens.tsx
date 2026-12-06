@@ -10,6 +10,7 @@ import {
     MdImage,
     MdLightMode,
     MdOpenInNew,
+    MdPlayArrow,
     MdOutlineArchitecture,
     MdOutlineMail,
     MdOutlineRateReview,
@@ -27,6 +28,7 @@ import { about, asset, companyCount, resumeFileName, resumeUrl, currentRole, exp
 import { isAndroidProject, PLATFORM_LABELS, type Project, projects, storeLabel } from "../../utils/projects.ts";
 import useContactForm from "../../utils/useContactForm.ts";
 import { pascal } from "../tokens.ts";
+import { APPS } from "../apps.ts";
 import {
     AssistChip,
     Button,
@@ -102,7 +104,7 @@ export function HomeScreen() {
                         onClick={() => open(projectFileId(project))}
                         className="m3-state w-28 shrink-0 snap-start rounded-xl bg-surface-container-low p-3 text-left shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
                     >
-                        <AppIcon name={project.name} />
+                        <AppIcon name={project.name} icon={project.icon} />
                         <p className="m3-title-sm mt-2 truncate">{project.name}</p>
                         <p className="m3-label-sm text-on-surface-variant">{project.playstore ? "On the store" : PLATFORM_LABELS[project.platform]}</p>
                     </button>
@@ -116,7 +118,7 @@ export function HomeScreen() {
                         {otherProjects.map((project) => (
                             <li key={project.name}>
                                 <ListItem
-                                    leading={<AppIcon name={project.name} size="sm" />}
+                                    leading={<AppIcon name={project.name} icon={project.icon} size="sm" />}
                                     headline={project.name}
                                     supporting={<span className="line-clamp-1">{project.description}</span>}
                                     trailing={<MdChevronRight size={20} />}
@@ -323,13 +325,15 @@ export function ContactScreen() {
 /* ---------- App details (one per project file) ---------- */
 
 export function AppDetailScreen({ project }: { project: Project }) {
-    const { back } = usePhone();
+    const { back, runApp } = usePhone();
     const shots = project.screenshots ?? [];
+    // Apps with a web build can run on the emulator
+    const runnable = APPS.find((a) => a.id !== "kvrae" && a.launchFile === `project-${pascal(project.name)}`);
 
     return (
         <Screen title={project.name} variant="small" onBack={back}>
             <div className="flex items-center gap-4 px-4 pt-2">
-                <AppIcon name={project.name} size="lg" />
+                <AppIcon name={project.name} icon={project.icon} size="lg" />
                 <div className="min-w-0">
                     <h2 className="m3-headline-sm truncate">{project.name}</h2>
                     <p className="m3-label-lg text-primary">{about.fullName.trim()}</p>
@@ -338,6 +342,11 @@ export function AppDetailScreen({ project }: { project: Project }) {
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2 px-4">
+                {runnable && (
+                    <Button icon={MdPlayArrow} onClick={() => runApp(runnable.id)} className="w-full">
+                        Run it on this phone
+                    </Button>
+                )}
                 {project.playstore && (
                     <Button icon={MdShop} href={project.playstore} className="w-full">
                         {storeLabel(project.playstore).replace(/^Get it on /, "Install from ")}

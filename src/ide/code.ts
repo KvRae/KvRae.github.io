@@ -125,6 +125,7 @@ export function projectCode(project: Project, objectName: string, pkg: string): 
         arg(1, "name", t.str(project.name)),
         arg(1, "description", t.str(project.description)),
         arg(1, "platform", [t.type("Platform"), t.p("."), t.prop(PLATFORM_ENUM[project.platform])]),
+        ...(project.icon ? [arg(1, "icon", [t.type("R"), t.p("."), t.prop("mipmap"), t.p("."), t.prop("ic_launcher")])] : []),
         ...stringList(1, "stack", project.stack),
         ...(project.playstore ? [arg(1, "store", t.str(project.playstore))] : []),
         ...(project.github ? [arg(1, "github", t.str(project.github))] : []),

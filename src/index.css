@@ -1,9 +1,20 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&family=Poppins:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 /* Phone screens narrower than 240px (Small Phone): tighter navigation, stacked buttons, smaller indents */
 @custom-variant compact {
     @container phone (width < 240px) {
+        @slot;
+    }
+}
+/* M3 window size classes on the emulator screen (≈0.65 px per dp): medium = foldable (600dp+), expanded = tablet (840dp+) */
+@custom-variant medium {
+    @container phone (width >= 380px) {
+        @slot;
+    }
+}
+@custom-variant expanded {
+    @container phone (width >= 540px) {
         @slot;
     }
 }
@@ -14,6 +25,8 @@
     --font-mono: "Fira Code", ui-monospace, monospace;
     /* The phone app keeps the Android system font */
     --font-phone: "Roboto Flex", system-ui, sans-serif;
+    /* Easy Kitchen's own typeface (Poppins), only inside that app's screens */
+    --font-poppins: "Poppins", system-ui, sans-serif;
 
     --color-surface: #111112;
     --color-surface-container-low: #161618;
@@ -38,6 +51,7 @@
     --color-secondary-container: #4f462a;
     --color-on-secondary-container: #f0e2bb;
     --color-tertiary: #acd0a9;
+    --color-on-tertiary: #1a3a1d;
     --color-tertiary-container: #2f4d30;
     --color-on-tertiary-container: #c8ecc4;
     --color-inverse-surface: #e8e2d4;
@@ -469,6 +483,69 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     color-scheme: light;
 }
 
+/* Easy Kitchen's color schemes (ui/theme/Color.kt in that project), on the same roles so the M3 components re-theme.
+   The app sets no surface-container levels; these are warm steps between its surface and surfaceVariant. */
+.ek-light {
+    --color-primary: #ed6e62;
+    --color-on-primary: #ffffff;
+    --color-primary-container: #ffdcd6;
+    --color-on-primary-container: #3b0d06;
+    --color-secondary: #5b7d97;
+    --color-on-secondary: #ffffff;
+    --color-secondary-container: #d3e1f0;
+    --color-on-secondary-container: #1b2e3f;
+    --color-tertiary: #f4a88b;
+    --color-on-tertiary: #ffffff;
+    --color-tertiary-container: #ffe8e1;
+    --color-on-tertiary-container: #4a1a0e;
+    --color-surface: #fffbf9;
+    --color-surface-container-lowest: #ffffff;
+    --color-surface-container-low: #fdf4f2;
+    --color-surface-container: #faefec;
+    --color-surface-container-high: #f7eae7;
+    --color-surface-container-highest: #f5e6e3;
+    --color-surface-bright: #fffbf9;
+    --color-on-surface: #1f1b16;
+    --color-on-surface-variant: #504540;
+    --color-outline: #84746b;
+    --color-outline-variant: #d8c8c3;
+    --color-inverse-surface: #35302a;
+    --color-inverse-on-surface: #f9f0e8;
+    --color-inverse-primary: #ffb4a8;
+    --color-error: #ba1a1a;
+    color-scheme: light;
+}
+.ek-dark {
+    --color-primary: #ffb4a8;
+    --color-on-primary: #5c1b0f;
+    --color-primary-container: #8e2d23;
+    --color-on-primary-container: #ffdad4;
+    --color-secondary: #b7c9e0;
+    --color-on-secondary: #1b3047;
+    --color-secondary-container: #3a4a63;
+    --color-on-secondary-container: #d3e1f0;
+    --color-tertiary: #ffb4a8;
+    --color-on-tertiary: #5c1f15;
+    --color-tertiary-container: #8e3f2f;
+    --color-on-tertiary-container: #ffe8e1;
+    --color-surface: #0f0d0c;
+    --color-surface-container-lowest: #0a0908;
+    --color-surface-container-low: #141211;
+    --color-surface-container: #1a1716;
+    --color-surface-container-high: #201c1a;
+    --color-surface-container-highest: #26211f;
+    --color-surface-bright: #2e2826;
+    --color-on-surface: #ebe0de;
+    --color-on-surface-variant: #d8c2be;
+    --color-outline: #9a8a84;
+    --color-outline-variant: #534341;
+    --color-inverse-surface: #ebe0de;
+    --color-inverse-on-surface: #362e2d;
+    --color-inverse-primary: #ed6e62;
+    --color-error: #ffb4ab;
+    color-scheme: dark;
+}
+
 /* Components layer, so Tailwind utilities (absolute, text-[…]) can still override these */
 @layer components {
 /* M3 type scale, sized for the 260px-wide phone screen */
@@ -559,6 +636,44 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     .m3-fade-through, .m3-slide-in, .m3-expand, .m3-snackbar, .m3-launch-icon { animation: none; }
     .m3-launch { animation-duration: 300ms; }
     .m3-ripple-wave { display: none; }
+}
+
+/* ---------- Easy Kitchen (web mock of the app) ---------- */
+
+.ek-shimmer { background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--color-surface) 55%, transparent) 50%, transparent 70%); background-size: 200% 100%; animation: ek-shimmer 1.3s linear infinite; }
+@keyframes ek-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+/* Splash: scale 0.3 → 1 and fade in over 1 s (FastOutSlowIn) */
+.ek-splash-logo { animation: ek-splash-logo 1000ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes ek-splash-logo { from { opacity: 0; transform: scale(0.3); } }
+/* Onboarding: steps slide in from the side they come from; the illustration bobs */
+.ek-slide-left { animation: ek-slide-left 380ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes ek-slide-left { from { opacity: 0; transform: translateX(40%); } }
+.ek-slide-right { animation: ek-slide-right 380ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes ek-slide-right { from { opacity: 0; transform: translateX(-40%); } }
+.ek-bob { animation: ek-bob 2600ms ease-in-out infinite alternate; }
+@keyframes ek-bob { to { transform: translateY(-8px) scale(1.02); } }
+.ek-float { animation: ek-float 3s ease-in-out infinite alternate; }
+@keyframes ek-float { from { transform: translateY(4px) rotate(-6deg); } to { transform: translateY(-6px) rotate(6deg); } }
+.ek-fade-in { animation: ek-fade-in 600ms 100ms ease-out both; }
+@keyframes ek-fade-in { from { opacity: 0; } }
+.ek-rise { animation: ek-rise 600ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes ek-rise { from { opacity: 0; transform: translateY(20px); } }
+.ek-back-in { animation: ek-back-in 300ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes ek-back-in { from { opacity: 0; transform: translateX(-24px); } }
+.ek-scale-in { animation: ek-scale-in 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes ek-scale-in { from { transform: scale(0.5); } }
+.ek-pop { animation: ek-pop 360ms cubic-bezier(0.34, 1.8, 0.64, 1) both; }
+@keyframes ek-pop { from { transform: scale(0.4); } }
+.ek-scrim { animation: ek-fade-in 220ms ease-out both; }
+.ek-drawer { animation: ek-drawer 320ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes ek-drawer { from { transform: translateX(-100%); } }
+.ek-sheet { animation: ek-sheet 340ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes ek-sheet { from { transform: translateY(100%); } }
+.ek-dialog { animation: ek-dialog 240ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes ek-dialog { from { opacity: 0; transform: scale(0.9); } }
+.ek-fab { animation: ek-dialog 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+    .ek-shimmer, .ek-splash-logo, .ek-slide-left, .ek-slide-right, .ek-bob, .ek-float, .ek-fade-in, .ek-rise, .ek-back-in, .ek-scale-in, .ek-pop, .ek-scrim, .ek-drawer, .ek-sheet, .ek-dialog, .ek-fab { animation: none; }
 }
 
 /* ---------- Overview (recruiter page) motion ---------- */

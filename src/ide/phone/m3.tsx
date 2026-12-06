@@ -309,14 +309,14 @@ export function Snackbar({ message, onDismiss }: { message: string; onDismiss: (
 
 /* ---------- Navigation bar ---------- */
 
-export interface NavItem {
-    tab: PhoneTab;
+export interface NavItem<T extends string = PhoneTab> {
+    tab: T;
     label: string;
     icon: IconType;
     activeIcon: IconType;
 }
 
-export function NavigationBar({ items, active, onSelect }: { items: NavItem[]; active: PhoneTab; onSelect: (tab: PhoneTab) => void }) {
+export function NavigationBar<T extends string = PhoneTab>({ items, active, onSelect }: { items: NavItem<T>[]; active: T; onSelect: (tab: T) => void }) {
     return (
         <nav className="flex h-[60px] shrink-0 bg-surface-container" aria-label="App navigation">
             {items.map(({ tab, label, icon: Icon, activeIcon: ActiveIcon }) => {
@@ -345,7 +345,7 @@ export function NavigationBar({ items, active, onSelect }: { items: NavItem[]; a
 }
 
 /** Navigation rail: the wide-screen (foldable/tablet) counterpart of the navigation bar */
-export function NavigationRail({ items, active, onSelect }: { items: NavItem[]; active: PhoneTab; onSelect: (tab: PhoneTab) => void }) {
+export function NavigationRail<T extends string = PhoneTab>({ items, active, onSelect }: { items: NavItem<T>[]; active: T; onSelect: (tab: T) => void }) {
     return (
         <nav className="flex w-[72px] shrink-0 flex-col items-center gap-2 bg-surface pt-4" aria-label="App navigation">
             {items.map(({ tab, label, icon: Icon, activeIcon: ActiveIcon }) => {

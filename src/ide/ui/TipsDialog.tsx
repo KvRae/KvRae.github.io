@@ -45,6 +45,12 @@ const TIPS: Tip[] = [
         hints: { run: "Click Run" },
     },
     {
+        title: "Try another app",
+        body: "The menu next to Run picks which app the emulator runs. Choose easy-kitchen to try my recipe app, with its own screens, recipes and AI chef.",
+        targets: ["run-config"],
+        hints: { "run-config": "Click to choose an app" },
+    },
+    {
         title: "My career as a live log",
         body: "Logcat streams my career history as log lines. The Profiler shows the tools I develop with, and the Terminal tab understands commands like help, whoami and tools.",
         targets: ["bottom-tabs", "bottom-toggle"],

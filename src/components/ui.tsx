@@ -1,3 +1,4 @@
+import { asset } from "../utils/content.ts";
 import type { ReactNode } from "react";
 import { FiPlay } from "react-icons/fi";
 import { K_PATH } from "./logoPath.ts";
@@ -36,8 +37,12 @@ export function StoreButton({ url, compact = false }: { url: string; compact?: b
 }
 
 /** Rounded-square "launcher icon" with the project's initial (stand-in until real app icons exist). */
-export function AppIcon({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
+export function AppIcon({ name, icon, size = "md" }: { name: string; icon?: string; size?: "sm" | "md" | "lg" }) {
     const sizes = { sm: "h-9 w-9 rounded-xl text-base", md: "h-12 w-12 rounded-2xl text-xl", lg: "h-16 w-16 rounded-[1.25rem] text-2xl" };
+    // The app's own launcher icon when it has one
+    if (icon) {
+        return <img src={asset(icon)} alt="" draggable={false} className={`${sizes[size]} shrink-0 object-cover shadow-[0_4px_14px_rgba(0,0,0,0.25)]`} aria-hidden />;
+    }
     return (
         <div
             className={`${sizes[size]} grid shrink-0 place-items-center bg-gradient-to-br from-primary to-[#c99a06] font-bold text-on-primary shadow-[0_4px_14px_rgba(244,206,20,0.25)]`}

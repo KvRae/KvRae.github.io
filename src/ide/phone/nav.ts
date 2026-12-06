@@ -1,3 +1,4 @@
+import type { AppId } from "../apps.ts";
 import { createContext, useContext } from "react";
 
 export type PhoneTab = "home" | "work" | "skills" | "reviews" | "contact";
@@ -8,6 +9,8 @@ export interface PhoneNav {
     theme: "dark" | "light";
     toggleTheme: () => void;
     feedback: () => void;
+    /** Builds and runs another app on the emulator (run configuration) */
+    runApp: (id: AppId) => void;
 }
 
 export const PhoneNavContext = createContext<PhoneNav | null>(null);

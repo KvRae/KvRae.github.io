@@ -70,7 +70,7 @@ export default function DeviceMenu({ device, onChange, variant = "toolbar" }: De
                     role="menu"
                     aria-label="Devices"
                     onKeyDown={onMenuKey}
-                    className={`device-menu absolute z-50 w-72 overflow-hidden rounded-lg border border-ide-border bg-ide-panel py-1 text-[14px] text-ide-text shadow-2xl ${
+                    className={`device-menu absolute z-50 w-72 overflow-hidden whitespace-normal rounded-lg border border-ide-border bg-ide-panel py-1 text-[14px] text-ide-text shadow-2xl ${
                         chip ? "bottom-full left-0 mb-1 origin-bottom-left" : "right-0 top-full mt-1 origin-top-right"
                     }`}
                 >
@@ -96,7 +96,7 @@ export default function DeviceMenu({ device, onChange, variant = "toolbar" }: De
                                     <span className="block text-[12.5px] text-ide-muted">{d.description}</span>
                                 </span>
                                 {active ? (
-                                    <span className="inline-flex items-center gap-1 text-[12.5px] text-ide-run">
+                                    <span className="inline-flex shrink-0 items-center gap-1 self-center whitespace-nowrap text-[12.5px] text-ide-run">
                                         <span className="h-1.5 w-1.5 rounded-full bg-ide-run" /> Running
                                     </span>
                                 ) : (

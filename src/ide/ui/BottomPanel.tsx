@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FiChevronDown, FiSearch } from "react-icons/fi";
+import type { AppId, RunApp } from "../apps.ts";
 import { buildOutput, careerLog, type LogLevel } from "../logcat.ts";
 import Terminal from "./Terminal.tsx";
 import DeviceMenu from "./DeviceMenu.tsx";
@@ -13,6 +14,8 @@ export interface BuildRequest {
     device?: string;
     id: number;
     run: boolean;
+    /** App being built (run configuration) */
+    app?: RunApp;
 }
 
 interface BottomPanelProps {
@@ -22,7 +25,7 @@ interface BottomPanelProps {
     build: BuildRequest | null;
     onBuildFinished: (request: BuildRequest) => void;
     onOpen: (fileId: string) => void;
-    onRun: () => void;
+    onRun: (app?: AppId) => void;
     onBuild: () => void;
     onSearch: () => void;
     onFeedback: () => void;
@@ -123,7 +126,7 @@ function Logcat({ device, onDeviceChange }: { device: Device; onDeviceChange: (d
 }
 
 function BuildLog({ build, onBuildFinished }: { build: BuildRequest | null; onBuildFinished: (r: BuildRequest) => void }) {
-    const lines = useMemo(() => (build ? buildOutput(build.run, build.device) : []), [build]);
+    const lines = useMemo(() => (build ? buildOutput(build.run, build.device, build.app) : []), [build]);
     const [shown, setShown] = useState(0);
     const [prevBuild, setPrevBuild] = useState(build);
     const finishedRef = useRef<number | null>(null);

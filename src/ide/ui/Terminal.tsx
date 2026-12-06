@@ -2,10 +2,12 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { about, currentRole, downloadResume, experience, profile, resumeFileName, toolLanes, tools } from "../../utils/content.ts";
 import { projects } from "../../utils/projects.ts";
 import { FILES } from "../files.tsx";
+import { type AppId, APPS } from "../apps.ts";
 
 interface TerminalProps {
     onOpen: (fileId: string) => void;
-    onRun: () => void;
+    /** Builds and launches an app (the selected run configuration when none is given) */
+    onRun: (app?: AppId) => void;
     onBuild: () => void;
     onSearch: () => void;
     onFeedback: () => void;
@@ -32,7 +34,7 @@ const HELP = `Available commands:
   feedback          Tell me what you think of this site
   intro             Replay the loading screen
   ./gradlew build   Build the app
-  run               Build and launch the app
+  run [app]         Build and launch an app: run app, run easy-kitchen
   clear             Clear the terminal`;
 
 const findFile = (name: string) => {
@@ -100,9 +102,16 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
                 setTimeout(() => onReplayIntro(rect ? { x: rect.left + 8, y: rect.top + rect.height / 2 } : undefined), 350);
                 return [{ kind: "out", text: "Rebooting… see you in a second." }];
             }
-            case "run":
-                onRun();
-                return [{ kind: "out", text: "Running 'app'… see the Build tab." }];
+            case "run": {
+                if (!arg) {
+                    onRun();
+                    return [{ kind: "out", text: "Running the selected app… see the Build tab." }];
+                }
+                const target = APPS.find((a) => a.name === arg.toLowerCase() || a.id === arg.toLowerCase().replace(/[\s-]/g, ""));
+                if (!target) return [{ kind: "err", text: `No app called '${arg}'. Try: ${APPS.map((a) => `run ${a.name}`).join(", ")}` }];
+                onRun(target.id);
+                return [{ kind: "out", text: `Running '${target.name}'… see the Build tab.` }];
+            }
             case "./gradlew":
             case "gradle":
             case "gradlew":

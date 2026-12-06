@@ -1,0 +1,709 @@
+{
+ "categories": [
+  "Beef",
+  "Chicken",
+  "Dessert",
+  "Lamb",
+  "Miscellaneous",
+  "Pasta",
+  "Pork",
+  "Seafood",
+  "Side",
+  "Starter",
+  "Vegan",
+  "Vegetarian",
+  "Breakfast",
+  "Goat"
+ ],
+ "meals": [
+  {
+   "id": "52771",
+   "name": "Spicy Arrabiata Penne",
+   "category": "Vegetarian",
+   "area": "Italian",
+   "image": "https://www.themealdb.com/images/media/meals/ustsqw1468250014.jpg",
+   "youtube": "https://www.youtube.com/watch?v=1IszT_guI08",
+   "ingredients": [
+    [
+     "Penne Rigate",
+     "1 pound"
+    ],
+    [
+     "Olive Oil",
+     "1/4 cup"
+    ],
+    [
+     "Garlic",
+     "3 cloves"
+    ],
+    [
+     "Chopped Tomatoes",
+     "1 tin"
+    ],
+    [
+     "Red Chilli Flakes",
+     "1/2 teaspoon"
+    ],
+    [
+     "Italian Seasoning",
+     "1/2 teaspoon"
+    ],
+    [
+     "Basil",
+     "6 leaves"
+    ],
+    [
+     "Parmigiano-Reggiano",
+     "sprinkling"
+    ]
+   ],
+   "instructions": "Bring a large pot of water to a boil. Add kosher salt to the boiling water, then add the pasta. Cook according to the package instructions, about 9 minutes.\nIn a large skillet over medium-high heat, add the olive oil and heat until the oil starts to shimmer. Add the garlic and cook, stirring, until fragrant, 1 to 2 minutes. Add the chopped tomatoes, red chile flakes, Italian seasoning and salt and pepper to taste. Bring to a boil and cook for 5 minutes. Remove from the heat and add the chopped basil.\nDrain the pasta and add it to the sauce. Garnish with Parmigiano-Reggiano flakes and more basil and serve warm."
+  },
+  {
+   "id": "52772",
+   "name": "Teriyaki Chicken Casserole",
+   "category": "Chicken",
+   "area": "Japanese",
+   "image": "https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg",
+   "youtube": "https://www.youtube.com/watch?v=4aZr5hZXP_s",
+   "ingredients": [
+    [
+     "Soy Sauce",
+     "3/4 cup"
+    ],
+    [
+     "Water",
+     "1/2 cup"
+    ],
+    [
+     "Brown Sugar",
+     "1/4 cup"
+    ],
+    [
+     "Ground Ginger",
+     "1/2 teaspoon"
+    ],
+    [
+     "Minced Garlic",
+     "1/2 teaspoon"
+    ],
+    [
+     "Cornstarch",
+     "4 Tablespoons"
+    ],
+    [
+     "Chicken Breasts",
+     "2"
+    ],
+    [
+     "Stir-Fry Vegetables",
+     "1 (12 oz.)"
+    ],
+    [
+     "Brown Rice",
+     "3 cups"
+    ]
+   ],
+   "instructions": "Preheat oven to 350° F. Spray a 9x13-inch baking pan with non-stick spray.\nCombine soy sauce, ½ cup water, brown sugar, ginger and garlic in a small saucepan and cover. Bring to a boil over medium heat. Remove lid and cook for one minute once boiling.\nMeanwhile, stir together the corn starch and 2 tablespoons of water in a separate dish until smooth. Once sauce is boiling, add mixture to the saucepan and stir to combine. Cook until the sauce starts to thicken then remove from heat.\nPlace the chicken breasts in the prepared pan. Pour one cup of the sauce over top of chicken. Place chicken in oven and bake 35 minutes or until cooked through. Remove from oven and shred chicken in the dish using two forks.\n*Meanwhile, steam or cook the vegetables according to package directions.\nAdd the cooked vegetables and rice to the casserole dish with the chicken."
+  },
+  {
+   "id": "52963",
+   "name": "Shakshuka",
+   "category": "Vegetarian",
+   "area": "Egyptian",
+   "image": "https://www.themealdb.com/images/media/meals/g373701551450225.jpg",
+   "youtube": "https://www.youtube.com/watch?v=C-3_jYrfdBU",
+   "ingredients": [
+    [
+     "Olive Oil",
+     "1 tbs"
+    ],
+    [
+     "Red Onions",
+     "2 chopped"
+    ],
+    [
+     "Red Chilli",
+     "1 finely chopped"
+    ],
+    [
+     "Garlic",
+     "1 clove"
+    ],
+    [
+     "Coriander",
+     "Chopped"
+    ],
+    [
+     "Cherry Tomatoes",
+     "800g"
+    ],
+    [
+     "Caster Sugar",
+     "1 tbs"
+    ],
+    [
+     "Eggs",
+     "4"
+    ],
+    [
+     "Feta",
+     "Spinkling"
+    ]
+   ],
+   "instructions": "Heat the oil in a frying pan that has a lid, then soften the onions, chilli, garlic and coriander stalks for 5 mins until soft. Stir in the tomatoes and sugar, then bubble for 8-10 mins until thick. Can be frozen for 1 month.\nUsing the back of a large spoon, make 4 dips in the sauce, then crack an egg into each one. Put a lid on the pan, then cook over a low heat for 6-8 mins, until the eggs are done to your liking. Scatter with the coriander leaves and serve with crusty bread."
+  },
+  {
+   "id": "52803",
+   "name": "Beef Wellington",
+   "category": "Beef",
+   "area": "British",
+   "image": "https://www.themealdb.com/images/media/meals/vvpprx1487325699.jpg",
+   "youtube": "https://www.youtube.com/watch?v=FS8u1RBdf6I",
+   "ingredients": [
+    [
+     "Mushrooms",
+     "400g"
+    ],
+    [
+     "English Mustard",
+     "1-2tbsp"
+    ],
+    [
+     "Olive Oil",
+     "Dash"
+    ],
+    [
+     "Beef Fillet",
+     "750g piece"
+    ],
+    [
+     "Parma ham",
+     "6-8 slices"
+    ],
+    [
+     "Puff Pastry",
+     "500g"
+    ],
+    [
+     "Flour",
+     "Dusting"
+    ],
+    [
+     "Egg Yolks",
+     "2 Beaten"
+    ]
+   ],
+   "instructions": "Put the mushrooms into a food processor with some seasoning and pulse to a rough paste. Scrape the paste into a pan and cook over a high heat for about 10 mins, tossing frequently, to cook out the moisture from the mushrooms. Spread out on a plate to cool.\nHeat in a frying pan and add a little olive oil. Season the beef and sear in the hot pan for 30 secs only on each side. (You don't want to cook it at this stage, just colour it). Remove the beef from the pan and leave to cool, then brush all over with the mustard.\nLay a sheet of cling film on a work surface and arrange the Parma ham slices on it, in slightly overlapping rows. With a palette knife, spread the mushroom paste over the ham, then place the seared beef fillet in the middle. Keeping a tight hold of the cling film from the edge, neatly roll the Parma ham and mushrooms around the beef to form a tight barrel shape."
+  },
+  {
+   "id": "52854",
+   "name": "Pancakes",
+   "category": "Dessert",
+   "area": "United States",
+   "image": "https://www.themealdb.com/images/media/meals/rwuyqx1511383174.jpg",
+   "youtube": "https://www.youtube.com/watch?v=LWuuCndtJr0",
+   "ingredients": [
+    [
+     "Flour",
+     "100g"
+    ],
+    [
+     "Eggs",
+     "2 large"
+    ],
+    [
+     "Milk",
+     "300ml"
+    ],
+    [
+     "Sunflower Oil",
+     "1 tbls"
+    ],
+    [
+     "Sugar",
+     "to serve"
+    ],
+    [
+     "Raspberries",
+     "to serve"
+    ],
+    [
+     "Blueberries",
+     "to serve"
+    ]
+   ],
+   "instructions": "Put the flour, eggs, milk, 1 tbsp oil and a pinch of salt into a bowl or large jug, then whisk to a smooth batter. Set aside for 30 mins to rest if you have time, or start cooking straight away.\nSet a medium frying pan or crêpe pan over a medium heat and carefully wipe it with some oiled kitchen paper. When hot, cook your pancakes for 1 min on each side until golden, keeping them warm in a low oven as you go.\nServe with lemon wedges and sugar, or your favourite filling. Once cold, you can layer the pancakes between baking parchment, then wrap in cling film and freeze for up to 2 months."
+  },
+  {
+   "id": "52844",
+   "name": "Lasagne",
+   "category": "Pasta",
+   "area": "Italian",
+   "image": "https://www.themealdb.com/images/media/meals/wtsvxx1511296896.jpg",
+   "youtube": "https://www.youtube.com/watch?v=gfhfsBPt46s",
+   "ingredients": [
+    [
+     "Olive Oil",
+     "1 tblsp"
+    ],
+    [
+     "Bacon",
+     "2"
+    ],
+    [
+     "Onion",
+     "1 finely chopped"
+    ],
+    [
+     "Celery",
+     "1 Stick"
+    ],
+    [
+     "Carrots",
+     "1 medium"
+    ],
+    [
+     "Garlic",
+     "2 cloves chopped"
+    ],
+    [
+     "Minced Beef",
+     "500g"
+    ],
+    [
+     "Tomato Puree",
+     "1 tbls"
+    ],
+    [
+     "Chopped Tomatoes",
+     "800g"
+    ],
+    [
+     "Honey",
+     "1 tblsp"
+    ],
+    [
+     "Lasagne Sheets",
+     "500g"
+    ],
+    [
+     "Creme Fraiche",
+     "400ml"
+    ],
+    [
+     "Mozzarella Balls",
+     "125g"
+    ],
+    [
+     "Parmesan Cheese",
+     "50g"
+    ],
+    [
+     "Basil Leaves",
+     "Topping"
+    ]
+   ],
+   "instructions": "Heat the oil in a large saucepan. Use kitchen scissors to snip the bacon into small pieces, or use a sharp knife to chop it on a chopping board. Add the bacon to the pan and cook for just a few mins until starting to turn golden. Add the onion, celery and carrot, and cook over a medium heat for 5 mins, stirring occasionally, until softened.\nAdd the garlic and cook for 1 min, then tip in the mince and cook, stirring and breaking it up with a wooden spoon, for about 6 mins until browned all over.\nStir in the tomato purée and cook for 1 min, mixing in well with the beef and vegetables. Tip in the chopped tomatoes. Fill each can half full with water to rinse out any tomatoes left in the can, and add to the pan. Add the honey and season to taste. Simmer for 20 mins.\nHeat oven to 200C/180C fan/gas 6."
+  },
+  {
+   "id": "52850",
+   "name": "Chicken Couscous",
+   "category": "Chicken",
+   "area": "Moroccan",
+   "image": "https://www.themealdb.com/images/media/meals/qxytrx1511304021.jpg",
+   "youtube": "https://www.youtube.com/watch?v=GZQGy9oscVk",
+   "ingredients": [
+    [
+     "Olive Oil",
+     "1 tbsp"
+    ],
+    [
+     "Onion",
+     "1 chopped"
+    ],
+    [
+     "Chicken Breast",
+     "200g"
+    ],
+    [
+     "Ginger",
+     "pinch"
+    ],
+    [
+     "Harissa Spice",
+     "2 tblsp"
+    ],
+    [
+     "Dried Apricots",
+     "10"
+    ],
+    [
+     "Chickpeas",
+     "220g"
+    ],
+    [
+     "Couscous",
+     "200g"
+    ],
+    [
+     "Chicken Stock",
+     "200ml"
+    ],
+    [
+     "Coriander",
+     "Handful"
+    ]
+   ],
+   "instructions": "Heat the olive oil in a large frying pan and cook the onion for 1-2 mins just until softened. Add the chicken and fry for 7-10 mins until cooked through and the onions have turned golden. Grate over the ginger, stir through the harissa to coat everything and cook for 1 min more.\nTip in the apricots, chickpeas and couscous, then pour over the stock and stir once. Cover with a lid or tightly cover the pan with foil and leave for about 5 mins until the couscous has soaked up all the stock and is soft. Fluff up the couscous with a fork and scatter over the coriander to serve. Serve with extra harissa, if you like."
+  },
+  {
+   "id": "52960",
+   "name": "Salmon Avocado Salad",
+   "category": "Seafood",
+   "area": "British",
+   "image": "https://www.themealdb.com/images/media/meals/1549542994.jpg",
+   "youtube": "https://www.youtube.com/watch?v=FJiu2S0Xap0",
+   "ingredients": [
+    [
+     "Salmon",
+     "400g"
+    ],
+    [
+     "Avocado",
+     "3"
+    ],
+    [
+     "Cucumber",
+     "1"
+    ],
+    [
+     "Spinach",
+     "400g"
+    ],
+    [
+     "Mint",
+     "4 tbs"
+    ],
+    [
+     "Lime",
+     "zest and juice of 1"
+    ],
+    [
+     "Honey",
+     "2 tsp"
+    ],
+    [
+     "Olive Oil",
+     "3 tbs"
+    ]
+   ],
+   "instructions": "Season the salmon, then rub with oil. Mix the dressing ingredients together. Halve, stone, peel and slice the avocados. Halve and quarter the cucumber lengthways, then cut into slices. Divide salad, avocado and cucumber between four plates, then drizzle with half the dressing.\nHeat a non-stick pan. Add the salmon and fry for 3-4 mins on each side until crisp but still moist inside. Put a salmon fillet on top of each salad and drizzle over the remaining dressing. Serve warm."
+  },
+  {
+   "id": "52843",
+   "name": "Lamb Tagine",
+   "category": "Lamb",
+   "area": "Moroccan",
+   "image": "https://www.themealdb.com/images/media/meals/yuwtuu1511295751.jpg",
+   "youtube": "https://www.youtube.com/watch?v=bR5Cqu84S_k",
+   "ingredients": [
+    [
+     "Olive Oil",
+     "2 tblsp"
+    ],
+    [
+     "Onion",
+     "1 finely sliced"
+    ],
+    [
+     "Carrots",
+     "2 chopped"
+    ],
+    [
+     "Lamb Leg",
+     "500g"
+    ],
+    [
+     "Garlic",
+     "2 cloves minced"
+    ],
+    [
+     "Cumin",
+     "½ tsp"
+    ],
+    [
+     "Ginger",
+     "½ tsp"
+    ],
+    [
+     "Saffron",
+     "¼ tsp"
+    ],
+    [
+     "Cinnamon",
+     "1 tsp"
+    ],
+    [
+     "Honey",
+     "1 tblsp"
+    ],
+    [
+     "Apricot",
+     "100g"
+    ],
+    [
+     "Vegetable Stock Cube",
+     "1"
+    ],
+    [
+     "Butternut Squash",
+     "1 medium chopped"
+    ],
+    [
+     "Couscous",
+     "Steamed"
+    ],
+    [
+     "Parsley",
+     "Chopped"
+    ]
+   ],
+   "instructions": "Heat the olive oil in a heavy-based pan and add the onion and carrot. Cook for 3- 4 mins until softened.\nAdd the diced lamb and brown all over. Stir in the garlic and all the spices and cook for a few mins more or until the aromas are released.\nAdd the honey and apricots, crumble in the stock cube and pour over roughly 500ml boiling water or enough to cover the meat. Give it a good stir and bring to the boil. Turn down to a simmer, put the lid on and cook for 1 hour.\nRemove the lid and cook for a further 30 mins, then stir in the squash. Cook for 20 – 30 mins more until the squash is soft and the lamb is tender. Serve alongside rice or couscous and sprinkle with parsley and pine nuts, if using."
+  },
+  {
+   "id": "52768",
+   "name": "Apple Frangipan Tart",
+   "category": "Dessert",
+   "area": "British",
+   "image": "https://www.themealdb.com/images/media/meals/wxywrq1468235067.jpg",
+   "youtube": "https://www.youtube.com/watch?v=rp8Slv4INLk",
+   "ingredients": [
+    [
+     "Digestive Biscuits",
+     "175g/6oz"
+    ],
+    [
+     "Butter",
+     "75g/3oz"
+    ],
+    [
+     "Bramley apples",
+     "200g/7oz"
+    ],
+    [
+     "Salted Butter",
+     "75g/3oz"
+    ],
+    [
+     "Caster Sugar",
+     "75g/3oz"
+    ],
+    [
+     "Free-Range Eggs, Beaten",
+     "2"
+    ],
+    [
+     "Ground Almonds",
+     "75g/3oz"
+    ],
+    [
+     "Almond Extract",
+     "1 tsp"
+    ],
+    [
+     "Flaked Almonds",
+     "50g/1¾oz"
+    ]
+   ],
+   "instructions": "Preheat the oven to 200C/180C Fan/Gas 6.\nPut the biscuits in a large re-sealable freezer bag and bash with a rolling pin into fine crumbs. Melt the butter in a small pan, then add the biscuit crumbs and stir until coated with butter. Tip into the tart tin and, using the back of a spoon, press over the base and sides of the tin to give an even layer. Chill in the fridge while you make the filling.\nCream together the butter and sugar until light and fluffy. You can do this in a food processor if you have one. Process for 2-3 minutes. Mix in the eggs, then add the ground almonds and almond extract and blend until well combined.\nPeel the apples, and cut thin slices of apple. Do this at the last minute to prevent the apple going brown. Arrange the slices over the biscuit base. Spread the frangipane filling evenly on top. Level the surface and sprinkle with the flaked almonds."
+  },
+  {
+   "id": "52860",
+   "name": "Chocolate Raspberry Brownies",
+   "category": "Dessert",
+   "area": "United States",
+   "image": "https://www.themealdb.com/images/media/meals/yypvst1511386427.jpg",
+   "youtube": "https://www.youtube.com/watch?v=Pi89PqsAaAg",
+   "ingredients": [
+    [
+     "Dark Chocolate",
+     "200g"
+    ],
+    [
+     "Milk Chocolate",
+     "100g"
+    ],
+    [
+     "Salted Butter",
+     "250g"
+    ],
+    [
+     "Light Brown Soft Sugar",
+     "400g"
+    ],
+    [
+     "Eggs",
+     "4 large"
+    ],
+    [
+     "Plain Flour",
+     "140g"
+    ],
+    [
+     "Cocoa",
+     "50g"
+    ],
+    [
+     "Raspberries",
+     "200g"
+    ]
+   ],
+   "instructions": "Heat oven to 180C/160C fan/gas 4. Line a 20 x 30cm baking tray tin with baking parchment. Put the chocolate, butter and sugar in a pan and gently melt, stirring occasionally with a wooden spoon. Remove from the heat.\nStir the eggs, one by one, into the melted chocolate mixture. Sieve over the flour and cocoa, and stir in. Stir in half the raspberries, scrape into the tray, then scatter over the remaining raspberries. Bake on the middle shelf for 30 mins or, if you prefer a firmer texture, for 5 mins more. Cool before slicing into squares. Store in an airtight container for up to 3 days."
+  },
+  {
+   "id": "52794",
+   "name": "Vegan Chocolate Cake",
+   "category": "Vegan",
+   "area": "United States",
+   "image": "https://www.themealdb.com/images/media/meals/qxutws1486978099.jpg",
+   "youtube": "https://www.youtube.com/watch?v=C3pAgB7pync",
+   "ingredients": [
+    [
+     "Self-raising Flour",
+     "1 1/4 cup"
+    ],
+    [
+     "Coco Sugar",
+     "1/2 cup"
+    ],
+    [
+     "Cacao",
+     "1/3 cup raw"
+    ],
+    [
+     "Baking Powder",
+     "1 tsp"
+    ],
+    [
+     "Flax Eggs",
+     "2"
+    ],
+    [
+     "Almond Milk",
+     "1/2 cup"
+    ],
+    [
+     "Vanilla",
+     "1 tsp"
+    ],
+    [
+     "Water",
+     "1/2 cup boiling"
+    ]
+   ],
+   "instructions": "Simply mix all dry ingredients with wet ingredients and blend altogether. Bake for 45 min on 180 degrees. Decorate with some melted vegan chocolate"
+  },
+  {
+   "id": "52978",
+   "name": "Kumpir",
+   "category": "Side",
+   "area": "Turkish",
+   "image": "https://www.themealdb.com/images/media/meals/mlchx21564916997.jpg",
+   "youtube": "https://www.youtube.com/watch?v=IEDEtZ4UVtI",
+   "ingredients": [
+    [
+     "Potatoes",
+     "2 large"
+    ],
+    [
+     "Butter",
+     "2 tbs"
+    ],
+    [
+     "Cheese",
+     "150g"
+    ],
+    [
+     "Onion",
+     "1 large"
+    ],
+    [
+     "Red Pepper",
+     "1 large"
+    ],
+    [
+     "Red Chilli Flakes",
+     "Pinch"
+    ]
+   ],
+   "instructions": "If you order kumpir in Turkey, the standard filling is first, lots of butter mashed into the potato, followed by cheese. There’s then a row of other toppings that you can just point at to your heart’s content – sweetcorn, olives, salami, coleslaw, Russian salad, allsorts – and you walk away with an over-stuffed potato because you got ever-excited by the choices on offer.\nGrate (roughly – you can use as much as you like) 150g of cheese.\nFinely chop one onion and one sweet red pepper.\nPut these ingredients into a large bowl with a good sprinkling of salt and pepper, chilli flakes (optional)."
+  },
+  {
+   "id": "53006",
+   "name": "Moussaka",
+   "category": "Beef",
+   "area": "Greek",
+   "image": "https://www.themealdb.com/images/media/meals/ctg8jd1585563097.jpg",
+   "youtube": "https://www.youtube.com/watch?v=8U_29i9Qp5U",
+   "ingredients": [
+    [
+     "Beef",
+     "500g"
+    ],
+    [
+     "Aubergine",
+     "1 large"
+    ],
+    [
+     "Greek Yogurt",
+     "150g"
+    ],
+    [
+     "Egg",
+     "1 beaten"
+    ],
+    [
+     "Parmesan",
+     "3 tbs"
+    ],
+    [
+     "Tomato",
+     "400g"
+    ],
+    [
+     "Tomato Puree",
+     "4 tbs"
+    ],
+    [
+     "Potatoes",
+     "350g"
+    ]
+   ],
+   "instructions": "Heat the grill to high. Brown the beef in a deep ovenproof frying pan over a high heat for 5 mins. Meanwhile, prick the aubergine with a fork, then microwave on High for 3-5 mins until soft. Mix the yogurt, egg and parmesan together, then add a little seasoning.\nStir the tomatoes, purée and potatoes in with the beef with some seasoning and heat through. Smooth the surface of the beef mixture with the back of a spoon, then slice the cooked aubergine and arrange on top. Pour the yogurt mixture over the aubergines, smooth out evenly, then grill until the topping has set and turned golden."
+  }
+ ],
+ "pantry": [
+  "Eggs",
+  "Onion",
+  "Garlic",
+  "Olive Oil",
+  "Chopped Tomatoes",
+  "Potatoes",
+  "Chicken Breasts",
+  "Butter",
+  "Flour",
+  "Honey",
+  "Carrots",
+  "Couscous",
+  "Mushrooms",
+  "Feta",
+  "Basil",
+  "Coriander",
+  "Ginger",
+  "Raspberries",
+  "Avocado",
+  "Lemon"
+ ],
+ "source": "Sample recipes from TheMealDB (themealdb.com), the format the Easy Kitchen backend serves."
+}

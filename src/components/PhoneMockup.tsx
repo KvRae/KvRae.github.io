@@ -21,6 +21,8 @@ interface PhoneMockupProps {
     sideBar?: ReactNode;
     /** Color scheme scope for everything on the screen (.m3-dark / .m3-light) */
     themeClass?: string;
+    /** Font of the app on the screen; Android's system font unless the app ships its own */
+    fontClass?: string;
     onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
     /** Covers the whole screen, bars included (e.g. an app launch screen) */
     overlay?: ReactNode;
@@ -37,6 +39,7 @@ export default function PhoneMockup({
     bottomBar,
     sideBar,
     themeClass = "m3-dark",
+    fontClass = "font-phone",
     onPointerDown,
     overlay,
     className = "",
@@ -52,7 +55,7 @@ export default function PhoneMockup({
             {/* Tablets keep the camera in the bezel */}
             {tablet && <span className="absolute left-1/2 top-[5px] h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#1c1c1f] ring-1 ring-white/10" />}
             <div
-                className={`${themeClass} @container/phone phone-screen device-screen relative flex flex-col overflow-hidden bg-surface font-phone text-on-surface ${device.screen}`}
+                className={`${themeClass} @container/phone phone-screen device-screen relative flex flex-col overflow-hidden bg-surface ${fontClass} text-on-surface ${device.screen}`}
                 onPointerDown={onPointerDown}
             >
                 {/* Status bar */}

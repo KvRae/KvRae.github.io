@@ -8,6 +8,8 @@ export interface Project {
     platform: ProjectPlatform;
     stack: string[];
     architecture?: string;
+    /** App launcher icon under public/, e.g. "img/easy-kitchen/icon-tile.webp" (otherwise a letter tile) */
+    icon?: string;
     screenshots?: string[]; // paths under public/img/, e.g. "/img/mine-1.png"
     link?: string;
     github?: string;

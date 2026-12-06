@@ -1,10 +1,11 @@
 {
-  "tagline": "Android engineer building with Kotlin & Jetpack Compose",
-  "headline": "Android Engineer | Kotlin & Jetpack Compose | Offline-first, Real-time & Secure Mobile Apps | Node.js & PostgreSQL",
+  "tagline": "Android engineer building with Kotlin, Kotlin Multiplatform & Jetpack Compose",
+  "headline": "Android Engineer | Kotlin, Kotlin Multiplatform & Jetpack Compose | Offline-first, Real-time & Secure Mobile Apps | Node.js & PostgreSQL",
   "summary": "I build Android apps that keep working when the network doesn't. I've shipped mobile and backend products for teams in Tunisia, France, the US and Canada, from BLE-based 3D indoor navigation to parental-control apps and real-time video.",
   "highlights": [
-    "Modern Android: Kotlin, Jetpack Compose, MVVM / Clean Architecture, Hilt, Coroutines & Flow",
+    "Modern Android: Kotlin, Kotlin Multiplatform (KMP), Jetpack Compose, MVVM / Clean Architecture, Hilt, Coroutines & Flow",
     "Legacy modernisation: Java → Kotlin and XML → Compose migrations in multi-app codebases",
+    "AI-assisted development with Claude Code, Cursor and Codex",
     "Backend: Node.js, PostgreSQL, MongoDB, REST APIs",
     "Delivery: CI/CD with GitHub Actions and Firebase App Distribution"
   ],
@@ -39,11 +40,11 @@
     }
   ],
   "skills": [
-    { "group": "Languages & Platforms", "items": ["Kotlin", "Java", "JavaScript", "TypeScript", "Python"] },
+    { "group": "Languages & Platforms", "items": ["Kotlin", "Kotlin Multiplatform", "Android SDK", "Java", "Python"] },
     { "group": "Architecture", "items": ["MVVM", "Clean Architecture", "Hilt", "Coroutines & Flow", "UML"] },
-    { "group": "UI/UX & Tools", "items": ["Material Design", "Jetpack Compose", "Figma", "FigJam"] },
+    { "group": "UI/UX & Tools", "items": ["Jetpack Compose", "Material Design", "Figma", "FigJam"] },
     { "group": "Offline, Realtime & Location", "items": ["PowerSync", "SQLCipher", "LiveKit", "MapLibre", "Valhalla", "Photon", "SceneView", "BLE"] },
-    { "group": "Frontend", "items": ["React.js", "Angular (basic)", "Next.js (basic)", "HTML", "CSS", "Tailwind"] },
+    { "group": "AI Tools", "items": ["Claude Code", "Cursor", "Codex"] },
     { "group": "Backend & DevOps", "items": ["Node.js", "REST APIs", "Spring Boot", "MongoDB", "PostgreSQL", "Docker", "GitHub Actions", "Firebase App Distribution", "CI/CD"] },
     { "group": "Collaboration", "items": ["Communication", "Scrum", "Jira", "Slack"] }
   ]

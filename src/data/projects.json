@@ -19,6 +19,7 @@
   {
     "name": "Easy Kitchen",
     "description": "Food recipes mobile application",
+    "icon": "img/easy-kitchen/icon-tile.webp",
     "platform": "cross-platform",
     "stack": ["Android", "iOS", "Firebase", "Node.js", "Docker"],
     "link": "https://kvrae.github.io/EasyKitchenWebsite/",

@@ -1,3 +1,4 @@
+import { DEFAULT_APP, type RunApp } from "./apps.ts";
 import { experience, profile, testimonials } from "../utils/content.ts";
 import { FILES } from "./files.tsx";
 
@@ -59,23 +60,24 @@ export function careerLog(): LogEntry[] {
 
 const kotlinFiles = FILES.filter((f) => f.lang === "kotlin").length;
 
-export function buildOutput(run: boolean, device = "Medium Phone API 35"): string[] {
+export function buildOutput(run: boolean, device = "Medium Phone API 35", app: RunApp = DEFAULT_APP): string[] {
+    const m = app.module;
     const lines = [
-        "> Configure project :app",
-        "> Task :app:preBuild UP-TO-DATE",
-        "> Task :app:generateDebugResources",
-        "> Task :app:mergeDebugResources",
-        "> Task :app:processDebugManifest",
-        `> Task :app:compileDebugKotlin (${kotlinFiles} files)`,
-        "> Task :app:dexBuilderDebug",
-        "> Task :app:packageDebug",
-        "> Task :app:assembleDebug",
+        `> Configure project :${m}`,
+        `> Task :${m}:preBuild UP-TO-DATE`,
+        `> Task :${m}:generateDebugResources`,
+        `> Task :${m}:mergeDebugResources`,
+        `> Task :${m}:processDebugManifest`,
+        app.id === "kvrae" ? `> Task :${m}:compileDebugKotlin (${kotlinFiles} files)` : `> Task :${m}:compileDebugKotlin`,
+        `> Task :${m}:dexBuilderDebug`,
+        `> Task :${m}:packageDebug`,
+        `> Task :${m}:assembleDebug`,
         "",
         "BUILD SUCCESSFUL in 1s",
         "34 actionable tasks: 9 executed, 25 up-to-date",
     ];
     if (run) {
-        lines.push("", `Installing APK 'app-debug.apk' on '${device}'`, `Launching 'app' on ${device}.`, "$ adb shell am start -n dev.kvrae.portfolio/.MainActivity");
+        lines.push("", `Installing APK '${m}-debug.apk' on '${device}'`, `Launching '${app.name}' on ${device}.`, `$ adb shell am start -n ${app.pkg}/${app.activity}`);
     }
     return lines;
 }

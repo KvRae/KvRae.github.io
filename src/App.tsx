@@ -1,5 +1,6 @@
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import Toolbar from "./ide/ui/Toolbar.tsx";
+import { APP_BY_ID, APP_KEY, type AppId, DEFAULT_APP, type RunApp } from "./ide/apps.ts";
 import ProjectTree from "./ide/ui/ProjectTree.tsx";
 import Editor, { type ViewMode } from "./ide/ui/Editor.tsx";
 import BottomPanel, { type BottomTab, type BuildRequest } from "./ide/ui/BottomPanel.tsx";
@@ -100,6 +101,9 @@ export default function App() {
         setMode((m) => (m === "code" ? "split" : m));
     }, []);
     const [status, setStatus] = useState<"synced" | "building" | "success">("synced");
+    // Run configuration (toolbar) and the app the emulator is showing; picking an app builds and runs it
+    const [app, setApp] = useState<RunApp>(() => APP_BY_ID[localStorage.getItem(APP_KEY) as AppId] ?? DEFAULT_APP);
+    const [runningApp, setRunningApp] = useState<AppId>(app.id);
 
     const openFile = useCallback(
         (id: string) => {
@@ -253,14 +257,23 @@ export default function App() {
     }, [view]);
 
     const startBuild = useCallback(
-        (run: boolean) => {
+        (run: boolean, target: RunApp = app) => {
             if (status === "building") return;
             setStatus("building");
             setBottomTab("build");
             setBottomOpen(true);
-            setBuild({ id: Date.now(), run, device: deviceLabel(device) });
+            setBuild({ id: Date.now(), run, device: deviceLabel(device), app: target });
         },
-        [status, device]
+        [status, device, app]
+    );
+
+    const changeApp = useCallback(
+        (next: RunApp) => {
+            localStorage.setItem(APP_KEY, next.id);
+            setApp(next);
+            startBuild(true, next);
+        },
+        [startBuild]
     );
 
     const onBuildFinished = useCallback(
@@ -268,7 +281,9 @@ export default function App() {
             setStatus("success");
             // "Launching" the app opens the profile in its preview
             if (request.run) {
-                openFile("about");
+                const launched = request.app ?? DEFAULT_APP;
+                setRunningApp(launched.id);
+                openFile(launched.launchFile);
                 setMode((m) => (m === "code" ? "split" : m));
                 setLaunchKey(request.id);
             }
@@ -310,6 +325,8 @@ export default function App() {
                 onReplayIntro={replayIntro}
                 device={device}
                 onDeviceChange={changeDevice}
+                app={app}
+                onAppChange={changeApp}
             />
 
             {view === "overview" ? (
@@ -352,6 +369,8 @@ export default function App() {
                             onFeedback={openFeedback}
                             launchKey={launchKey}
                             device={device}
+                            runningApp={runningApp}
+                            onRunApp={(id) => changeApp(APP_BY_ID[id])}
                         />
                     </div>
                     {bottomOpen && (
@@ -363,7 +382,7 @@ export default function App() {
                                 build={build}
                                 onBuildFinished={onBuildFinished}
                                 onOpen={openFile}
-                                onRun={() => startBuild(true)}
+                                onRun={(id) => (id ? changeApp(APP_BY_ID[id]) : startBuild(true))}
                                 onBuild={() => startBuild(false)}
                                 onSearch={() => setSearchOpen(true)}
                                 onFeedback={openFeedback}

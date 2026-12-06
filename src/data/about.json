@@ -3,29 +3,26 @@
   "fullName": "Karam Mannai",
   "aboutMe": "I build Android apps that keep working when the network doesn't. At MICLA Engineering & Design I build offline-first Android apps with encrypted local storage (SQLCipher), bidirectional sync (PowerSync), low-latency audio/video (LiveKit) and a fully self-hosted mapping stack (MapLibre, Valhalla, Photon).",
   "role": "Mobile Software Engineer",
-    "location": "La Marsa, Tunis, Tunisia",
-    "socials": {
+  "location": "La Marsa, Tunis, Tunisia",
+  "socials": {
     "linkedin": "https://www.linkedin.com/in/karam-mannai",
     "github": "https://github.com/KvRae",
     "twitter": "https://twitter.com/KvRae_",
     "facebook": "https://www.facebook.com/karam.mannai.7"
-    },
-    "contactEmail": "karam.mannai@hotmail.com",
-    "resume": "/resume.pdf",
-    "skills": [
-      "Kotlin",
-      "Java",
-      "Flutter",
-      "JavaScript",
-      "TypeScript",
-      "React",
-      "Node.js",
-      "Express.js",
-      "Tailwind CSS",
-      "MongoDB",
-      "Git",
-      "Docker",
-      "CI/CD"
-
-    ]
+  },
+  "contactEmail": "karam.mannai@hotmail.com",
+  "resume": "/resume.pdf",
+  "skills": [
+    "Kotlin",
+    "Kotlin Multiplatform",
+    "Jetpack Compose",
+    "Java",
+    "Flutter",
+    "Node.js",
+    "Express.js",
+    "MongoDB",
+    "Git",
+    "Docker",
+    "CI/CD"
+  ]
 }

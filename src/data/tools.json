@@ -1,7 +1,7 @@
 {
   "lanes": [
     { "id": "debug", "label": "Debugging & quality", "color": "syn-kw" },
-    { "id": "ai", "label": "AI assistant", "color": "primary" },
+    { "id": "ai", "label": "AI tools", "color": "primary" },
     { "id": "arch", "label": "Architecture", "color": "syn-fn" },
     { "id": "ui", "label": "UI", "color": "syn-prop" },
     { "id": "data", "label": "Data & sync", "color": "syn-str" },
@@ -11,10 +11,13 @@
   ],
   "tools": [
     { "name": "LeakCanary", "lane": "debug", "use": "Catches memory leaks in debug builds, before they reach users.", "where": ["Everyday Android work"] },
-    { "name": "Claude Code", "lane": "ai", "use": "AI pair programmer in the terminal.", "where": ["Everyday development"] },
+    { "name": "Claude Code", "lane": "ai", "use": "AI pair programmer in the terminal: refactors, reviews and multi-file changes.", "where": ["Everyday development"] },
+    { "name": "Cursor", "lane": "ai", "use": "AI-first code editor for fast in-editor edits and code questions.", "where": ["Everyday development"] },
+    { "name": "Codex", "lane": "ai", "use": "AI coding agent for well-scoped tasks that run on their own.", "where": ["Everyday development"] },
     { "name": "Hilt", "lane": "arch", "use": "Dependency injection across a large legacy codebase.", "where": ["Oxton Digital"] },
     { "name": "Coroutines & Flow", "lane": "arch", "use": "Asynchronous work and reactive data streams.", "where": ["Slikoo"] },
     { "name": "MVVM & Clean Architecture", "lane": "arch", "use": "Separating UI, business and data layers so code stays easy to maintain.", "where": ["Oxton Digital", "Slikoo"] },
+    { "name": "Kotlin Multiplatform", "lane": "arch", "use": "Sharing Kotlin business logic across Android and other platforms.", "where": ["Android & multiplatform work"] },
     { "name": "Jetpack Compose", "lane": "ui", "use": "Responsive UIs, and step-by-step migrations from XML to Compose.", "where": ["MICLA Engineering & Design", "Oxton Digital", "iot squared Tunisia"] },
     { "name": "Material 3", "lane": "ui", "use": "A system-wide dark theme and a refreshed UI.", "where": ["Mafaza"] },
     { "name": "PowerSync", "lane": "data", "use": "Offline-first data sync: the app works fully offline and syncs both ways once connected.", "where": ["MICLA Engineering & Design"] },
