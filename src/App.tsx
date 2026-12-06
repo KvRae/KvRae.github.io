@@ -2,6 +2,10 @@ import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import Toolbar from "./ide/ui/Toolbar.tsx";
 import { APP_BY_ID, APP_KEY, type AppId, DEFAULT_APP, type RunApp } from "./ide/apps.ts";
 import ProjectTree from "./ide/ui/ProjectTree.tsx";
+import { DeviceManagerPanel, GitPanel, GradlePanel, ResourcePanel, type StripeItem, ToolStripe } from "./ide/ui/ToolWindows.tsx";
+import { FiActivity, FiFolder, FiHelpCircle, FiImage, FiList, FiMessageSquare, FiRotateCcw, FiSmartphone, FiTerminal, FiTool } from "react-icons/fi";
+import { MdDevices } from "react-icons/md";
+import { VscGitCommit, VscSymbolStructure } from "react-icons/vsc";
 import Editor, { type ViewMode } from "./ide/ui/Editor.tsx";
 import BottomPanel, { type BottomTab, type BuildRequest } from "./ide/ui/BottomPanel.tsx";
 import StatusBar from "./ide/ui/StatusBar.tsx";
@@ -24,6 +28,9 @@ const TIPS_DISMISSED_KEY = "kvrae-tips-dismissed"; // forever: "don't show tips 
 const WELCOMED_KEY = "kvrae-welcomed"; // forever: the visitor picked Overview or IDE once
 const VIEW_KEY = "kvrae-view"; // forever: last chosen view
 const OVERVIEW_HASH = "overview";
+
+type LeftTool = "project" | "git" | "resources";
+type RightTool = "gradle" | "devices";
 
 /** "#Experience.kt" -> "experience" (deep links to a file) */
 const fileIdFromHash = () => {
@@ -87,7 +94,9 @@ export default function App() {
     const [selectedLine, setSelectedLine] = useState<number | null>(null);
 
     // Desktop shows the tree and bottom panel; phones open them on demand
-    const [treeOpen, setTreeOpen] = useState(isDesktop);
+    // Tool windows: one open per side, picked from the stripes (the left one starts on Project on desktop)
+    const [leftTool, setLeftTool] = useState<LeftTool | null>(isDesktop ? "project" : null);
+    const [rightTool, setRightTool] = useState<RightTool | null>(null);
     const [bottomOpen, setBottomOpen] = useState(isDesktop);
     const [bottomTab, setBottomTab] = useState<BottomTab>("logcat");
 
@@ -111,7 +120,7 @@ export default function App() {
             setOpenTabs((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]));
             setActiveId(id);
             setSelectedLine(null);
-            if (!isDesktop) setTreeOpen(false);
+            if (!isDesktop) setLeftTool(null);
         },
         [isDesktop]
     );
@@ -309,20 +318,89 @@ export default function App() {
 
     const activeFile = activeId ? FILE_BY_ID[activeId] : null;
 
+    const toggleLeft = (tool: LeftTool) => {
+        const opening = leftTool !== tool;
+        setLeftTool(opening ? tool : null);
+        if (opening && window.innerWidth < 1280) setRightTool(null);
+    };
+    const toggleRight = (tool: RightTool) => {
+        const opening = rightTool !== tool;
+        setRightTool(opening ? tool : null);
+        // Below 1280px there isn't room for the editor between two tool windows
+        if (opening && window.innerWidth < 1280) setLeftTool(null);
+    };
+    const toggleBottom = (tab: BottomTab) => {
+        if (bottomOpen && bottomTab === tab) return setBottomOpen(false);
+        setBottomTab(tab);
+        setBottomOpen(true);
+    };
+    const hideLeft = () => setLeftTool(null);
+    const hideRight = () => setRightTool(null);
+
+    const leftItems: StripeItem[] = [
+        { id: "project", label: "Project", icon: FiFolder, active: leftTool === "project", onClick: () => toggleLeft("project"), tour: "tree-toggle" },
+        { id: "git", label: "Git", icon: VscGitCommit, active: leftTool === "git", onClick: () => toggleLeft("git") },
+        { id: "resources", label: "Resource Manager", icon: FiImage, active: leftTool === "resources", onClick: () => toggleLeft("resources") },
+    ];
+    const bottomItems: StripeItem[] = [
+        { id: "logcat", label: "Logcat", icon: FiList, active: bottomOpen && bottomTab === "logcat", onClick: () => toggleBottom("logcat") },
+        { id: "profiler", label: "Profiler", icon: FiActivity, active: bottomOpen && bottomTab === "profiler", onClick: () => toggleBottom("profiler") },
+        { id: "terminal", label: "Terminal", icon: FiTerminal, active: bottomOpen && bottomTab === "terminal", onClick: () => toggleBottom("terminal") },
+        { id: "build", label: "Build", icon: FiTool, active: bottomOpen && bottomTab === "build", onClick: () => toggleBottom("build") },
+    ];
+    const rightItems: StripeItem[] = [
+        { id: "gradle", label: "Gradle", icon: VscSymbolStructure, active: rightTool === "gradle", onClick: () => toggleRight("gradle") },
+        { id: "devices", label: "Device Manager", icon: MdDevices, active: rightTool === "devices", onClick: () => toggleRight("devices") },
+        {
+            id: "running",
+            label: mode === "code" ? "Running Devices: show the emulator" : "Running Devices: hide the emulator",
+            icon: FiSmartphone,
+            active: mode !== "code",
+            onClick: () => setMode((m) => (m === "code" ? "split" : "code")),
+        },
+    ];
+    // Moved here from the top bar
+    const actionItems: StripeItem[] = [
+        { id: "feedback", label: "Share your feedback", icon: FiMessageSquare, onClick: openFeedback, tour: "feedback" },
+        { id: "tips", label: "Tip of the Day", icon: FiHelpCircle, onClick: () => setTipsOpen(true) },
+        {
+            id: "replay",
+            label: "Replay the loading screen",
+            icon: FiRotateCcw,
+            onClick: (e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                replayIntro({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            },
+        },
+    ];
+
+    const leftPanel =
+        leftTool === "git" ? (
+            <GitPanel onHide={hideLeft} />
+        ) : leftTool === "resources" ? (
+            <ResourcePanel onHide={hideLeft} onOpen={openFile} />
+        ) : (
+            <ProjectTree activeId={activeId ?? ""} onOpen={openFile} onHide={hideLeft} />
+        );
+    const rightPanel =
+        rightTool === "gradle" ? (
+            <GradlePanel onHide={hideRight} building={status === "building"} onBuild={(a) => startBuild(false, a)} onRun={changeApp} />
+        ) : (
+            <DeviceManagerPanel onHide={hideRight} device={device} onChange={changeDevice} />
+        );
+
     return (
         <div className="flex h-[100dvh] flex-col overflow-hidden bg-ide-bg font-sans text-ide-text">
             <Toolbar
                 building={status === "building"}
                 onRun={() => startBuild(true)}
                 onBuild={() => startBuild(false)}
-                onToggleTree={() => setTreeOpen((o) => !o)}
+                onToggleTree={() => setLeftTool((t) => (t ? null : "project"))}
                 onSearch={() => setSearchOpen(true)}
-                onTips={() => setTipsOpen(true)}
+                onGit={() => setLeftTool((t) => (t === "git" ? null : "git"))}
                 view={view}
                 onViewChange={changeView}
                 onContact={contact}
-                onFeedback={openFeedback}
-                onReplayIntro={replayIntro}
                 device={device}
                 onDeviceChange={changeDevice}
                 app={app}
@@ -336,18 +414,20 @@ export default function App() {
             ) : (
             <>
             <div className="relative flex min-h-0 flex-1">
-                {/* Project tree: side panel on desktop, overlay drawer on phones */}
-                {treeOpen && (
+                {isDesktop && <ToolStripe side="left" top={leftItems} bottom={bottomItems} />}
+                {/* Tool window: side panel on desktop, overlay drawer (with its stripe) on phones */}
+                {leftTool && (
                     <>
-                        {!isDesktop && <div className="absolute inset-0 z-20 bg-black/50" onClick={() => setTreeOpen(false)} />}
+                        {!isDesktop && <div className="absolute inset-0 z-20 bg-black/50" onClick={() => setLeftTool(null)} />}
                         <aside
                             className={
                                 isDesktop
                                     ? "w-80 shrink-0 border-r border-ide-border"
-                                    : "absolute inset-y-0 left-0 z-30 w-72 max-w-[85vw] border-r border-ide-border shadow-2xl"
+                                    : "absolute inset-y-0 left-0 z-30 flex w-[22rem] max-w-[90vw] border-r border-ide-border shadow-2xl"
                             }
                         >
-                            <ProjectTree activeId={activeId ?? ""} onOpen={openFile} />
+                            {!isDesktop && <ToolStripe side="left" top={leftItems} bottom={[]} />}
+                            <div className="min-w-0 flex-1 h-full">{leftPanel}</div>
                         </aside>
                     </>
                 )}
@@ -393,6 +473,8 @@ export default function App() {
                         </div>
                     )}
                 </div>
+                {isDesktop && rightTool && <aside className="w-72 shrink-0 border-l border-ide-border">{rightPanel}</aside>}
+                {isDesktop && <ToolStripe side="right" top={rightItems} bottom={actionItems} />}
             </div>
 
             <StatusBar

@@ -3,10 +3,11 @@ import { FiChevronDown } from "react-icons/fi";
 import { MdCheck } from "react-icons/md";
 import { Logo } from "../../components/ui.tsx";
 import { asset } from "../../utils/content.ts";
-import { type AppId, APPS, type RunApp } from "../apps.ts";
+import { APP_BY_ID, type AppId, APPS, type RunApp } from "../apps.ts";
 
 export function AppIconSmall({ id, className = "h-4 w-4" }: { id: AppId; className?: string }) {
-    return id === "easykitchen" ? <img src={asset("img/easy-kitchen/icon-tile.webp")} alt="" className={`${className} rounded-[4px]`} /> : <Logo className={className} />;
+    const icon = APP_BY_ID[id].icon;
+    return icon ? <img src={asset(icon)} alt="" className={`${className} rounded-[4px]`} /> : <Logo className={className} />;
 }
 
 interface RunConfigMenuProps {

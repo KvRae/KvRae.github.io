@@ -1,4 +1,4 @@
-import { FiBriefcase, FiCode, FiDownload, FiHelpCircle, FiMail, FiMenu, FiMessageSquare, FiPlay, FiRotateCcw, FiSearch, FiTool } from "react-icons/fi";
+import { FiBriefcase, FiChevronDown, FiCode, FiDownload, FiMail, FiMenu, FiPlay, FiSearch, FiTool } from "react-icons/fi";
 import type { ViewChoice } from "../../overview/WelcomeDialog.tsx";
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
 import { VscSourceControl } from "react-icons/vsc";
@@ -17,19 +17,18 @@ interface ToolbarProps {
     onBuild: () => void;
     onToggleTree: () => void;
     onSearch: () => void;
-    onTips: () => void;
+    /** Branch widget: opens the Git tool window */
+    onGit: () => void;
     view: ViewChoice;
     onViewChange: (view: ViewChoice) => void;
     onContact: () => void;
-    onFeedback: () => void;
-    onReplayIntro: (origin?: { x: number; y: number }) => void;
     device: Device;
     onDeviceChange: (device: Device) => void;
     app: RunApp;
     onAppChange: (app: RunApp) => void;
 }
 
-export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onTips, view, onViewChange, onContact, onFeedback, onReplayIntro, device, onDeviceChange, app, onAppChange }: ToolbarProps) {
+export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onGit, view, onViewChange, onContact, device, onDeviceChange, app, onAppChange }: ToolbarProps) {
     const ide = view === "ide";
     // Tap toggles the logo flip on touch screens; hover/focus flips it on desktop
     const [logoFlipped, setLogoFlipped] = useState(false);
@@ -37,7 +36,8 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
     return (
         <header className="flex h-11 shrink-0 items-center gap-1 whitespace-nowrap border-b border-ide-border bg-ide-toolbar px-1.5 text-[14px] text-ide-text sm:gap-2 sm:px-2">
             {ide && (
-                <button onClick={onToggleTree} data-tour="tree-toggle" className="rounded p-1.5 hover:bg-ide-hover" aria-label="Toggle project panel">
+                // Desktop opens tool windows from the left stripe; phones use this menu for the drawer
+                <button onClick={onToggleTree} data-tour="tree-toggle" className="rounded p-1.5 hover:bg-ide-hover lg:hidden" aria-label="Toggle project panel">
                     <FiMenu size={16} />
                 </button>
             )}
@@ -75,31 +75,12 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
                 ))}
             </div>
             {ide && (
-                <span className="hidden items-center gap-1 rounded px-2 py-1 text-ide-muted hover:bg-ide-hover 2xl:inline-flex">
-                    <VscSourceControl /> main
-                </span>
+                <button onClick={onGit} className="hidden items-center gap-1.5 rounded px-2 py-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text lg:inline-flex" title="Git: branches and history">
+                    <VscSourceControl /> android-site <FiChevronDown size={11} />
+                </button>
             )}
 
             <div className="flex-1" />
-
-            {ide && (
-            <>
-            <button
-                onClick={onSearch}
-                data-tour="search"
-                className="hidden items-center gap-2 rounded border border-ide-border px-2.5 py-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text xl:inline-flex"
-                title="Search Everywhere (Shift Shift)"
-            >
-                <FiSearch size={13} /> Search <kbd className="hidden rounded border border-ide-border px-1 text-[11.5px] text-ide-muted 2xl:inline">Shift Shift</kbd>
-            </button>
-            <button onClick={onSearch} data-tour="search" className="rounded p-1.5 text-ide-muted hover:bg-ide-hover xl:hidden" aria-label="Search Everywhere">
-                <FiSearch />
-            </button>
-            <button onClick={onTips} className="hidden rounded p-1.5 text-ide-muted lg:block hover:bg-ide-hover hover:text-ide-text" aria-label="Tips" title="Tip of the Day">
-                <FiHelpCircle />
-            </button>
-            </>
-            )}
 
             {ide && (
             <>
@@ -128,26 +109,22 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
             </>
             )}
 
+            {ide && (
+            <>
             <button
-                onClick={(e) => {
-                    const r = e.currentTarget.getBoundingClientRect();
-                    onReplayIntro({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-                }}
-                className="hidden items-center gap-1.5 rounded px-2 py-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text lg:inline-flex"
-                title="Replay the loading screen"
-                aria-label="Replay intro"
+                onClick={onSearch}
+                data-tour="search"
+                className="hidden items-center gap-2 rounded border border-ide-border px-2.5 py-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text xl:inline-flex"
+                title="Search Everywhere (Shift Shift)"
             >
-                <FiRotateCcw size={13} /> <span className="hidden 2xl:inline">Replay intro</span>
+                <FiSearch size={13} /> Search <kbd className="hidden rounded border border-ide-border px-1 text-[11.5px] text-ide-muted 2xl:inline">Shift Shift</kbd>
             </button>
-            <button
-                onClick={onFeedback}
-                data-tour="feedback"
-                className="hidden items-center gap-1.5 rounded px-2 py-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text lg:inline-flex"
-                title="Share your feedback"
-                aria-label="Feedback"
-            >
-                <FiMessageSquare size={13} /> <span className="hidden xl:inline">Feedback</span>
+            <button onClick={onSearch} data-tour="search" className="rounded p-1.5 text-ide-muted hover:bg-ide-hover xl:hidden" aria-label="Search Everywhere">
+                <FiSearch />
             </button>
+            </>
+            )}
+
             <button
                 onClick={onContact}
                 className="inline-flex items-center gap-1.5 rounded border border-ide-border px-2 py-1 text-ide-text hover:bg-ide-hover"

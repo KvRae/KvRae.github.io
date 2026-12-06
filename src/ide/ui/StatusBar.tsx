@@ -35,7 +35,7 @@ export default function StatusBar({ file, selectedLine, status, bottomOpen, onTo
                 </>
             )}
             <span className="hidden md:inline">UTF-8</span>
-            <span className="inline-flex items-center gap-1"><VscSourceControl size={11} /> main</span>
+            <span className="inline-flex items-center gap-1"><VscSourceControl size={11} /> android-site</span>
         </footer>
     );
 }

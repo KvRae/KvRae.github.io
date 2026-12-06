@@ -30,6 +30,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Full history: the IDE's Git tool window lists recent commits
+          fetch-depth: 0
       - name: Set up Node
         uses: actions/setup-node@v7
         with:

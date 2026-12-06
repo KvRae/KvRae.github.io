@@ -1,5 +1,25 @@
 [
   {
+    "name": "Easy Kitchen",
+    "description": "Food recipes mobile application",
+    "icon": "img/easy-kitchen/icon-tile.webp",
+    "platform": "cross-platform",
+    "stack": ["Android", "iOS", "Firebase", "Node.js", "Docker"],
+    "link": "https://kvrae.github.io/EasyKitchenWebsite/",
+    "github": "https://github.com/KvRae/Easy-Kitchen",
+    "playstore": "https://appgallery.huawei.com/#/app/C116762135"
+  },
+  {
+    "name": "Slikoo",
+    "description": "E-commerce mobile platform",
+    "icon": "img/slikoo/icon.webp",
+    "platform": "android",
+    "stack": ["Android", "Symfony"],
+    "link": "https://www.slikoo.com",
+    "github": "",
+    "playstore": "https://play.google.com/store/apps/details?id=com.slikoo.slikoo&hl=en"
+  },
+  {
     "name": "MINE",
     "description": "Android Indoor Navigation Module",
     "icon": "img/mine/icon.webp",
@@ -13,27 +33,8 @@
     "description": "Android parental-control app, built at Mafaza",
     "platform": "android",
     "icon": "img/ainan-salsabila/icon.webp",
-    "stack": ["Kotlin", "Android", "Material 3", "GitHub Actions", "Firebase App Distribution"]
-  },
-  {
-    "name": "Slikoo",
-    "description": "E-commerce mobile platform",
-    "icon": "img/slikoo/icon.webp",
-    "platform": "android",
-    "stack": ["Android", "Symfony"],
-    "link": "https://www.slikoo.com",
-    "github": "",
-    "playstore": "https://play.google.com/store/apps/details?id=com.slikoo.slikoo&hl=en"
-  },
-  {
-    "name": "Easy Kitchen",
-    "description": "Food recipes mobile application",
-    "icon": "img/easy-kitchen/icon-tile.webp",
-    "platform": "cross-platform",
-    "stack": ["Android", "iOS", "Firebase", "Node.js", "Docker"],
-    "link": "https://kvrae.github.io/EasyKitchenWebsite/",
-    "github": "https://github.com/KvRae/Easy-Kitchen",
-    "playstore": "https://appgallery.huawei.com/#/app/C116762135"
+    "stack": ["Kotlin", "Android", "Material 3", "GitHub Actions", "Firebase App Distribution"],
+    "link": "https://aynaa.org/"
   },
   {
     "name": "BeadsLeads",

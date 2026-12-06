@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FiChevronDown, FiChevronRight, FiFolder } from "react-icons/fi";
+import { FiChevronDown, FiChevronRight, FiFolder, FiMinus } from "react-icons/fi";
 import { buildTree, FILES, type TreeFolder } from "../files.tsx";
 import FileIcon from "./FileIcon.tsx";
 
@@ -55,11 +55,17 @@ function Folder({ folder, depth, activeId, onOpen }: { folder: TreeFolder; depth
     );
 }
 
-export default function ProjectTree({ activeId, onOpen }: ProjectTreeProps) {
+export default function ProjectTree({ activeId, onOpen, onHide }: ProjectTreeProps & { onHide?: () => void }) {
     return (
         <div data-tour="tree" className="flex h-full flex-col bg-ide-panel text-[14px] text-ide-text">
             <div className="flex h-10 shrink-0 items-center px-3 text-[13px] font-semibold">
                 Android <FiChevronDown className="ml-1 text-ide-muted" size={12} />
+                <span className="flex-1" />
+                {onHide && (
+                    <button type="button" onClick={onHide} className="rounded p-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text" aria-label="Hide Project" title="Hide">
+                        <FiMinus size={13} />
+                    </button>
+                )}
             </div>
             <ul className="flex-1 overflow-y-auto pb-4">
                 <Folder folder={tree} depth={0} activeId={activeId} onOpen={onOpen} />

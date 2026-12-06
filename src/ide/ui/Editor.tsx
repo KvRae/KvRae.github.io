@@ -6,6 +6,9 @@ import PhoneShell from "../phone/PhoneShell.tsx";
 import type { Device } from "../devices.ts";
 import type { AppId } from "../apps.ts";
 import EasyKitchenApp from "../apps/easykitchen/EasyKitchenApp.tsx";
+import AinaaApp from "../apps/ainaa/AinaaApp.tsx";
+import SlikooApp from "../apps/slikoo/SlikooApp.tsx";
+import { APP_BY_ID } from "../apps.ts";
 import { AppIconSmall } from "./RunConfigMenu.tsx";
 
 export type ViewMode = "code" | "split" | "design";
@@ -74,7 +77,7 @@ function PreviewPane({ file, ctx, launchKey, device, runningApp, onRunApp }: Pre
                 {otherApp ? (
                     <>
                         <AppIconSmall id={runningApp} className="h-3.5 w-3.5" />
-                        <span className="truncate">EasyKitchenApp · com.kvrae.easykitchen</span>
+                        <span className="truncate">{APP_BY_ID[runningApp].previewName}</span>
                         <button
                             type="button"
                             onClick={() => onRunApp("kvrae")}
@@ -92,7 +95,13 @@ function PreviewPane({ file, ctx, launchKey, device, runningApp, onRunApp }: Pre
                 {file.previewIsDocument ? (
                     <div key={file.id} className="contents">{file.renderPreview(ctx)}</div>
                 ) : otherApp ? (
-                    <EasyKitchenApp device={device} launchKey={launchKey} />
+                    runningApp === "ainaa" ? (
+                        <AinaaApp device={device} launchKey={launchKey} />
+                    ) : runningApp === "slikoo" ? (
+                        <SlikooApp device={device} launchKey={launchKey} />
+                    ) : (
+                        <EasyKitchenApp device={device} launchKey={launchKey} />
+                    )
                 ) : (
                     // The phone stays mounted; only the screen inside it changes (keyed, so its state resets)
                     <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} onFeedback={ctx.onFeedback} onRunApp={onRunApp} device={device} launchKey={launchKey}>

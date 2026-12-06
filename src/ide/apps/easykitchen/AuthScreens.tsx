@@ -100,10 +100,13 @@ export function OnboardingScreen() {
 }
 
 /** LoginScreen. Any details work in the mock: nothing is sent anywhere. */
+/** Mock only: a demo account, prefilled (the mock accepts any input; nothing is sent) */
+const DEMO = { user: "demo@easykitchen.app", password: "demo1234" };
+
 export function LoginScreen() {
     const { push, replace, update } = useEk();
-    const [user, setUser] = useState("");
-    const [password, setPassword] = useState("");
+    const [user, setUser] = useState(DEMO.user);
+    const [password, setPassword] = useState(DEMO.password);
     const [remember, setRemember] = useState(true);
     const login = () => {
         update((s) => ({ ...s, loggedIn: true, onboarded: true }));
@@ -127,6 +130,23 @@ export function LoginScreen() {
                     </label>
                     <button type="button" onClick={() => push({ name: "forgot" })} className="m3-state rounded-full px-2 py-1.5 text-[11.5px] font-semibold text-primary">
                         Forget Password?
+                    </button>
+                </div>
+                <div className="mt-2 flex w-full items-center gap-2.5 rounded-[10px] border border-dashed border-primary/50 bg-primary/10 px-3 py-2">
+                    <div className="min-w-0 flex-1 text-[10.5px] leading-[15px] text-on-surface">
+                        <p className="font-semibold">Demo account</p>
+                        <p className="truncate text-on-surface-variant">{DEMO.user}</p>
+                        <p className="truncate text-on-surface-variant">Password: {DEMO.password}</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setUser(DEMO.user);
+                            setPassword(DEMO.password);
+                        }}
+                        className="m3-state shrink-0 rounded-full bg-primary px-2.5 py-1 text-[10.5px] font-semibold text-on-primary"
+                    >
+                        Use
                     </button>
                 </div>
                 <FormButton onClick={login} className="mt-4">

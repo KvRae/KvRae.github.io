@@ -2,7 +2,7 @@ import { projects } from "../utils/projects.ts";
 import { pascal } from "./tokens.ts";
 
 /** Run configurations: the apps the emulator can run, picked next to Run in the toolbar. */
-export type AppId = "kvrae" | "easykitchen";
+export type AppId = "kvrae" | "easykitchen" | "ainaa" | "slikoo";
 
 export interface RunApp {
     id: AppId;
@@ -16,9 +16,16 @@ export interface RunApp {
     description: string;
     /** File opened in the editor when the app is launched */
     launchFile: string;
+    /** Launcher icon under public/ (the portfolio app uses the KvRae logo) */
+    icon?: string;
+    /** Label above the emulator while the app runs */
+    previewName: string;
 }
 
-const easyKitchen = projects.find((p) => p.name === "Easy Kitchen");
+const projectFile = (name: string) => {
+    const project = projects.find((p) => p.name === name);
+    return project ? `project-${pascal(project.name)}` : "about";
+};
 
 export const APPS: RunApp[] = [
     {
@@ -29,6 +36,7 @@ export const APPS: RunApp[] = [
         activity: ".MainActivity",
         description: "My portfolio, as an Android app",
         launchFile: "about",
+        previewName: "MainActivity · dev.kvrae.portfolio",
     },
     {
         id: "easykitchen",
@@ -37,7 +45,31 @@ export const APPS: RunApp[] = [
         pkg: "com.kvrae.easykitchen",
         activity: ".MainActivity",
         description: "Recipes, ingredients and an AI chef",
-        launchFile: easyKitchen ? `project-${pascal(easyKitchen.name)}` : "about",
+        launchFile: projectFile("Easy Kitchen"),
+        icon: "img/easy-kitchen/icon-tile.webp",
+        previewName: "EasyKitchenApp · com.kvrae.easykitchen",
+    },
+    {
+        id: "slikoo",
+        name: "slikoo",
+        module: "slikoo",
+        pkg: "slikoo.kvrae.slikoo",
+        activity: ".ui.base.MainActivity",
+        description: "Slikoo: home-cooked meals hosted by locals",
+        launchFile: projectFile("Slikoo"),
+        icon: "img/slikoo/icon.webp",
+        previewName: "MainActivity · slikoo.kvrae.slikoo",
+    },
+    {
+        id: "ainaa",
+        name: "ainaa",
+        module: "ainaa",
+        pkg: "com.mafazaa.ainaa",
+        activity: ".AppActivity",
+        description: "Ainan Salsabila: content protection, built at Mafaza",
+        launchFile: projectFile("Ainan Salsabila"),
+        icon: "img/ainan-salsabila/icon.webp",
+        previewName: "AppActivity · com.mafazaa.ainaa",
     },
 ];
 
