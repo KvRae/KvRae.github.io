@@ -83,16 +83,16 @@ const html = `<!DOCTYPE html>
 <title>${esc(name)} · Résumé</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&display=swap" rel="stylesheet">
 <style>
-    @page { size: A4; margin: 11mm 13mm; }
+    @page { size: A4; margin: 10mm 13mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: "Roboto Flex", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 9pt; line-height: 1.33; color: #1e1b13; }
+    body { font-family: "Roboto Flex", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 9pt; line-height: 1.3; color: #1e1b13; }
     a { color: inherit; text-decoration: none; }
     .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 10px; border-bottom: 3px solid #f4ce14; }
     h1 { font-size: 25pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
     .title { font-size: 12pt; color: #6d5e00; font-weight: 500; margin-top: 2px; }
     .contact { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 8.6pt; color: #4b4739; }
     .mark { width: 46px; height: 46px; flex-shrink: 0; }
-    section { margin-top: 10px; }
+    section { margin-top: 8px; }
     h2 { font-size: 9pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6d5e00; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
     h2::after { content: ""; flex: 1; height: 1px; background: #e2dccb; }
     .summary { font-size: 10pt; color: #2f2b20; }
@@ -102,13 +102,13 @@ const html = `<!DOCTYPE html>
     .job .stack { font-size: 8.4pt; color: #6d5e00; margin-top: 2px; }
     .extras { margin-top: 5px; font-size: 9pt; }
     .extras p { margin-top: 1px; }
-    .job, .project { break-inside: avoid; margin-bottom: 6px; }
+    .job, .project { break-inside: avoid; margin-bottom: 5px; }
     .job header, .project header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
     h3 { font-size: 10.2pt; font-weight: 600; }
     .at { font-weight: 400; color: #4b4739; }
     .period { font-size: 8.6pt; color: #6b6555; white-space: nowrap; font-variant-numeric: tabular-nums; }
     ul { margin-top: 3px; padding-left: 13px; }
-    li { margin-top: 1.5px; }
+    li { margin-top: 1px; }
     li::marker { color: #c9a400; }
     .links { font-size: 8.4pt; color: #6d5e00; white-space: nowrap; }
     .project p { color: #2f2b20; }

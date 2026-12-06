@@ -2,14 +2,23 @@
   {
     "name": "MINE",
     "description": "Android Indoor Navigation Module",
+    "icon": "img/mine/icon.webp",
     "platform": "android",
     "stack": ["Kotlin", "Jetpack Compose", "Android", "Firebase", "CI/CD"],
     "link": "https://kvrae.github.io/MINE-Docs/",
     "github": "https://github.com/KvRae/MINE-Docs"
   },
   {
+    "name": "Ainan Salsabila",
+    "description": "Android parental-control app, built at Mafaza",
+    "platform": "android",
+    "icon": "img/ainan-salsabila/icon.webp",
+    "stack": ["Kotlin", "Android", "Material 3", "GitHub Actions", "Firebase App Distribution"]
+  },
+  {
     "name": "Slikoo",
     "description": "E-commerce mobile platform",
+    "icon": "img/slikoo/icon.webp",
     "platform": "android",
     "stack": ["Android", "Symfony"],
     "link": "https://www.slikoo.com",
@@ -29,6 +38,7 @@
   {
     "name": "BeadsLeads",
     "description": "Android Game",
+    "icon": "img/beadsleads/icon.webp",
     "platform": "game",
     "stack": ["C#", "Unity3D", "MS Azure PlayFab", "Android", "Web"],
     "link": "https://kvrae.itch.io/beads-leads",
