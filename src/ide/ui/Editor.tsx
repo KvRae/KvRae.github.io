@@ -1,0 +1,166 @@
+import { FiChevronRight, FiCode, FiColumns, FiImage, FiX } from "react-icons/fi";
+import { FILE_BY_ID, type IdeFile, type PreviewContext } from "../files.tsx";
+import { TOKEN_CLASS } from "../tokens.ts";
+import FileIcon from "./FileIcon.tsx";
+import PhoneShell from "../phone/PhoneShell.tsx";
+
+export type ViewMode = "code" | "split" | "design";
+
+interface EditorProps extends PreviewContext {
+    openTabs: string[];
+    activeId: string | null;
+    mode: ViewMode;
+    isDesktop: boolean;
+    selectedLine: number | null;
+    onSelect: (fileId: string) => void;
+    onClose: (fileId: string) => void;
+    onModeChange: (mode: ViewMode) => void;
+    onLineSelect: (line: number) => void;
+    /** Bumped when Run finishes: the phone plays its launch screen */
+    launchKey: number;
+}
+
+function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selectedLine: number | null; onLineSelect: (line: number) => void }) {
+    const gutter = String(file.code.length).length;
+    return (
+        <div className="h-full overflow-auto bg-ide-bg py-2 font-mono text-[12.5px] leading-[1.6]">
+            {file.code.map((line, i) => {
+                // Wrapped continuation lines align with the line's own indentation
+                const lead = line[0]?.[0] === "plain" ? (line[0][1].match(/^ */)?.[0].length ?? 0) : 0;
+                return (
+                <div
+                    key={i}
+                    onClick={() => onLineSelect(i + 1)}
+                    className={`flex ${selectedLine === i + 1 ? "bg-ide-line" : ""}`}
+                >
+                    <span className="sticky left-0 shrink-0 select-none bg-inherit pl-3 pr-4 text-right text-ide-gutter" style={{ width: `${gutter + 3}ch` }}>
+                        {i + 1}
+                    </span>
+                    {/* Soft-wrap long lines, keeping the indent */}
+                    <span className="min-w-0 whitespace-pre-wrap break-words pr-6" style={{ paddingLeft: `${lead}ch`, textIndent: `-${lead}ch` }}>
+                        {line.length === 0 ? " " : line.map(([kind, value], j) => <span key={j} className={TOKEN_CLASS[kind]}>{value}</span>)}
+                    </span>
+                </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function PreviewPane({ file, ctx, launchKey }: { file: IdeFile; ctx: PreviewContext; launchKey: number }) {
+    return (
+        <div className="flex h-full flex-col bg-ide-preview">
+            <div className="flex h-8 shrink-0 items-center gap-2 border-b border-ide-border px-3 font-mono text-[11px] text-ide-muted">
+                <span className="h-2 w-2 rounded-full bg-ide-run" />
+                {file.previewName}
+            </div>
+            <div className={`flex-1 overflow-auto ${file.previewIsDocument ? "" : "grid place-items-center p-6"}`}>
+                {file.previewIsDocument ? (
+                    <div key={file.id} className="contents">{file.renderPreview(ctx)}</div>
+                ) : (
+                    // The phone stays mounted; only the screen inside it changes (keyed, so its state resets)
+                    <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} launchKey={launchKey}>
+                        {file.renderPreview(ctx)}
+                    </PhoneShell>
+                )}
+            </div>
+        </div>
+    );
+}
+
+const MODES: { mode: ViewMode; label: string; icon: typeof FiCode; desktopOnly?: boolean }[] = [
+    { mode: "code", label: "Code", icon: FiCode },
+    { mode: "split", label: "Split", icon: FiColumns, desktopOnly: true },
+    { mode: "design", label: "Design", icon: FiImage },
+];
+
+export default function Editor(props: EditorProps) {
+    const { openTabs, activeId, mode, isDesktop, selectedLine, onSelect, onClose, onModeChange, onLineSelect, onOpen, onRun } = props;
+    const file = activeId ? FILE_BY_ID[activeId] : null;
+    // Split needs width; phones fall back to Design
+    const effectiveMode: ViewMode = mode === "split" && !isDesktop ? "design" : mode;
+    const ctx = { onOpen, onRun };
+
+    return (
+        <div className="flex h-full min-w-0 flex-col bg-ide-bg">
+            {/* Tabs */}
+            <div className="flex h-9 shrink-0 items-stretch border-b border-ide-border bg-ide-panel">
+                <div className="flex min-w-0 flex-1 overflow-x-auto">
+                    {openTabs.map((id) => {
+                        const tab = FILE_BY_ID[id];
+                        const active = id === activeId;
+                        return (
+                            <div
+                                key={id}
+                                className={`group flex shrink-0 items-center gap-1.5 border-r border-ide-border pl-3 pr-1.5 text-[13px] ${
+                                    active ? "border-b-2 border-b-primary bg-ide-bg text-white" : "text-ide-muted hover:bg-ide-hover"
+                                }`}
+                                onMouseDown={(e) => { if (e.button === 1) { e.preventDefault(); onClose(id); } }}
+                            >
+                                <button onClick={() => onSelect(id)} className="flex items-center gap-1.5 py-1" title={`${tab.name}: ${tab.label}`}>
+                                    <FileIcon lang={tab.lang} />
+                                    {tab.name}
+                                </button>
+                                <button onClick={() => onClose(id)} className="rounded p-0.5 opacity-60 hover:bg-ide-hover hover:opacity-100" aria-label={`Close ${tab.name}`}>
+                                    <FiX size={12} />
+                                </button>
+                            </div>
+                        );
+                    })}
+                </div>
+                {file && (
+                    <div data-tour="modes" className="flex shrink-0 items-center gap-0.5 px-2">
+                        {MODES.filter((m) => isDesktop || !m.desktopOnly).map(({ mode: m, label, icon: Icon }) => (
+                            <button
+                                key={m}
+                                onClick={() => onModeChange(m)}
+                                className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs ${
+                                    effectiveMode === m ? "bg-ide-selected text-white" : "text-ide-muted hover:bg-ide-hover"
+                                }`}
+                                aria-pressed={effectiveMode === m}
+                            >
+                                <Icon size={12} /> <span className={isDesktop ? "" : "sr-only"}>{label}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            {/* Breadcrumbs */}
+            {file && (
+                <nav aria-label="File path" className="flex h-7 shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-ide-border px-3 text-[11px] text-ide-muted">
+                    {["KvRae", ...file.dir].map((segment) => (
+                        <span key={segment} className="inline-flex items-center gap-1">
+                            {segment} <FiChevronRight size={10} />
+                        </span>
+                    ))}
+                    <span className="inline-flex items-center gap-1 text-ide-text"><FileIcon lang={file.lang} /> {file.name}</span>
+                    <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary">{file.label}</span>
+                </nav>
+            )}
+
+            {/* Content */}
+            {!file ? (
+                <div className="grid flex-1 place-items-center text-center text-sm text-ide-muted">
+                    <div className="space-y-2">
+                        <p>No files are open</p>
+                        <p>Pick a file in the project tree, or <button onClick={() => onOpen("readme")} className="text-syn-fn hover:underline">open README.md</button></p>
+                    </div>
+                </div>
+            ) : (
+                <div className="flex min-h-0 flex-1">
+                    {effectiveMode !== "design" && (
+                        <div className={effectiveMode === "split" ? "w-1/2 min-w-0 border-r border-ide-border" : "w-full min-w-0"}>
+                            <CodeView file={file} selectedLine={selectedLine} onLineSelect={onLineSelect} />
+                        </div>
+                    )}
+                    {effectiveMode !== "code" && (
+                        <div className={effectiveMode === "split" ? "w-1/2 min-w-0" : "w-full min-w-0"}>
+                            <PreviewPane file={file} ctx={ctx} launchKey={props.launchKey} />
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}

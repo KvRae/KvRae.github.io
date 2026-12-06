@@ -1,0 +1,656 @@
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+    MdApps,
+    MdArrowForward,
+    MdCode,
+    MdDarkMode,
+    MdDownload,
+    MdExpandMore,
+    MdFormatQuote,
+    MdLightMode,
+    MdOpenInNew,
+    MdOutlineApps,
+    MdOutlineMail,
+    MdOutlinePerson,
+    MdOutlineRateReview,
+    MdOutlineSchool,
+    MdOutlineWork,
+    MdPerson,
+    MdPlace,
+    MdRateReview,
+    MdSchool,
+    MdSend,
+    MdShop,
+    MdMail,
+    MdWork,
+    MdChevronLeft,
+    MdChevronRight,
+} from "react-icons/md";
+import { RiToolsFill, RiToolsLine } from "react-icons/ri";
+import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
+import type { IconType } from "react-icons";
+import { AppIcon } from "../components/ui.tsx";
+import { about, asset, companyCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
+import { isAndroidProject, PLATFORM_LABELS, projects, storeLabel } from "../utils/projects.ts";
+import { pascal } from "../ide/tokens.ts";
+import useContactForm from "../utils/useContactForm.ts";
+import { spawnRipple } from "../utils/ripple.ts";
+import { OutlinedTextField } from "../ide/phone/m3.tsx";
+
+interface OverviewProps {
+    /** Switch to the IDE with a given file open */
+    onOpenInIde: (fileId: string) => void;
+}
+
+const THEME_KEY = "kvrae-overview-theme";
+const androidApps = projects.filter(isAndroidProject);
+const otherProjects = projects.filter((p) => !isAndroidProject(p));
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+type SectionId = "about" | "skills" | "apps" | "experience" | "education" | "reviews" | "contact";
+
+interface NavEntry {
+    id: SectionId;
+    label: string;
+    icon: IconType;
+    activeIcon: IconType;
+    /** Shown in the phone-width bottom bar (it fits five) */
+    mobile?: boolean;
+}
+
+const NAV: NavEntry[] = [
+    { id: "about", label: "About", icon: MdOutlinePerson, activeIcon: MdPerson, mobile: true },
+    { id: "skills", label: "Skills", icon: RiToolsLine, activeIcon: RiToolsFill, mobile: true },
+    { id: "apps", label: "Apps", icon: MdOutlineApps, activeIcon: MdApps, mobile: true },
+    { id: "experience", label: "Work", icon: MdOutlineWork, activeIcon: MdWork, mobile: true },
+    { id: "education", label: "Education", icon: MdOutlineSchool, activeIcon: MdSchool },
+    { id: "reviews", label: "Reviews", icon: MdOutlineRateReview, activeIcon: MdRateReview },
+    { id: "contact", label: "Contact", icon: MdOutlineMail, activeIcon: MdMail, mobile: true },
+];
+
+/* ---------- Small M3 pieces (desktop-sized; the phone has its own in ide/phone/m3.tsx) ---------- */
+
+type Variant = "filled" | "tonal" | "outlined" | "text";
+const VARIANT: Record<Variant, string> = {
+    filled: "bg-primary text-on-primary shadow-sm hover:shadow-md",
+    tonal: "bg-secondary-container text-on-secondary-container",
+    outlined: "border border-outline text-primary",
+    text: "text-primary",
+};
+
+function M3Button({ variant = "filled", icon: Icon, href, onClick, type = "button", disabled, className = "", children }: {
+    variant?: Variant;
+    icon?: IconType;
+    href?: string;
+    onClick?: () => void;
+    type?: "button" | "submit";
+    disabled?: boolean;
+    className?: string;
+    children: ReactNode;
+}) {
+    const cls = `m3-state inline-flex h-10 items-center justify-center gap-2 rounded-full text-sm font-medium tracking-[0.01em] transition-shadow ${
+        Icon ? "pl-4 pr-6" : "px-6"
+    } ${variant === "text" ? "!px-3" : ""} ${VARIANT[variant]} disabled:opacity-40 ${className}`;
+    const body = (
+        <>
+            {Icon && <Icon size={18} className="shrink-0" />}
+            {children}
+        </>
+    );
+    if (href) {
+        const external = !href.startsWith("mailto:") && !href.startsWith("#");
+        return <a href={href} className={cls} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{body}</a>;
+    }
+    return <button type={type} onClick={onClick} disabled={disabled} className={cls}>{body}</button>;
+}
+
+function IconBtn({ icon: Icon, label, onClick }: { icon: IconType; label: string; onClick: () => void }) {
+    return (
+        <button type="button" onClick={onClick} aria-label={label} title={label} className="m3-state grid h-10 w-10 place-items-center rounded-full text-on-surface-variant">
+            <Icon size={22} />
+        </button>
+    );
+}
+
+function Chip({ children }: { children: ReactNode }) {
+    return <span className="inline-flex h-8 items-center rounded-lg border border-outline-variant px-3 text-sm font-medium text-on-surface">{children}</span>;
+}
+
+function FilterChip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={selected}
+            className={`m3-state inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors ${
+                selected ? "bg-secondary-container pl-2 text-on-secondary-container" : "border border-outline text-on-surface-variant"
+            }`}
+        >
+            {selected && (
+                <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden>
+                    <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
+                </svg>
+            )}
+            {children}
+        </button>
+    );
+}
+
+/** M3 Expressive "cookie": a scalloped circle, used as a slowly turning shape behind the avatar */
+function cookiePath(lobes: number, size = 200, depth = 0.06) {
+    const c = size / 2;
+    const points = Array.from({ length: 240 }, (_, i) => {
+        const a = (i / 240) * Math.PI * 2;
+        const r = c * (1 - depth + depth * Math.cos(lobes * a));
+        return `${(c + r * Math.cos(a)).toFixed(2)} ${(c + r * Math.sin(a)).toFixed(2)}`;
+    });
+    return `M${points.join("L")}Z`;
+}
+const COOKIE_9 = cookiePath(9);
+const COOKIE_4 = cookiePath(4, 200, 0.14);
+
+/* ---------- Motion hooks ---------- */
+
+/** Adds is-visible once the element scrolls into view (sections rise in) */
+function useReveal<T extends HTMLElement>() {
+    const ref = useRef<T>(null);
+    const [visible, setVisible] = useState(prefersReducedMotion);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || visible) return;
+        const io = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) {
+                setVisible(true);
+                io.disconnect();
+            }
+        }, { threshold: 0.12 });
+        io.observe(el);
+        return () => io.disconnect();
+    }, [visible]);
+    return { ref, visible };
+}
+
+/** Counts up from 0 once visible */
+function CountUp({ to, suffix = "" }: { to: number; suffix?: string }) {
+    const { ref, visible } = useReveal<HTMLSpanElement>();
+    const [value, setValue] = useState(() => (prefersReducedMotion() ? to : 0));
+    useEffect(() => {
+        if (!visible || prefersReducedMotion()) return;
+        const start = performance.now();
+        let frame = 0;
+        const tick = (now: number) => {
+            const t = Math.min((now - start) / 1100, 1);
+            setValue(Math.round(to * (1 - Math.pow(1 - t, 3))));
+            if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(frame);
+    }, [visible, to]);
+    return <span ref={ref}>{value}{suffix}</span>;
+}
+
+function Section({ id, title, subtitle, action, children }: { id: SectionId; title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
+    const { ref, visible } = useReveal<HTMLElement>();
+    return (
+        <section id={id} ref={ref} data-section={id} className={`ov-reveal scroll-mt-6 ${visible ? "is-visible" : ""}`}>
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h2 className="text-[28px] leading-9 text-on-surface">{title}</h2>
+                    {subtitle && <p className="mt-1 text-base text-on-surface-variant">{subtitle}</p>}
+                </div>
+                {action}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+/* ---------- Sections ---------- */
+
+function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme: () => void }) {
+    const facts = [
+        { to: yearsOfExperience, suffix: "+", label: "Years of experience" },
+        { to: projects.filter((p) => p.playstore).length, label: "Apps live on stores" },
+        { to: companyCount, label: "Companies & clients" },
+    ];
+
+    return (
+        <section id="about" data-section="about" className="scroll-mt-6">
+            <div className="ov-hero relative overflow-hidden rounded-[28px] bg-primary-container px-6 pb-7 pt-6 text-on-primary-container sm:px-10 sm:pb-10 sm:pt-8">
+                {/* Decorative shapes */}
+                <svg viewBox="0 0 200 200" className="ov-spin-slow pointer-events-none absolute -right-16 -top-20 h-72 w-72 opacity-25" aria-hidden>
+                    <path d={COOKIE_4} className="fill-on-primary-container/30" />
+                </svg>
+                <svg viewBox="0 0 200 200" className="ov-spin-rev pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 opacity-15" aria-hidden>
+                    <path d={COOKIE_9} className="fill-on-primary-container/40" />
+                </svg>
+
+                <div className="absolute right-3 top-3">
+                    <button
+                        type="button"
+                        onClick={onToggleTheme}
+                        aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+                        title={theme === "dark" ? "Light theme" : "Dark theme"}
+                        className="m3-state grid h-10 w-10 place-items-center rounded-full text-on-primary-container"
+                    >
+                        {theme === "dark" ? <MdLightMode size={22} /> : <MdDarkMode size={22} />}
+                    </button>
+                </div>
+
+                <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
+                    <div className="ov-pop relative grid h-36 w-36 shrink-0 place-items-center">
+                        <svg viewBox="0 0 200 200" className="ov-spin absolute inset-0 h-full w-full" aria-hidden>
+                            <path d={COOKIE_9} className="fill-primary" />
+                        </svg>
+                        <img src={asset(about.avatar)} alt={about.fullName.trim()} className="relative h-28 w-28 rounded-full bg-surface object-cover" />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="ov-rise text-sm font-medium tracking-wide opacity-80" style={{ animationDelay: "80ms" }}>Hi, I'm</p>
+                        <h1 className="ov-rise text-[40px] font-normal leading-[48px] tracking-tight sm:text-[52px] sm:leading-[60px]" style={{ animationDelay: "140ms" }}>
+                            {about.fullName.trim()}
+                        </h1>
+                        <p className="ov-rise mt-1 text-[22px] leading-7" style={{ animationDelay: "200ms" }}>{currentRole?.role ?? about.role}</p>
+                        <p className="ov-rise mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm opacity-85" style={{ animationDelay: "260ms" }}>
+                            {currentRole && <span>at {currentRole.company}</span>}
+                            <span className="inline-flex items-center gap-1"><MdPlace size={16} /> {about.location}</span>
+                        </p>
+                    </div>
+                </div>
+
+                <p className="ov-rise relative mt-6 max-w-2xl text-base leading-7 opacity-90 sm:text-lg sm:leading-8" style={{ animationDelay: "320ms" }}>
+                    {profile.summary}
+                </p>
+
+                <div className="ov-rise relative mt-6 flex flex-wrap gap-3" style={{ animationDelay: "380ms" }}>
+                    <a
+                        href={resumeUrl}
+                        download={resumeFileName}
+                        className="m3-state inline-flex h-12 items-center gap-2 rounded-full bg-on-primary-container pl-5 pr-7 text-sm font-medium text-primary-container shadow-md"
+                    >
+                        <MdDownload size={20} /> Download résumé
+                    </a>
+                    <a
+                        href={about.socials.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="m3-state inline-flex h-12 items-center gap-2 rounded-full border border-on-primary-container/40 pl-5 pr-7 text-sm font-medium"
+                    >
+                        <FaLinkedin size={18} /> LinkedIn
+                    </a>
+                </div>
+            </div>
+
+            <dl className="mt-4 grid grid-cols-3 gap-3">
+                {facts.map((f, i) => (
+                    <div key={f.label} className="ov-rise rounded-3xl bg-surface-container-high p-4 sm:p-5" style={{ animationDelay: `${440 + i * 70}ms` }}>
+                        <dd className="text-[32px] leading-10 text-primary sm:text-[45px] sm:leading-[52px]">
+                            <CountUp to={f.to} suffix={f.suffix} />
+                        </dd>
+                        <dt className="mt-1 text-xs text-on-surface-variant sm:text-sm">{f.label}</dt>
+                    </div>
+                ))}
+            </dl>
+        </section>
+    );
+}
+
+function Skills() {
+    const [group, setGroup] = useState<string | null>(null);
+    const shown = profile.skills.filter((g) => !group || g.group === group);
+    return (
+        <Section id="skills" title="Skills" subtitle="Tap a category to focus on it.">
+            <div className="phone-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                <FilterChip selected={group === null} onClick={() => setGroup(null)}>All</FilterChip>
+                {profile.skills.map((g) => (
+                    <FilterChip key={g.group} selected={group === g.group} onClick={() => setGroup(group === g.group ? null : g.group)}>
+                        {g.group}
+                    </FilterChip>
+                ))}
+            </div>
+            <div key={group ?? "all"} className="m3-expand mt-4 grid gap-3 sm:grid-cols-2">
+                {shown.map((g) => (
+                    <div key={g.group} className="rounded-3xl bg-surface-container-low p-5">
+                        <h3 className="text-base font-medium">{g.group}</h3>
+                        <div className="mt-3 flex flex-wrap gap-2">{g.items.map((s) => <Chip key={s}>{s}</Chip>)}</div>
+                    </div>
+                ))}
+            </div>
+        </Section>
+    );
+}
+
+function Apps({ onOpenInIde }: OverviewProps) {
+    return (
+        <Section id="apps" title="Android apps I've built" subtitle="Published apps and Android projects, with links to try them.">
+            <ul className="grid gap-4 sm:grid-cols-2">
+                {androidApps.map((app) => (
+                    <li
+                        key={app.name}
+                        className="group flex flex-col rounded-3xl bg-surface-container-low p-5 shadow-[0_1px_2px_rgba(0,0,0,0.3),0_1px_3px_1px_rgba(0,0,0,0.15)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_2px_3px_rgba(0,0,0,0.3),0_6px_10px_4px_rgba(0,0,0,0.15)]"
+                    >
+                        <div className="flex items-center gap-4">
+                            <div className="transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-6 group-hover:scale-110">
+                                <AppIcon name={app.name} />
+                            </div>
+                            <div className="min-w-0">
+                                <h3 className="truncate text-[22px] leading-7">{app.name}</h3>
+                                <span className="mt-1 inline-flex h-6 items-center rounded-lg bg-tertiary-container px-2 text-xs font-medium text-on-tertiary-container">
+                                    {PLATFORM_LABELS[app.platform]}
+                                </span>
+                            </div>
+                        </div>
+                        <p className="mt-4 flex-1 text-sm leading-6 text-on-surface-variant">{app.description}</p>
+                        <div className="mt-4 flex flex-wrap gap-2">{app.stack.map((s) => <Chip key={s}>{s}</Chip>)}</div>
+                        <div className="mt-5 flex flex-wrap items-center gap-2">
+                            {app.playstore && <M3Button icon={MdShop} href={app.playstore}>{storeLabel(app.playstore).replace(/^Get it on /, "")}</M3Button>}
+                            {app.link && <M3Button variant="tonal" icon={MdOpenInNew} href={app.link}>Website</M3Button>}
+                            <M3Button variant="text" icon={MdCode} onClick={() => onOpenInIde(`project-${pascal(app.name)}`)}>See it in the IDE</M3Button>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+            {otherProjects.length > 0 && (
+                <div className="mt-6">
+                    <h3 className="text-sm font-medium text-on-surface-variant">Also built</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                        {otherProjects.map((p) => (
+                            <button
+                                key={p.name}
+                                type="button"
+                                onClick={() => onOpenInIde(`project-${pascal(p.name)}`)}
+                                className="m3-state inline-flex h-8 items-center gap-2 rounded-lg border border-outline-variant pl-1.5 pr-3 text-sm font-medium"
+                                title={p.description}
+                            >
+                                <span className="grid h-5 w-5 place-items-center rounded-md bg-secondary-container text-[11px] font-bold text-on-secondary-container">{p.name.charAt(0)}</span>
+                                {p.name}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </Section>
+    );
+}
+
+function Experience() {
+    const [open, setOpen] = useState<number | null>(0);
+    return (
+        <Section id="experience" title="Work experience" subtitle={`${experience.length} roles across ${companyCount} companies, most recent first.`}>
+            <ol className="overflow-hidden rounded-3xl bg-surface-container-low">
+                {experience.map((job, i) => {
+                    const expanded = open === i;
+                    const current = /present/i.test(job.period);
+                    return (
+                        <li key={`${job.company}-${job.period}`} className="relative">
+                            {i > 0 && <hr className="ml-[84px] border-outline-variant" />}
+                            {/* Timeline */}
+                            <span className={`absolute left-[43px] w-0.5 bg-outline-variant ${i === 0 ? "top-9" : "top-0"} ${i === experience.length - 1 ? "h-9" : "bottom-0"}`} aria-hidden />
+                            <button
+                                type="button"
+                                onClick={() => setOpen(expanded ? null : i)}
+                                aria-expanded={expanded}
+                                className="m3-state relative flex w-full items-center gap-4 px-5 py-4 text-left"
+                            >
+                                <img src={asset(job.logoUrl)} alt="" className={`relative h-12 w-12 shrink-0 rounded-2xl bg-surface object-cover ring-4 ${current ? "ring-tertiary-container" : "ring-surface-container-low"}`} loading="lazy" />
+                                <span className="min-w-0 flex-1">
+                                    <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-on-surface-variant">
+                                        {job.period}
+                                        {current && <span className="rounded-full bg-tertiary-container px-2 py-0.5 text-on-tertiary-container">Current role</span>}
+                                    </span>
+                                    <span className="mt-0.5 block text-base font-medium">{job.role}</span>
+                                    <span className="block text-sm text-on-surface-variant">{job.company}</span>
+                                </span>
+                                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-[transform,background-color] duration-300 ${expanded ? "rotate-180 bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"}`}>
+                                    <MdExpandMore size={22} />
+                                </span>
+                            </button>
+                            <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                                <ul className="space-y-2 overflow-hidden pl-[84px] pr-6">
+                                    {job.description.map((point, j) => (
+                                        <li key={point} className={`flex gap-3 text-sm leading-6 text-on-surface-variant ${j === job.description.length - 1 ? "pb-5" : ""}`}>
+                                            <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                                            {point}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </li>
+                    );
+                })}
+            </ol>
+        </Section>
+    );
+}
+
+function Education() {
+    const e = profile.education;
+    return (
+        <Section id="education" title="Education">
+            <div className="relative flex flex-col gap-5 overflow-hidden rounded-3xl bg-secondary-container p-6 text-on-secondary-container sm:flex-row sm:items-center">
+                <div className="relative grid h-20 w-20 shrink-0 place-items-center">
+                    <svg viewBox="0 0 200 200" className="ov-spin absolute inset-0 h-full w-full" aria-hidden>
+                        <path d={COOKIE_4} className="fill-surface/60" />
+                    </svg>
+                    <MdSchool size={34} className="relative" />
+                </div>
+                <div>
+                    <h3 className="text-[22px] leading-7">{e.degree}</h3>
+                    <p className="mt-1 opacity-90">{e.school} · {e.location}</p>
+                    <div className="mt-3 flex flex-wrap gap-2 text-sm">
+                        <span className="rounded-lg bg-surface/50 px-3 py-1">{e.period}</span>
+                        {e.note && <span className="rounded-lg bg-primary px-3 py-1 font-medium text-on-primary">{e.note}</span>}
+                    </div>
+                </div>
+            </div>
+        </Section>
+    );
+}
+
+function Reviews() {
+    const track = useRef<HTMLUListElement>(null);
+    const scroll = (dir: number) => track.current?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: "smooth" });
+    return (
+        <Section
+            id="reviews"
+            title="What people say"
+            subtitle="Feedback from people I've worked with."
+            action={
+                <div className="hidden gap-1 sm:flex">
+                    <IconBtn icon={MdChevronLeft} label="Previous reviews" onClick={() => scroll(-1)} />
+                    <IconBtn icon={MdChevronRight} label="Next reviews" onClick={() => scroll(1)} />
+                </div>
+            }
+        >
+            <ul ref={track} className="phone-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth rounded-[28px] pb-2">
+                {testimonials.map((t) => (
+                    <li key={`${t.name}-${t.date}`} className="flex w-[85%] shrink-0 snap-start flex-col rounded-[28px] bg-surface-container-high p-6 sm:w-[46%]">
+                        <MdFormatQuote size={36} className="text-primary" />
+                        <p className="mt-2 flex-1 text-lg leading-7">{t.message}</p>
+                        <div className="mt-5 flex items-center gap-3">
+                            <img src={asset(t.image)} alt="" className="h-10 w-10 rounded-full object-cover" loading="lazy" />
+                            <div>
+                                <p className="text-sm font-medium">{t.name}</p>
+                                <p className="text-xs text-on-surface-variant">{t.date}</p>
+                            </div>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </Section>
+    );
+}
+
+function Contact({ onSnack }: { onSnack: (message: string) => void }) {
+    const { sender, setSender, subject, setSubject, message, setMessage, status, submit } = useContactForm();
+    useEffect(() => {
+        if (status.message) onSnack(status.message);
+    }, [status, onSnack]);
+
+    const links = [
+        { href: `mailto:${about.contactEmail}`, label: "Email", value: about.contactEmail, icon: MdOutlineMail },
+        { href: about.socials.linkedin, label: "LinkedIn", value: "Connect with me", icon: FaLinkedin },
+        { href: about.socials.github, label: "GitHub", value: "See my code", icon: FaGithub },
+        { href: profile.medium, label: "Medium", value: "Read my articles", icon: FaMedium },
+    ];
+
+    return (
+        <Section id="contact" title="Get in touch" subtitle="Hiring for an Android role? I'd love to hear about it.">
+            <div className="grid gap-4 md:grid-cols-[1fr_1.3fr]">
+                <ul className="overflow-hidden rounded-3xl bg-surface-container-low py-2">
+                    {links.map(({ href, label, value, icon: Icon }) => {
+                        const external = !href.startsWith("mailto:");
+                        return (
+                            <li key={label}>
+                                <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="m3-state flex items-center gap-4 px-5 py-3">
+                                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
+                                        <Icon size={20} />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-base">{label}</span>
+                                        <span className="block truncate text-sm text-on-surface-variant">{value}</span>
+                                    </span>
+                                    {external && <MdOpenInNew className="shrink-0 text-on-surface-variant" />}
+                                </a>
+                            </li>
+                        );
+                    })}
+                </ul>
+                <form onSubmit={submit} className="space-y-4 rounded-3xl border border-outline-variant bg-surface p-5 sm:p-6">
+                    <OutlinedTextField label="Your email" type="email" value={sender} onChange={setSender} />
+                    <OutlinedTextField label="Subject" value={subject} onChange={setSubject} />
+                    <OutlinedTextField label="Message" value={message} onChange={setMessage} multiline />
+                    <M3Button type="submit" icon={MdSend} disabled={status.kind === "sending"} className="w-full">
+                        {status.kind === "sending" ? "Sending…" : "Send message"}
+                    </M3Button>
+                </form>
+            </div>
+        </Section>
+    );
+}
+
+/* ---------- Page ---------- */
+
+/** Plain-language, one-page summary for recruiters in Material 3: no code, no IDE concepts. */
+export default function Overview({ onOpenInIde }: OverviewProps) {
+    const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
+    const [active, setActive] = useState<SectionId>("about");
+    const [scrolled, setScrolled] = useState(false);
+    const [snack, setSnack] = useState<string | null>(null);
+    const scroller = useRef<HTMLDivElement>(null);
+
+    const toggleTheme = () =>
+        setTheme((t) => {
+            const next = t === "dark" ? "light" : "dark";
+            localStorage.setItem(THEME_KEY, next);
+            return next;
+        });
+
+    // Scroll spy: the section crossing the upper third of the viewport is the active one
+    useEffect(() => {
+        const root = scroller.current;
+        if (!root) return;
+        const io = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) if (entry.isIntersecting) setActive((entry.target as HTMLElement).dataset.section as SectionId);
+            },
+            { root, rootMargin: "-30% 0px -65% 0px" }
+        );
+        root.querySelectorAll("[data-section]").forEach((el) => io.observe(el));
+        return () => io.disconnect();
+    }, []);
+
+    useEffect(() => {
+        if (!snack) return;
+        const id = setTimeout(() => setSnack(null), 4500);
+        return () => clearTimeout(id);
+    }, [snack]);
+
+    const goTo = (id: SectionId) => document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+
+    return (
+        <div
+            className={`${theme === "dark" ? "m3-dark" : "m3-light"} relative flex h-full flex-col bg-surface text-on-surface transition-colors duration-300 lg:flex-row`}
+            onPointerDown={spawnRipple}
+        >
+            {/* Navigation rail (desktop) */}
+            <nav className="hidden w-24 shrink-0 flex-col items-center gap-1 overflow-y-auto bg-surface py-5 lg:flex" aria-label="Sections">
+                <button
+                    type="button"
+                    onClick={() => goTo("contact")}
+                    aria-label="Contact me"
+                    title="Contact me"
+                    className="m3-state mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-primary-container text-on-primary-container shadow-md"
+                >
+                    <MdOutlineMail size={24} />
+                </button>
+                {NAV.map(({ id, label, icon: Icon, activeIcon: ActiveIcon }) => {
+                    const selected = active === id;
+                    return (
+                        <button key={id} type="button" onClick={() => goTo(id)} aria-current={selected ? "true" : undefined} className="group flex w-full flex-col items-center gap-1 py-1.5">
+                            <span className={`m3-state grid h-8 w-14 place-items-center rounded-full transition-colors duration-300 ${selected ? "bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"}`}>
+                                {selected ? <ActiveIcon size={22} /> : <Icon size={22} />}
+                            </span>
+                            <span className={`text-xs ${selected ? "font-semibold text-on-surface" : "font-medium text-on-surface-variant"}`}>{label}</span>
+                        </button>
+                    );
+                })}
+            </nav>
+
+            <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 400)}>
+                <div className="mx-auto max-w-5xl space-y-16 px-5 pb-24 pt-5 sm:pt-8 lg:pb-16">
+                    <Hero theme={theme} onToggleTheme={toggleTheme} />
+                    <Skills />
+                    <Apps onOpenInIde={onOpenInIde} />
+                    <Experience />
+                    <Education />
+                    <Reviews />
+                    <Contact onSnack={setSnack} />
+
+                    <footer className="relative overflow-hidden rounded-[28px] bg-surface-container p-8 text-center">
+                        <svg viewBox="0 0 200 200" className="ov-spin-slow pointer-events-none absolute -left-10 -top-10 h-40 w-40 opacity-30" aria-hidden>
+                            <path d={COOKIE_9} className="fill-tertiary-container" />
+                        </svg>
+                        <p className="relative text-[22px] leading-7">Curious how a developer works?</p>
+                        <p className="relative mt-2 text-on-surface-variant">The same profile, presented as an Android project with code and live phone previews.</p>
+                        <M3Button variant="tonal" className="relative mt-5" onClick={() => onOpenInIde("readme")}>
+                            Explore the IDE view <MdArrowForward size={18} />
+                        </M3Button>
+                    </footer>
+                </div>
+            </div>
+
+            {/* Extended FAB (phones and tablets): shrinks to an icon once you scroll */}
+            <button
+                type="button"
+                onClick={() => goTo("contact")}
+                aria-label="Contact me"
+                className={`m3-state absolute bottom-[92px] right-4 z-20 flex h-14 items-center rounded-2xl bg-primary-container text-on-primary-container shadow-lg transition-opacity lg:hidden ${active === "contact" ? "pointer-events-none opacity-0" : ""}`}
+            >
+                <span className="grid h-14 w-14 place-items-center"><MdOutlineMail size={24} /></span>
+                <span className={`overflow-hidden whitespace-nowrap text-sm font-medium transition-[max-width,padding] duration-300 ${scrolled ? "max-w-0" : "-ml-2 max-w-32 pr-5"}`}>Contact me</span>
+            </button>
+
+            {/* Navigation bar (phones and tablets) */}
+            <nav className="flex h-20 shrink-0 bg-surface-container lg:hidden" aria-label="Sections">
+                {NAV.filter((n) => n.mobile).map(({ id, label, icon: Icon, activeIcon: ActiveIcon }) => {
+                    const selected = active === id;
+                    return (
+                        <button key={id} type="button" onClick={() => goTo(id)} aria-current={selected ? "true" : undefined} className="flex flex-1 flex-col items-center justify-center gap-1">
+                            <span className={`m3-state grid h-8 w-16 place-items-center rounded-full transition-colors duration-300 ${selected ? "bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"}`}>
+                                {selected ? <ActiveIcon size={22} /> : <Icon size={22} />}
+                            </span>
+                            <span className={`text-xs ${selected ? "font-semibold text-on-surface" : "font-medium text-on-surface-variant"}`}>{label}</span>
+                        </button>
+                    );
+                })}
+            </nav>
+
+            {snack && (
+                <div role="status" className="m3-snackbar absolute inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center gap-2 rounded bg-inverse-surface py-1 pl-4 pr-1 text-inverse-on-surface shadow-lg lg:bottom-6">
+                    <p className="flex-1 py-2.5 text-sm">{snack}</p>
+                    <button type="button" onClick={() => setSnack(null)} className="m3-state rounded-full px-3 py-2 text-sm font-medium text-inverse-primary">OK</button>
+                </div>
+            )}
+        </div>
+    );
+}

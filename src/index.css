@@ -20,21 +20,469 @@
     --color-on-primary: #231c00;
     --color-primary-container: #3b3205;
     --color-on-primary-container: #ffe57f;
-}
 
-html {
-    scroll-behavior: smooth;
+    /* Extra Material 3 roles (defaults = dark scheme; the phone scopes its own, see .m3-dark / .m3-light) */
+    --color-surface-container-lowest: #0c0c0d;
+    --color-surface-bright: #38352b;
+    --color-secondary: #d3c6a1;
+    --color-on-secondary: #383016;
+    --color-secondary-container: #4f462a;
+    --color-on-secondary-container: #f0e2bb;
+    --color-tertiary: #acd0a9;
+    --color-tertiary-container: #2f4d30;
+    --color-on-tertiary-container: #c8ecc4;
+    --color-inverse-surface: #e8e2d4;
+    --color-inverse-on-surface: #333027;
+    --color-inverse-primary: #6d5e00;
+    --color-error: #ffb4ab;
+
+    /* IDE chrome: generic dark IDE palette */
+    --color-ide-bg: #1e1f22;
+    --color-ide-panel: #2b2d30;
+    --color-ide-toolbar: #2b2d30;
+    --color-ide-preview: #18191b;
+    --color-ide-border: #393b40;
+    --color-ide-hover: #393b40;
+    --color-ide-selected: #2e436e;
+    --color-ide-line: #26282e;
+    --color-ide-text: #bcbec4;
+    --color-ide-muted: #8c8f94;
+    --color-ide-gutter: #5f6168;
+    --color-ide-run: #5fb865;
+
+    /* Syntax colors */
+    --color-syn-kw: #cf8e6d;
+    --color-syn-str: #6aab73;
+    --color-syn-num: #2aacb8;
+    --color-syn-ann: #b3ae60;
+    --color-syn-fn: #56a8f5;
+    --color-syn-prop: #c77dbb;
+    --color-syn-cmt: #7a7e85;
+    --color-syn-type: #bcbec4;
+    --color-syn-tag: #d5b778;
+    --color-syn-attr: #bababa;
 }
 
 body {
-    @apply bg-surface text-on-surface font-sans antialiased;
+    @apply bg-ide-bg font-sans antialiased;
 }
 
-/* Keep section headings clear of the sticky top app bar */
-section[id] {
-    scroll-margin-top: 5rem;
+/* Thin, dark scrollbars like an IDE */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #4a4c52 transparent;
+}
+
+/* Scrollable phone screens hide their scrollbar */
+.phone-scroll {
+    scrollbar-width: none;
+}
+.phone-scroll::-webkit-scrollbar {
+    display: none;
 }
 
 ::selection {
     @apply bg-primary text-on-primary;
+}
+
+/* ---------- Splash / launch screen ---------- */
+
+/* App icon springs in with a slight overshoot */
+.splash-icon {
+    animation: splash-icon-in 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes splash-icon-in {
+    from { transform: scale(0.4); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+/* The K outline draws itself, then fills with gold */
+.splash-k {
+    fill: #f4ce14;
+    fill-opacity: 0;
+    stroke: #f4ce14;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation:
+        splash-draw 800ms 200ms cubic-bezier(0.65, 0, 0.35, 1) forwards,
+        splash-fill 400ms 850ms ease-out forwards;
+}
+@keyframes splash-draw { to { stroke-dashoffset: 0; } }
+@keyframes splash-fill { to { fill-opacity: 1; } }
+
+/* Logo cycle (K, Android, Kotlin, Java): each new face flips in around the Y axis */
+.splash-face-in {
+    animation: splash-face-in 620ms cubic-bezier(0.34, 1.3, 0.64, 1) both;
+}
+@keyframes splash-face-in {
+    from { transform: rotateY(-100deg) scale(0.8); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+/* The icon tile does a small bounce each time the logo changes */
+.splash-tile-bump {
+    animation: splash-tile-bump 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes splash-tile-bump {
+    40% { transform: scale(0.92); }
+}
+
+/* Toolbar logo: flips to the Android robot on hover/focus (or tap toggle) */
+.logo-flip {
+    transform-style: preserve-3d;
+    transition: transform 500ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+.group:hover .logo-flip,
+.group:focus-visible .logo-flip,
+.logo-flip.is-flipped {
+    transform: rotateY(180deg);
+}
+.logo-face {
+    backface-visibility: hidden;
+}
+.logo-face-back {
+    transform: rotateY(180deg);
+}
+
+/* Pulse rings radiating from the icon */
+.splash-ring {
+    opacity: 0;
+    animation: splash-ring 1.8s 700ms cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+@keyframes splash-ring {
+    0% { transform: scale(0.95); opacity: 0.6; }
+    100% { transform: scale(2.3); opacity: 0; }
+}
+
+/* Breathing ambient glow (centered via the keyframe transform, not translate utilities) */
+.splash-glow {
+    transform: translate(-50%, -50%);
+    animation: splash-glow 3s ease-in-out infinite;
+}
+@keyframes splash-glow {
+    0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+}
+
+/* Staggered fade-up for title, tagline, progress */
+.splash-rise {
+    opacity: 0;
+    animation: splash-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes splash-rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Wavy progress: the wave scrolls one wavelength per cycle */
+.splash-wave {
+    animation: splash-wave 900ms linear infinite;
+}
+@keyframes splash-wave {
+    from { transform: translateX(-24px); }
+    to { transform: translateX(0); }
+}
+
+/* Step text slides up as each step starts */
+.splash-step {
+    animation: splash-step 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes splash-step {
+    from { opacity: 0; transform: translateY(100%); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Animated ellipsis after the step text */
+.splash-dots::after {
+    content: "";
+    animation: splash-dots 1.2s steps(4, end) infinite;
+}
+@keyframes splash-dots {
+    0% { content: ""; }
+    25% { content: "."; }
+    50% { content: ".."; }
+    75% { content: "..."; }
+}
+
+/* Android 12-style exit: icon zooms up and fades, splash dissolves to reveal the IDE */
+.splash-exit-icon {
+    animation: splash-exit-icon 600ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes splash-exit-icon {
+    to { transform: scale(5); opacity: 0; }
+}
+.splash-exit-content > :not(:first-child) {
+    transition: opacity 200ms ease-out;
+    opacity: 0 !important;
+}
+/* Launch: a circle opens from the Launch button and reveals the IDE underneath */
+@property --reveal-r {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+.splash-reveal {
+    -webkit-mask-image: radial-gradient(circle at var(--reveal-x, 50%) var(--reveal-y, 50%), transparent var(--reveal-r), #000 calc(var(--reveal-r) + 1px));
+    mask-image: radial-gradient(circle at var(--reveal-x, 50%) var(--reveal-y, 50%), transparent var(--reveal-r), #000 calc(var(--reveal-r) + 1px));
+    animation: splash-reveal 850ms cubic-bezier(0.55, 0, 0.2, 1) forwards;
+}
+@keyframes splash-reveal {
+    to { --reveal-r: var(--reveal-max, 150vmax); }
+}
+/* Without @property support the mask never animates, but SplashScreen still unmounts after EXIT_MS */
+
+/* Launch button: soft halo pulse while it waits */
+.splash-launch {
+    animation: splash-launch-halo 2.2s ease-out infinite;
+}
+@keyframes splash-launch-halo {
+    0% { box-shadow: 0 10px 40px -8px rgba(244, 206, 20, 0.55), 0 0 0 0 rgba(244, 206, 20, 0.45); }
+    70%, 100% { box-shadow: 0 10px 40px -8px rgba(244, 206, 20, 0.55), 0 0 0 18px rgba(244, 206, 20, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .splash-root *,
+    .splash-root {
+        animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
+        animation-iteration-count: 1 !important;
+    }
+    .splash-ring,
+    .splash-glow {
+        display: none;
+    }
+}
+
+/* ---------- Material 3 phone app ---------- */
+
+/* Color schemes generated from the KvRae gold seed (#F4CE14). Tailwind v4 color utilities read
+   these variables, so bg-surface, text-primary, … follow the phone's theme inside these scopes. */
+.m3-dark {
+    --color-primary: #f4ce14;
+    --color-on-primary: #3a3000;
+    --color-primary-container: #554500;
+    --color-on-primary-container: #ffe170;
+    --color-secondary: #d3c6a1;
+    --color-on-secondary: #383016;
+    --color-secondary-container: #4f462a;
+    --color-on-secondary-container: #f0e2bb;
+    --color-tertiary: #acd0a9;
+    --color-tertiary-container: #2f4d30;
+    --color-on-tertiary-container: #c8ecc4;
+    --color-surface: #15130b;
+    --color-surface-container-lowest: #100e07;
+    --color-surface-container-low: #1e1b13;
+    --color-surface-container: #222017;
+    --color-surface-container-high: #2d2a21;
+    --color-surface-container-highest: #38352b;
+    --color-surface-bright: #3c392f;
+    --color-on-surface: #e8e2d4;
+    --color-on-surface-variant: #cdc6b4;
+    --color-outline: #969080;
+    --color-outline-variant: #4b4739;
+    --color-inverse-surface: #e8e2d4;
+    --color-inverse-on-surface: #333027;
+    --color-inverse-primary: #6d5e00;
+    --color-error: #ffb4ab;
+    color-scheme: dark;
+}
+.m3-light {
+    --color-primary: #6d5e00;
+    --color-on-primary: #ffffff;
+    --color-primary-container: #f4ce14;
+    --color-on-primary-container: #221b00;
+    --color-secondary: #665e40;
+    --color-on-secondary: #ffffff;
+    --color-secondary-container: #eee2bc;
+    --color-on-secondary-container: #211b04;
+    --color-tertiary: #43664a;
+    --color-tertiary-container: #c5ecc9;
+    --color-on-tertiary-container: #00210b;
+    --color-surface: #fff9ee;
+    --color-surface-container-lowest: #ffffff;
+    --color-surface-container-low: #faf3e5;
+    --color-surface-container: #f4eddf;
+    --color-surface-container-high: #eee8da;
+    --color-surface-container-highest: #e8e2d4;
+    --color-surface-bright: #fff9ee;
+    --color-on-surface: #1e1b13;
+    --color-on-surface-variant: #4b4739;
+    --color-outline: #7c7767;
+    --color-outline-variant: #cdc6b4;
+    --color-inverse-surface: #333027;
+    --color-inverse-on-surface: #f7f0e2;
+    --color-inverse-primary: #f4ce14;
+    --color-error: #ba1a1a;
+    color-scheme: light;
+}
+
+/* Components layer, so Tailwind utilities (absolute, text-[…]) can still override these */
+@layer components {
+/* M3 type scale, sized for the 260px-wide phone screen */
+.m3-headline-md { font-size: 24px; line-height: 30px; font-weight: 400; }
+.m3-headline-sm { font-size: 20px; line-height: 26px; font-weight: 400; }
+.m3-title-lg { font-size: 17px; line-height: 23px; font-weight: 400; }
+.m3-title-md { font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.01em; }
+.m3-title-sm { font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0.01em; }
+.m3-body-lg { font-size: 14px; line-height: 21px; letter-spacing: 0.02em; }
+.m3-body-md { font-size: 12.5px; line-height: 18px; letter-spacing: 0.015em; }
+.m3-body-sm { font-size: 11px; line-height: 15px; letter-spacing: 0.025em; }
+.m3-label-lg { font-size: 12.5px; line-height: 18px; font-weight: 500; letter-spacing: 0.01em; }
+.m3-label-md { font-size: 11px; line-height: 15px; font-weight: 500; letter-spacing: 0.04em; }
+.m3-label-sm { font-size: 10px; line-height: 14px; font-weight: 500; letter-spacing: 0.04em; }
+
+/* State layer: hover / focus / press tint in the content color, under the content */
+.m3-state {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    cursor: pointer;
+}
+.m3-state::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity 150ms linear;
+    pointer-events: none;
+}
+.m3-state:hover::before { opacity: 0.08; }
+.m3-state:focus-visible::before,
+.m3-state:active::before { opacity: 0.1; }
+.m3-state:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: -2px; }
+}
+
+/* Touch ripple, spawned by PhoneShell on pointerdown */
+.m3-ripple-wave {
+    position: absolute;
+    z-index: -1;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.14;
+    transform: scale(0);
+    pointer-events: none;
+    animation: m3-ripple 550ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+@keyframes m3-ripple {
+    70% { opacity: 0.14; }
+    to { transform: scale(1); opacity: 0; }
+}
+
+/* Screen transitions: fade-through between tabs, forward slide into detail screens */
+.m3-fade-through { animation: m3-fade-through 280ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes m3-fade-through {
+    from { opacity: 0; transform: scale(0.96); }
+}
+.m3-slide-in { animation: m3-slide-in 340ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes m3-slide-in {
+    from { opacity: 0; transform: translateX(28px); }
+}
+.m3-expand { animation: m3-expand 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes m3-expand {
+    from { opacity: 0; transform: translateY(-4px); }
+}
+.m3-snackbar { animation: m3-snackbar 240ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes m3-snackbar {
+    from { opacity: 0; transform: translateY(16px); }
+}
+
+/* App launch (after Run): icon on the theme surface, then the app fades in */
+.m3-launch { animation: m3-launch 1150ms ease-in both; }
+@keyframes m3-launch {
+    0%, 70% { opacity: 1; }
+    to { opacity: 0; visibility: hidden; }
+}
+.m3-launch-icon { animation: m3-launch-icon 1150ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes m3-launch-icon {
+    from { transform: scale(0.5); opacity: 0; }
+    35% { transform: scale(1); opacity: 1; }
+    70% { transform: scale(1); }
+    to { transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .m3-fade-through, .m3-slide-in, .m3-expand, .m3-snackbar, .m3-launch-icon { animation: none; }
+    .m3-launch { animation-duration: 300ms; }
+    .m3-ripple-wave { display: none; }
+}
+
+/* ---------- Overview (recruiter page) motion ---------- */
+
+/* Sections rise into view once */
+.ov-reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 600ms cubic-bezier(0.2, 0, 0, 1), transform 700ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+.ov-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+}
+/* Hero entrance: staggered rise, avatar springs in */
+.ov-rise {
+    animation: ov-rise 650ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+@keyframes ov-rise {
+    from { opacity: 0; transform: translateY(16px); }
+}
+.ov-pop {
+    animation: ov-pop 800ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes ov-pop {
+    from { opacity: 0; transform: scale(0.6) rotate(-30deg); }
+}
+/* Expressive shapes turn slowly */
+.ov-spin { animation: ov-spin 28s linear infinite; }
+.ov-spin-slow { animation: ov-spin 60s linear infinite; }
+.ov-spin-rev { animation: ov-spin 45s linear infinite reverse; }
+@keyframes ov-spin {
+    to { transform: rotate(360deg); }
+}
+.ov-pop:hover .ov-spin { animation-duration: 6s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ov-reveal { opacity: 1; transform: none; transition: none; }
+    .ov-rise, .ov-pop, .ov-spin, .ov-spin-slow, .ov-spin-rev { animation: none; }
+}
+
+/* ---------- Tips tour (spotlight coach marks) ---------- */
+
+/* The huge shadow dims everything outside the spotlight; position and size glide between targets */
+.tour-spotlight {
+    box-shadow: 0 0 0 2px rgba(244, 206, 20, 0.95), 0 0 24px 4px rgba(244, 206, 20, 0.35), 0 0 0 9999px rgba(0, 0, 0, 0.62);
+    transition: top 450ms cubic-bezier(0.2, 0, 0, 1), left 450ms cubic-bezier(0.2, 0, 0, 1), width 450ms cubic-bezier(0.2, 0, 0, 1),
+        height 450ms cubic-bezier(0.2, 0, 0, 1);
+    animation: tour-in 300ms ease-out both;
+}
+/* Ring that ripples outward from the spotlight: "click here" */
+.tour-pulse {
+    animation: tour-pulse 1.6s 450ms cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+@keyframes tour-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(244, 206, 20, 0.7); }
+    100% { box-shadow: 0 0 0 16px rgba(244, 206, 20, 0); }
+}
+.tour-card {
+    transition: top 450ms cubic-bezier(0.2, 0, 0, 1), left 450ms cubic-bezier(0.2, 0, 0, 1);
+    animation: tour-card-in 350ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+@keyframes tour-card-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+.tour-content {
+    animation: tour-in 300ms ease-out both;
+}
+.tour-fade {
+    animation: tour-in 300ms ease-out both;
+}
+@keyframes tour-in {
+    from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tour-spotlight, .tour-card { transition: none; }
+    .tour-pulse { animation: none; }
 }

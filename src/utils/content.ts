@@ -27,6 +27,18 @@ export const testimonials = testimonialsData as Testimonial[];
 export const asset = (path: string) =>
     /^https?:\/\//.test(path) ? path : `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}`;
 
+/** Résumé PDF in public/, generated from this data by `npm run resume` */
+export const resumeUrl = asset(about.resume);
+export const resumeFileName = `${about.fullName.trim().replace(/\s+/g, "-")}-Resume.pdf`;
+
+/** Download the résumé from code (the terminal's `resume` command) */
+export const downloadResume = () => {
+    const a = document.createElement("a");
+    a.href = resumeUrl;
+    a.download = resumeFileName;
+    a.click();
+};
+
 export const currentRole = experience.find((e) => /present/i.test(e.period));
 
 /** Whole years since the earliest start date found in experience periods ("May 2021 – Dec 2022"). */

@@ -1,27 +1,334 @@
-import Navbar from "./components/Navbar.tsx";
-import Hero from "./sections/Hero.tsx";
-import FeaturedApps from "./sections/FeaturedApps.tsx";
-import OtherProjects from "./sections/OtherProjects.tsx";
-import Experience from "./sections/Experience.tsx";
-import Skills from "./sections/Skills.tsx";
-import Testimonials from "./sections/Testimonials.tsx";
-import Contact from "./sections/Contact.tsx";
-import Footer from "./sections/Footer.tsx";
+import { useCallback, useEffect, useState } from "react";
+import Toolbar from "./ide/ui/Toolbar.tsx";
+import ProjectTree from "./ide/ui/ProjectTree.tsx";
+import Editor, { type ViewMode } from "./ide/ui/Editor.tsx";
+import BottomPanel, { type BottomTab, type BuildRequest } from "./ide/ui/BottomPanel.tsx";
+import StatusBar from "./ide/ui/StatusBar.tsx";
+import SplashScreen, { type SplashChoice } from "./ide/ui/SplashScreen.tsx";
+import TipsDialog from "./ide/ui/TipsDialog.tsx";
+import SearchEverywhere from "./ide/ui/SearchEverywhere.tsx";
+import { FILE_BY_ID, FILES } from "./ide/files.tsx";
+import Overview from "./overview/Overview.tsx";
+import WelcomeDialog, { type ViewChoice } from "./overview/WelcomeDialog.tsx";
+
+const BOOTED_KEY = "kvrae-booted"; // session: splash already shown
+const TIPS_SEEN_KEY = "kvrae-tips-seen"; // session: tips already shown
+const TIPS_DISMISSED_KEY = "kvrae-tips-dismissed"; // forever: "don't show tips on startup"
+const WELCOMED_KEY = "kvrae-welcomed"; // forever: the visitor picked Overview or IDE once
+const VIEW_KEY = "kvrae-view"; // forever: last chosen view
+const OVERVIEW_HASH = "overview";
+
+/** "#Experience.kt" -> "experience" (deep links to a file) */
+const fileIdFromHash = () => {
+    const name = decodeURIComponent(window.location.hash.slice(1)).toLowerCase();
+    return name ? FILES.find((f) => f.name.toLowerCase() === name)?.id ?? null : null;
+};
+
+const isOverviewHash = () => window.location.hash.slice(1).toLowerCase() === OVERVIEW_HASH;
+
+/** A deep link decides the view; otherwise the last choice, otherwise the recruiter-friendly overview */
+const initialView = (): ViewChoice => {
+    if (isOverviewHash()) return "overview";
+    if (fileIdFromHash()) return "ide";
+    return localStorage.getItem(VIEW_KEY) === "ide" ? "ide" : "overview";
+};
+
+/** First visit without a deep link: ask how they'd like to browse */
+const shouldWelcome = () => !localStorage.getItem(WELCOMED_KEY) && !isOverviewHash() && !fileIdFromHash();
+
+const shouldShowTips = () => !localStorage.getItem(TIPS_DISMISSED_KEY) && !sessionStorage.getItem(TIPS_SEEN_KEY);
+
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
+function useIsDesktop() {
+    const [isDesktop, setIsDesktop] = useState(() => window.matchMedia(DESKTOP_QUERY).matches);
+    useEffect(() => {
+        const mq = window.matchMedia(DESKTOP_QUERY);
+        const onChange = () => setIsDesktop(mq.matches);
+        mq.addEventListener("change", onChange);
+        return () => mq.removeEventListener("change", onChange);
+    }, []);
+    return isDesktop;
+}
 
 export default function App() {
+    const isDesktop = useIsDesktop();
+
+    const [booting, setBooting] = useState(() => !sessionStorage.getItem(BOOTED_KEY));
+    // Decided once on load: the hash is rewritten as soon as the app mounts
+    const [needsWelcome] = useState(shouldWelcome);
+    const [view, setView] = useState<ViewChoice>(initialView);
+    const [welcomeOpen, setWelcomeOpen] = useState(() => !booting && needsWelcome);
+    const [tipsOpen, setTipsOpen] = useState(() => !booting && !welcomeOpen && view === "ide" && shouldShowTips());
+    const [searchOpen, setSearchOpen] = useState(false);
+
+    // A shared link (#About.kt) opens that file; otherwise start on the README
+    const [initialId] = useState(fileIdFromHash);
+    const [openTabs, setOpenTabs] = useState<string[]>(() =>
+        initialId && initialId !== "readme" ? ["readme", initialId] : ["readme", "about"]
+    );
+    const [activeId, setActiveId] = useState<string | null>(initialId ?? "readme");
+    const [mode, setMode] = useState<ViewMode>("split");
+    const [selectedLine, setSelectedLine] = useState<number | null>(null);
+
+    // Desktop shows the tree and bottom panel; phones open them on demand
+    const [treeOpen, setTreeOpen] = useState(isDesktop);
+    const [bottomOpen, setBottomOpen] = useState(isDesktop);
+    const [bottomTab, setBottomTab] = useState<BottomTab>("logcat");
+
+    const [build, setBuild] = useState<BuildRequest | null>(null);
+    const [launchKey, setLaunchKey] = useState(0);
+    const [status, setStatus] = useState<"synced" | "building" | "success">("synced");
+
+    const openFile = useCallback(
+        (id: string) => {
+            if (!FILE_BY_ID[id]) return;
+            setOpenTabs((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]));
+            setActiveId(id);
+            setSelectedLine(null);
+            if (!isDesktop) setTreeOpen(false);
+        },
+        [isDesktop]
+    );
+
+    const closeFile = (id: string) => {
+        const next = openTabs.filter((t) => t !== id);
+        if (id === activeId) {
+            const index = openTabs.indexOf(id);
+            setActiveId(next[Math.min(index, next.length - 1)] ?? null);
+        }
+        setOpenTabs(next);
+    };
+
+    const changeView = useCallback((next: ViewChoice) => {
+        localStorage.setItem(VIEW_KEY, next);
+        setView(next);
+        setSearchOpen(false);
+    }, []);
+
+    // The splash ends with a Launch button: that choice replaces the welcome dialog
+    const [splashChoices] = useState<{ primary: SplashChoice; secondary?: SplashChoice }>(() => {
+        if (isOverviewHash()) return { primary: { label: "Open overview", view: "overview" } };
+        if (initialId) return { primary: { label: "Launch IDE", view: "ide" } };
+        return {
+            primary: { label: "Launch IDE", view: "ide" },
+            secondary: { label: "Just want the résumé? See the quick overview", view: "overview" },
+        };
+    });
+
+    const finishBoot = useCallback(
+        (next: ViewChoice) => {
+            sessionStorage.setItem(BOOTED_KEY, "1");
+            localStorage.setItem(WELCOMED_KEY, "1");
+            setBooting(false);
+            changeView(next);
+            if (next === "ide" && shouldShowTips()) setTipsOpen(true);
+        },
+        [changeView]
+    );
+
+    const chooseView = (next: ViewChoice) => {
+        localStorage.setItem(WELCOMED_KEY, "1");
+        setWelcomeOpen(false);
+        changeView(next);
+        if (next === "ide" && shouldShowTips()) setTipsOpen(true);
+    };
+
+    const openInIde = (id: string) => {
+        changeView("ide");
+        openFile(id);
+    };
+
+    const contact = () => {
+        if (view === "overview") document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+        else openFile("manifest");
+    };
+
+    const closeTips = (dontShowAgain: boolean) => {
+        sessionStorage.setItem(TIPS_SEEN_KEY, "1");
+        if (dontShowAgain) localStorage.setItem(TIPS_DISMISSED_KEY, "1");
+        setTipsOpen(false);
+    };
+
+    // The address bar follows the view and open file, so either can be shared as a link
+    useEffect(() => {
+        const name = view === "overview" ? OVERVIEW_HASH : activeId ? FILE_BY_ID[activeId]?.name : null;
+        const url = name ? `#${encodeURIComponent(name)}` : window.location.pathname + window.location.search;
+        window.history.replaceState(null, "", url);
+    }, [activeId, view]);
+
+    useEffect(() => {
+        const onHashChange = () => {
+            if (isOverviewHash()) return changeView("overview");
+            const id = fileIdFromHash();
+            if (id) {
+                changeView("ide");
+                openFile(id);
+            }
+        };
+        window.addEventListener("hashchange", onHashChange);
+        return () => window.removeEventListener("hashchange", onHashChange);
+    }, [openFile, changeView]);
+
+    // Search Everywhere: Shift pressed twice on its own, or Ctrl/Cmd+K (IDE view only)
+    useEffect(() => {
+        if (view !== "ide") return;
+        let lastShift = 0;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                setSearchOpen(true);
+            } else if (e.key !== "Shift") {
+                lastShift = 0; // Shift used as a modifier (e.g. typing capitals) doesn't count
+            }
+        };
+        const onKeyUp = (e: KeyboardEvent) => {
+            if (e.key !== "Shift") return;
+            const now = Date.now();
+            if (now - lastShift < 400) {
+                setSearchOpen(true);
+                lastShift = 0;
+            } else {
+                lastShift = now;
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        window.addEventListener("keyup", onKeyUp);
+        return () => {
+            window.removeEventListener("keydown", onKeyDown);
+            window.removeEventListener("keyup", onKeyUp);
+        };
+    }, [view]);
+
+    const startBuild = useCallback(
+        (run: boolean) => {
+            if (status === "building") return;
+            setStatus("building");
+            setBottomTab("build");
+            setBottomOpen(true);
+            setBuild({ id: Date.now(), run });
+        },
+        [status]
+    );
+
+    const onBuildFinished = useCallback(
+        (request: BuildRequest) => {
+            setStatus("success");
+            // "Launching" the app opens the profile in its preview
+            if (request.run) {
+                openFile("about");
+                setMode((m) => (m === "code" ? "split" : m));
+                setLaunchKey(request.id);
+            }
+        },
+        [openFile]
+    );
+
+    // Run: Shift+F10, Make Project: Ctrl/Cmd+F9 (IDE view only)
+    useEffect(() => {
+        if (view !== "ide") return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "F10" && e.shiftKey) {
+                e.preventDefault();
+                startBuild(true);
+            } else if (e.key === "F9" && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                startBuild(false);
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [startBuild, view]);
+
+    const activeFile = activeId ? FILE_BY_ID[activeId] : null;
+
     return (
-        <>
-            <Navbar />
-            <main>
-                <Hero />
-                <FeaturedApps />
-                <OtherProjects />
-                <Experience />
-                <Skills />
-                <Testimonials />
-                <Contact />
-            </main>
-            <Footer />
-        </>
+        <div className="flex h-[100dvh] flex-col overflow-hidden bg-ide-bg font-sans text-ide-text">
+            <Toolbar
+                building={status === "building"}
+                onRun={() => startBuild(true)}
+                onBuild={() => startBuild(false)}
+                onToggleTree={() => setTreeOpen((o) => !o)}
+                onSearch={() => setSearchOpen(true)}
+                onTips={() => setTipsOpen(true)}
+                view={view}
+                onViewChange={changeView}
+                onContact={contact}
+            />
+
+            {view === "overview" ? (
+                <main className="min-h-0 flex-1">
+                    <Overview onOpenInIde={openInIde} />
+                </main>
+            ) : (
+            <>
+            <div className="relative flex min-h-0 flex-1">
+                {/* Project tree: side panel on desktop, overlay drawer on phones */}
+                {treeOpen && (
+                    <>
+                        {!isDesktop && <div className="absolute inset-0 z-20 bg-black/50" onClick={() => setTreeOpen(false)} />}
+                        <aside
+                            className={
+                                isDesktop
+                                    ? "w-72 shrink-0 border-r border-ide-border"
+                                    : "absolute inset-y-0 left-0 z-30 w-72 max-w-[85vw] border-r border-ide-border shadow-2xl"
+                            }
+                        >
+                            <ProjectTree activeId={activeId ?? ""} onOpen={openFile} />
+                        </aside>
+                    </>
+                )}
+
+                <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="min-h-0 flex-1">
+                        <Editor
+                            openTabs={openTabs}
+                            activeId={activeId}
+                            mode={mode}
+                            isDesktop={isDesktop}
+                            selectedLine={selectedLine}
+                            onSelect={(id) => { setActiveId(id); setSelectedLine(null); }}
+                            onClose={closeFile}
+                            onModeChange={setMode}
+                            onLineSelect={setSelectedLine}
+                            onOpen={openFile}
+                            onRun={() => startBuild(true)}
+                            launchKey={launchKey}
+                        />
+                    </div>
+                    {bottomOpen && (
+                        <div className={isDesktop ? "h-48 shrink-0" : "h-[45%] shrink-0"}>
+                            <BottomPanel
+                                tab={bottomTab}
+                                onTabChange={setBottomTab}
+                                onCollapse={() => setBottomOpen(false)}
+                                build={build}
+                                onBuildFinished={onBuildFinished}
+                                onOpen={openFile}
+                                onRun={() => startBuild(true)}
+                                onBuild={() => startBuild(false)}
+                                onSearch={() => setSearchOpen(true)}
+                            />
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            <StatusBar
+                file={activeFile}
+                selectedLine={selectedLine}
+                status={status}
+                bottomOpen={bottomOpen}
+                onToggleBottom={() => setBottomOpen((o) => !o)}
+            />
+            </>
+            )}
+
+            {searchOpen && <SearchEverywhere onOpen={openFile} onClose={() => setSearchOpen(false)} />}
+            {tipsOpen && <TipsDialog onClose={closeTips} />}
+            {welcomeOpen && <WelcomeDialog onChoose={chooseView} />}
+            {/* Splash overlays the already-mounted IDE so its exit animation reveals it */}
+            {booting && <SplashScreen {...splashChoices} onLaunch={changeView} onDone={finishBoot} />}
+        </div>
     );
 }

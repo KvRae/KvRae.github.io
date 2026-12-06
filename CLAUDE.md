@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-This is the `android-site` branch: a recruiter-focused, single-page website presenting Karam Mannai as an Android engineer, with clean Material 3-inspired styling. It reuses the content of the retro "OS desktop" portfolio, which lives on the `react-v2` branch and is the live site at kvrae.github.io. The two branches are separate sites; don't merge one into the other without being asked.
+This is the `android-site` branch: a portfolio presenting Karam Mannai as an Android engineer, styled as an IDE (project tree, editor tabs, syntax-highlighted Kotlin, Compose-style phone previews, Logcat, Gradle build output). It reuses the content of the retro "OS desktop" portfolio, which lives on `react-v2` and is the live site at kvrae.github.io. A simpler Material-style version is kept on `android-site-clean`. These branches are separate sites; don't merge between them without being asked.
 
 React 19 + TypeScript + Vite 7 + Tailwind CSS v4 (via `@tailwindcss/vite`, no tailwind config file) + react-icons + `@emailjs/browser`.
 
@@ -15,6 +15,7 @@ npm run dev       # Vite dev server
 npm run build     # tsc -b (type-check, project references) then vite build → dist/
 npm run lint      # ESLint (flat config, eslint.config.js)
 npm run preview   # serve the built dist/
+npm run resume    # regenerate public/resume.pdf from src/data (needs Chrome/Chromium; CHROME_PATH to override)
 ```
 
 There is no test suite.
@@ -26,17 +27,36 @@ There is no test suite.
 
 ## Architecture
 
-`App.tsx` stacks `components/Navbar` and the page sections in `src/sections/` (Hero, FeaturedApps, OtherProjects, Experience, Skills, Testimonials, Contact, Footer). There is no router: navigation is in-page anchors (`#apps`, `#experience`, …). `Navbar` highlights the section in view with an IntersectionObserver, so a new nav entry needs a matching section `id`.
+**Everything is generated from `src/data/*.json`.** Edit the JSON, never the generated code. That includes the résumé: `scripts/build-resume.mjs` renders the data to HTML and prints `public/resume.pdf` (2 A4 pages) with headless Chrome. The PDF is committed, so rerun `npm run resume` after changing the data. Every Résumé button uses `resumeUrl`/`resumeFileName` from `utils/content.ts` (a download, not a link). `utils/content.ts` and `utils/projects.ts` type the data and compute derived values (years of experience, current role, company count, store-app count).
 
-**All content is data-driven from `src/data/*.json`.** Edit the JSON, not the components:
-- `projects.json`, typed in `utils/projects.ts` (`platform`, `stack`, optional `screenshots`, `link`, `github`, `playstore`). `isAndroidProject` decides what goes in Featured Apps and what goes in "Beyond Android". The `playstore` field can hold a Google Play or a Huawei AppGallery URL, and `storeLabel()` picks the button text from the URL.
-- `experience.json`, `testimonials.json` and `about.json` are typed and re-exported in `utils/content.ts`. Derived values used in the hero (years of experience, current role, company count) are computed there from `experience.json`, so they update automatically.
-- `profile.json`: tagline, summary, education, skill groups and the Medium link.
+**The IDE is a file registry** (`ide/files.tsx`, `FILES`). Each entry has a tree location (`dir`, in the IDE's "Android" project-view style), a `lang`, `code` and `renderPreview`. The project tree (`buildTree`), editor tabs, status bar and README quick-open all derive from it. To add a section, add a code generator and a preview, then add one `FILES` entry. Project files are created automatically from `projects.json`, one `<PascalName>.kt` per project, in `.apps` or `.other` depending on `isAndroidProject`.
 
-**Phone mockups:** `components/PhoneMockup` is a generic phone frame (Tunis clock status bar, punch-hole camera, gesture bar). The hero puts a home-screen-style app list in it, and Featured Apps shows the selected app there: its `screenshots` (with prev/next), or an app detail screen when it has none.
-
-**Email:** the Contact form sends through EmailJS with the same template and params as the retro site. IDs are in `utils/consts.ts`. There is no backend.
+- **Code** (`ide/code.ts`) is built as lines of typed tokens (`ide/tokens.ts`), not parsed. There is no highlighter to maintain: use the `t.*` helpers and `indent()`. The editor soft-wraps with a hanging indent taken from each line's leading spaces.
+- **Previews** are one Material 3 phone app (`ide/phone/`). Only README renders as a document (`previewIsDocument`, `ReadmePreview.tsx`).
+  - `PhoneShell` stays mounted while files change. It holds the frame (`components/PhoneMockup`), the bottom navigation bar, the light/dark theme (`localStorage` key `kvrae-phone-theme`), touch ripples, screen transitions, and the launch screen played after Run (`launchKey`).
+  - Each screen in `screens.tsx` is the `renderPreview` of one file. A file's `phoneTab` picks the highlighted nav tab. `phoneDetail` marks a pushed screen (back arrow, no nav bar), as used for project files and Education.
+  - Build screens from the M3 components in `m3.tsx` (Screen scaffold with collapsing top app bar and extended FAB, Button, chips, ListItem, Card, OutlinedTextField, Snackbar, NavigationBar), the `m3-*` type scale classes and the M3 color roles. Don't use raw colors.
+  - The light and dark schemes are CSS-variable scopes (`.m3-dark`, `.m3-light` in `index.css`), so the normal token classes re-theme inside the phone.
+  - The contact form (`useContactForm`) uses EmailJS with the retro site's template; the IDs are in `utils/consts.ts`.
+- **Logcat** (`ide/logcat.ts`, `careerLog`) turns experience, education and testimonial dates into a sorted, timestamped log that streams in. `buildOutput` is the fake Gradle output for Run and Make Project. Run then opens `About.kt`.
+- **Two views** (`App.tsx` `view`, toggled in the toolbar): **Overview** (`overview/Overview.tsx`), a plain one-page résumé for non-technical recruiters, and the **IDE**. The Overview is a Material 3 page in the same `.m3-dark`/`.m3-light` schemes as the phone (its own theme toggle, `localStorage` key `kvrae-overview-theme`). It has a navigation rail with a FAB on desktop and a bottom navigation bar below 1024px, both driven by a scroll spy on `data-section`. It also uses expressive "cookie" shapes, count-up stats, sections that rise in (`ov-*` classes), and ripples (`utils/ripple.ts`, shared with the phone). Overview "See it in the IDE" links switch views and open the matching file. Files also carry a plain-language `label` ("Work experience", "Contact", …), shown in the tree, tabs and breadcrumbs. Keep recruiter-facing text free of jargon. The contact form logic is shared through `utils/useContactForm.ts`.
+- **Startup and navigation** (`App.tsx`):
+  - `SplashScreen` plays once per browser session (`sessionStorage` key `kvrae-booted`). Its icon flips through K, Android, Kotlin and Java while the steps load. Clicking or pressing a key jumps to the end.
+  - The splash ends with a "Launch IDE" button and a "quick overview" link. The choice sets the view underneath immediately, then a circular mask reveal opens from the button (`--reveal-r`, `@property`).
+  - `WelcomeDialog` (Overview or IDE) only appears if the visitor hasn't chosen yet and the splash didn't run (`localStorage` keys `kvrae-welcomed` and `kvrae-view`).
+  - `TipsDialog` shows only in the IDE, once per session, unless "don't show again" was ticked (`localStorage` key `kvrae-tips-dismissed`).
+    - It is a spotlight tour: each tip names `data-tour` targets, and the first visible one is dimmed around, outlined and pointed at.
+    - The highlighted control stays clickable and clicking it advances the tour; a clip-path blocker swallows clicks elsewhere.
+    - When renaming or moving a targeted control, keep its `data-tour` attribute. Give a hint per target name.
+  - The URL hash follows the view and the open file (`#overview`, `#Experience.kt`), so either can be shared and opened directly.
+  - `SearchEverywhere` (IDE only: Shift twice, Ctrl/Cmd+K, or the toolbar button) searches `ide/search.ts` `SEARCH_INDEX`, which is built from the data. Every result opens a file.
+- **Bottom panel tabs:** Logcat, Terminal (`ui/Terminal.tsx`: a command switch with help, whoami, ls, open, skills, contact, run, …; add new commands there and list them in `HELP`) and Build.
+- **Layout** (`App.tsx`): toolbar, tree, editor (Code / Split / Design) and bottom panel (Logcat / Build). At widths of 1024px and up the tree and bottom panel are open; below that, the tree is a drawer, Split falls back to Design, and the bottom panel opens on demand. Shortcuts: Shift+F10 runs, Ctrl/Cmd+F9 builds.
 
 ## Styling
 
-Material 3-style dark tonal theme defined as Tailwind v4 `@theme` tokens in `src/index.css` (`surface*`, `on-surface*`, `outline*`, `primary` = KvRae gold `#F4CE14`, `primary-container`, …). Use these token classes (`bg-surface-container`, `text-on-surface-variant`, `bg-primary`) instead of raw colors. Shared pieces (Chip, PlatformBadge, StoreButton, AppIcon, SectionHeading, Logo) live in `components/ui.tsx`. Fonts: Roboto Flex (sans) and JetBrains Mono (mono accents), loaded from Google Fonts.
+Two token sets in `src/index.css` (`@theme`):
+- `ide-*` and `syn-*`: a generic dark IDE palette and syntax colors for the chrome and code.
+- Material 3-style `surface*`, `on-surface*`, `outline*` and `primary` (the KvRae gold `#F4CE14`): for the phone preview UIs.
+
+Use the token classes, not raw colors. Shared preview pieces (Chip, PlatformBadge, StoreButton, AppIcon, Logo) are in `components/ui.tsx`. Keep the look generic: no Android Studio or JetBrains name or logo, and no "Android" wordmark or Google logos. The Android robot (`components/AndroidHead.tsx`, used in the splash and toolbar logo flips) is allowed under CC BY 3.0. Keep the attribution line at the bottom of `ReadmePreview` whenever the robot is used. The splash also shows the Kotlin mark and the Java cup (from react-icons) to name the stack, and the same footer carries their trademark notes.
