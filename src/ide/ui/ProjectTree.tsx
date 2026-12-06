@@ -45,7 +45,7 @@ function Folder({ folder, depth, activeId, onOpen }: { folder: TreeFolder; depth
                             >
                                 <FileIcon lang={file.lang} />
                                 <span className="shrink-0">{file.name}</span>
-                                <span className={`truncate text-[11px] ${file.id === activeId ? "text-white/70" : "text-ide-gutter"}`}>{file.label}</span>
+                                <span className={`truncate text-[12.5px] ${file.id === activeId ? "text-white/70" : "text-ide-gutter"}`}>{file.label}</span>
                             </button>
                         </li>
                     ))}
@@ -57,8 +57,8 @@ function Folder({ folder, depth, activeId, onOpen }: { folder: TreeFolder; depth
 
 export default function ProjectTree({ activeId, onOpen }: ProjectTreeProps) {
     return (
-        <div data-tour="tree" className="flex h-full flex-col bg-ide-panel text-[13px] text-ide-text">
-            <div className="flex h-9 shrink-0 items-center px-3 text-xs font-semibold">
+        <div data-tour="tree" className="flex h-full flex-col bg-ide-panel text-[14px] text-ide-text">
+            <div className="flex h-10 shrink-0 items-center px-3 text-[13px] font-semibold">
                 Android <FiChevronDown className="ml-1 text-ide-muted" size={12} />
             </div>
             <ul className="flex-1 overflow-y-auto pb-4">

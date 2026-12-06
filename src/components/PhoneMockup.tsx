@@ -52,7 +52,7 @@ export default function PhoneMockup({
             {/* Tablets keep the camera in the bezel */}
             {tablet && <span className="absolute left-1/2 top-[5px] h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#1c1c1f] ring-1 ring-white/10" />}
             <div
-                className={`${themeClass} @container/phone phone-screen device-screen relative flex flex-col overflow-hidden bg-surface font-sans text-on-surface ${device.screen}`}
+                className={`${themeClass} @container/phone phone-screen device-screen relative flex flex-col overflow-hidden bg-surface font-phone text-on-surface ${device.screen}`}
                 onPointerDown={onPointerDown}
             >
                 {/* Status bar */}

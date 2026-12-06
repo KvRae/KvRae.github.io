@@ -14,7 +14,7 @@ interface StatusBarProps {
 
 export default function StatusBar({ file, selectedLine, status, bottomOpen, onToggleBottom }: StatusBarProps) {
     return (
-        <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-ide-border bg-ide-toolbar px-2 text-[11px] text-ide-muted">
+        <footer className="flex h-7 shrink-0 items-center gap-3 border-t border-ide-border bg-ide-toolbar px-2 text-[12.5px] text-ide-muted">
             <button onClick={onToggleBottom} data-tour="bottom-toggle" className={`inline-flex items-center gap-1 rounded px-1.5 hover:bg-ide-hover ${bottomOpen ? "text-ide-text" : ""}`}>
                 <FiTerminal size={11} /> Logcat
             </button>

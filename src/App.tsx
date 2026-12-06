@@ -311,7 +311,7 @@ export default function App() {
                         <aside
                             className={
                                 isDesktop
-                                    ? "w-72 shrink-0 border-r border-ide-border"
+                                    ? "w-80 shrink-0 border-r border-ide-border"
                                     : "absolute inset-y-0 left-0 z-30 w-72 max-w-[85vw] border-r border-ide-border shadow-2xl"
                             }
                         >

@@ -70,11 +70,11 @@ export default function DeviceMenu({ device, onChange, variant = "toolbar" }: De
                     role="menu"
                     aria-label="Devices"
                     onKeyDown={onMenuKey}
-                    className={`device-menu absolute z-50 w-72 overflow-hidden rounded-lg border border-ide-border bg-ide-panel py-1 text-[13px] text-ide-text shadow-2xl ${
+                    className={`device-menu absolute z-50 w-72 overflow-hidden rounded-lg border border-ide-border bg-ide-panel py-1 text-[14px] text-ide-text shadow-2xl ${
                         chip ? "bottom-full left-0 mb-1 origin-bottom-left" : "right-0 top-full mt-1 origin-top-right"
                     }`}
                 >
-                    <p className="px-3 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wider text-ide-muted">Available devices</p>
+                    <p className="px-3 pb-1 pt-1.5 text-[12.5px] font-medium uppercase tracking-wider text-ide-muted">Available devices</p>
                     {DEVICES.map((d, i) => {
                         const active = d.id === device.id;
                         const ItemIcon = d.icon;
@@ -93,10 +93,10 @@ export default function DeviceMenu({ device, onChange, variant = "toolbar" }: De
                                 <ItemIcon size={18} className={active ? "text-primary" : "text-ide-muted"} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block">{deviceLabel(d)}</span>
-                                    <span className="block text-[11px] text-ide-muted">{d.description}</span>
+                                    <span className="block text-[12.5px] text-ide-muted">{d.description}</span>
                                 </span>
                                 {active ? (
-                                    <span className="inline-flex items-center gap-1 text-[11px] text-ide-run">
+                                    <span className="inline-flex items-center gap-1 text-[12.5px] text-ide-run">
                                         <span className="h-1.5 w-1.5 rounded-full bg-ide-run" /> Running
                                     </span>
                                 ) : (

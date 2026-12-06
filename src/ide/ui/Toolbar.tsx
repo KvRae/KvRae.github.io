@@ -31,7 +31,7 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
     const [logoFlipped, setLogoFlipped] = useState(false);
 
     return (
-        <header className="flex h-10 shrink-0 items-center gap-2 border-b border-ide-border bg-ide-toolbar px-2 text-[13px] text-ide-text">
+        <header className="flex h-11 shrink-0 items-center gap-2 border-b border-ide-border bg-ide-toolbar px-2 text-[14px] text-ide-text">
             {ide && (
                 <button onClick={onToggleTree} data-tour="tree-toggle" className="rounded p-1.5 hover:bg-ide-hover" aria-label="Toggle project panel">
                     <FiMenu size={16} />
@@ -62,7 +62,7 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
                         key={id}
                         onClick={() => onViewChange(id)}
                         aria-pressed={view === id}
-                        className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-medium transition ${
+                        className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[13px] font-medium transition ${
                             view === id ? "bg-primary text-on-primary" : "text-ide-muted hover:bg-ide-hover hover:text-ide-text"
                         }`}
                     >
@@ -86,7 +86,7 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
                 className="hidden items-center gap-2 rounded border border-ide-border px-2.5 py-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text md:inline-flex"
                 title="Search Everywhere (Shift Shift)"
             >
-                <FiSearch size={13} /> Search <kbd className="rounded border border-ide-border px-1 text-[10px] text-ide-muted">Shift Shift</kbd>
+                <FiSearch size={13} /> Search <kbd className="rounded border border-ide-border px-1 text-[11.5px] text-ide-muted">Shift Shift</kbd>
             </button>
             <button onClick={onSearch} data-tour="search" className="rounded p-1.5 text-ide-muted hover:bg-ide-hover md:hidden" aria-label="Search Everywhere">
                 <FiSearch />

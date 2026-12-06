@@ -25,7 +25,7 @@ interface EditorProps extends PreviewContext {
 function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selectedLine: number | null; onLineSelect: (line: number) => void }) {
     const gutter = String(file.code.length).length;
     return (
-        <div className="h-full overflow-auto bg-ide-bg py-2 font-mono text-[12.5px] leading-[1.6]">
+        <div className="h-full overflow-auto bg-ide-bg py-2 font-mono text-[14px] leading-[1.6]">
             {file.code.map((line, i) => {
                 // Wrapped continuation lines align with the line's own indentation
                 const lead = line[0]?.[0] === "plain" ? (line[0][1].match(/^ */)?.[0].length ?? 0) : 0;
@@ -52,7 +52,7 @@ function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selecte
 function PreviewPane({ file, ctx, launchKey, device }: { file: IdeFile; ctx: PreviewContext; launchKey: number; device: Device }) {
     return (
         <div className="flex h-full flex-col bg-ide-preview">
-            <div className="flex h-8 shrink-0 items-center gap-2 border-b border-ide-border px-3 font-mono text-[11px] text-ide-muted">
+            <div className="flex h-8 shrink-0 items-center gap-2 border-b border-ide-border px-3 font-mono text-[12.5px] text-ide-muted">
                 <span className="h-2 w-2 rounded-full bg-ide-run" />
                 {file.previewName}
             </div>
@@ -86,7 +86,7 @@ export default function Editor(props: EditorProps) {
     return (
         <div className="flex h-full min-w-0 flex-col bg-ide-bg">
             {/* Tabs */}
-            <div className="flex h-9 shrink-0 items-stretch border-b border-ide-border bg-ide-panel">
+            <div className="flex h-10 shrink-0 items-stretch border-b border-ide-border bg-ide-panel">
                 <div className="flex min-w-0 flex-1 overflow-x-auto">
                     {openTabs.map((id) => {
                         const tab = FILE_BY_ID[id];
@@ -94,7 +94,7 @@ export default function Editor(props: EditorProps) {
                         return (
                             <div
                                 key={id}
-                                className={`group flex shrink-0 items-center gap-1.5 border-r border-ide-border pl-3 pr-1.5 text-[13px] ${
+                                className={`group flex shrink-0 items-center gap-1.5 border-r border-ide-border pl-3 pr-1.5 text-[14px] ${
                                     active ? "border-b-2 border-b-primary bg-ide-bg text-white" : "text-ide-muted hover:bg-ide-hover"
                                 }`}
                                 onMouseDown={(e) => { if (e.button === 1) { e.preventDefault(); onClose(id); } }}
@@ -116,7 +116,7 @@ export default function Editor(props: EditorProps) {
                             <button
                                 key={m}
                                 onClick={() => onModeChange(m)}
-                                className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs ${
+                                className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[13px] ${
                                     effectiveMode === m ? "bg-ide-selected text-white" : "text-ide-muted hover:bg-ide-hover"
                                 }`}
                                 aria-pressed={effectiveMode === m}
@@ -130,20 +130,20 @@ export default function Editor(props: EditorProps) {
 
             {/* Breadcrumbs */}
             {file && (
-                <nav aria-label="File path" className="flex h-7 shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-ide-border px-3 text-[11px] text-ide-muted">
+                <nav aria-label="File path" className="flex h-8 shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-ide-border px-3 text-[12.5px] text-ide-muted">
                     {["KvRae", ...file.dir].map((segment) => (
                         <span key={segment} className="inline-flex items-center gap-1">
                             {segment} <FiChevronRight size={10} />
                         </span>
                     ))}
                     <span className="inline-flex items-center gap-1 text-ide-text"><FileIcon lang={file.lang} /> {file.name}</span>
-                    <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary">{file.label}</span>
+                    <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[11.5px] font-medium text-primary">{file.label}</span>
                 </nav>
             )}
 
             {/* Content */}
             {!file ? (
-                <div className="grid flex-1 place-items-center text-center text-sm text-ide-muted">
+                <div className="grid flex-1 place-items-center text-center text-[15px] text-ide-muted">
                     <div className="space-y-2">
                         <p>No files are open</p>
                         <p>Pick a file in the project tree, or <button onClick={() => onOpen("readme")} className="text-syn-fn hover:underline">open README.md</button></p>

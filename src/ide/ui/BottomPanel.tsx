@@ -78,7 +78,7 @@ function Logcat({ device, onDeviceChange }: { device: Device; onDeviceChange: (d
 
     return (
         <div className="flex h-full flex-col">
-            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-ide-border px-2 py-1 text-xs text-ide-muted">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-ide-border px-2 py-1 text-[13px] text-ide-muted">
                 <div className="hidden sm:block">
                     <DeviceMenu device={device} onChange={onDeviceChange} variant="chip" />
                 </div>
@@ -104,13 +104,13 @@ function Logcat({ device, onDeviceChange }: { device: Device; onDeviceChange: (d
                     <option value="I">Info</option>
                 </select>
             </div>
-            <div ref={scrollRef} className="flex-1 overflow-auto py-1 font-mono text-[12px] leading-[1.7]">
+            <div ref={scrollRef} className="flex-1 overflow-auto py-1 font-mono text-[13.5px] leading-[1.7]">
                 {visible.map((e, i) => (
                     <div key={i} className="flex gap-3 px-2 hover:bg-ide-hover">
                         <span className="hidden shrink-0 text-ide-gutter sm:inline">{e.date}</span>
                         <span className="hidden shrink-0 text-ide-gutter md:inline">1337-1337</span>
                         <span className="w-20 shrink-0 truncate text-syn-fn" title={e.tag}>{e.tag}</span>
-                        <span className={`h-fit shrink-0 rounded px-1 text-[11px] font-semibold ${LEVEL_CLASS[e.level]}`}>{e.level}</span>
+                        <span className={`h-fit shrink-0 rounded px-1 text-[12.5px] font-semibold ${LEVEL_CLASS[e.level]}`}>{e.level}</span>
                         <span className="min-w-0 text-ide-text">{e.message}</span>
                     </div>
                 ))}
@@ -149,11 +149,11 @@ function BuildLog({ build, onBuildFinished }: { build: BuildRequest | null; onBu
     const scrollRef = useAutoScroll(shown);
 
     if (!build) {
-        return <p className="p-3 font-mono text-xs text-ide-muted">Press ▶ Run or 🔨 Make Project to build the app.</p>;
+        return <p className="p-3 font-mono text-[13px] text-ide-muted">Press ▶ Run or 🔨 Make Project to build the app.</p>;
     }
 
     return (
-        <div ref={scrollRef} className="h-full overflow-auto p-2 font-mono text-[12px] leading-[1.7]">
+        <div ref={scrollRef} className="h-full overflow-auto p-2 font-mono text-[13.5px] leading-[1.7]">
             {lines.slice(0, shown).map((line, i) => (
                 <div
                     key={i}
@@ -171,7 +171,7 @@ function BuildLog({ build, onBuildFinished }: { build: BuildRequest | null; onBu
 export default function BottomPanel({ tab, onTabChange, onCollapse, build, onBuildFinished, onOpen, onRun, onBuild, onSearch, onFeedback, onReplayIntro, device, onDeviceChange }: BottomPanelProps) {
     return (
         <div className="flex h-full flex-col border-t border-ide-border bg-ide-panel text-ide-text">
-            <div data-tour="bottom-tabs" className="flex h-8 shrink-0 items-center gap-1 border-b border-ide-border px-2 text-xs">
+            <div data-tour="bottom-tabs" className="flex h-9 shrink-0 items-center gap-1 border-b border-ide-border px-2 text-[13px]">
                 {(["logcat", "terminal", "build"] as const).map((t) => (
                     <button
                         key={t}
@@ -179,7 +179,7 @@ export default function BottomPanel({ tab, onTabChange, onCollapse, build, onBui
                         className={`rounded px-2.5 py-1 ${tab === t ? "bg-ide-selected text-white" : "text-ide-muted hover:bg-ide-hover"}`}
                     >
                         {TAB_LABELS[t].name}
-                        <span className="ml-1.5 hidden text-[10px] opacity-60 sm:inline">· {TAB_LABELS[t].hint}</span>
+                        <span className="ml-1.5 hidden text-[11.5px] opacity-60 sm:inline">· {TAB_LABELS[t].hint}</span>
                     </button>
                 ))}
                 <div className="flex-1" />

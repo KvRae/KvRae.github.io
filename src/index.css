@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&family=JetBrains+Mono:wght@400;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&display=swap");
 @import "tailwindcss";
 
 /* Phone screens narrower than 240px (Small Phone): tighter navigation, stacked buttons, smaller indents */
@@ -10,8 +10,10 @@
 
 /* Material 3-inspired dark tonal palette seeded from the KvRae gold (#F4CE14) */
 @theme {
-    --font-sans: "Roboto Flex", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "Fira Code", ui-monospace, monospace;
+    /* The phone app keeps the Android system font */
+    --font-phone: "Roboto Flex", system-ui, sans-serif;
 
     --color-surface: #111112;
     --color-surface-container-low: #161618;

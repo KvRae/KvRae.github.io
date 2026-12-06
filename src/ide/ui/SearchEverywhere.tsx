@@ -66,13 +66,13 @@ export default function SearchEverywhere({ onOpen, onClose }: SearchEverywherePr
                         onChange={(e) => { setQuery(e.target.value); setSelected(0); }}
                         onKeyDown={onKeyDown}
                         placeholder="Search files, companies, skills, projects…"
-                        className="flex-1 bg-transparent text-sm text-ide-text outline-none placeholder:text-ide-gutter"
+                        className="flex-1 bg-transparent text-[15px] text-ide-text outline-none placeholder:text-ide-gutter"
                         aria-label="Search"
                     />
-                    <kbd className="rounded border border-ide-border px-1.5 text-[10px] text-ide-muted">Esc</kbd>
+                    <kbd className="rounded border border-ide-border px-1.5 text-[11.5px] text-ide-muted">Esc</kbd>
                 </div>
                 <ul ref={listRef} className="max-h-[50vh] overflow-y-auto py-1" role="listbox">
-                    {results.length === 0 && <li className="px-4 py-6 text-center text-sm text-ide-muted">Nothing found for “{query}”</li>}
+                    {results.length === 0 && <li className="px-4 py-6 text-center text-[15px] text-ide-muted">Nothing found for “{query}”</li>}
                     {results.map((r, i) => (
                         <li key={`${r.kind}-${r.title}-${i}`} role="option" aria-selected={i === selected}>
                             <button
@@ -80,16 +80,16 @@ export default function SearchEverywhere({ onOpen, onClose }: SearchEverywherePr
                                 onMouseEnter={() => setSelected(i)}
                                 className={`flex w-full items-center gap-3 px-3 py-2 text-left ${i === selected ? "bg-ide-selected" : ""}`}
                             >
-                                <span className={`w-20 shrink-0 font-mono text-[10px] uppercase ${KIND_CLASS[r.kind]}`}>{r.kind}</span>
+                                <span className={`w-20 shrink-0 font-mono text-[11.5px] uppercase ${KIND_CLASS[r.kind]}`}>{r.kind}</span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm text-white">{r.title}</span>
-                                    <span className="block truncate text-xs text-ide-muted">{r.detail}</span>
+                                    <span className="block truncate text-[15px] text-white">{r.title}</span>
+                                    <span className="block truncate text-[13px] text-ide-muted">{r.detail}</span>
                                 </span>
                             </button>
                         </li>
                     ))}
                 </ul>
-                <div className="hidden border-t border-ide-border px-3 py-1.5 text-[11px] text-ide-muted sm:block">
+                <div className="hidden border-t border-ide-border px-3 py-1.5 text-[12.5px] text-ide-muted sm:block">
                     ↑↓ to navigate · Enter to open · press <kbd className="font-mono">Shift</kbd> twice anytime to search
                 </div>
             </div>

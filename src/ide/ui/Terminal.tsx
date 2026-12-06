@@ -143,7 +143,7 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
     };
 
     return (
-        <div ref={scrollRef} className="h-full overflow-auto p-2 font-mono text-[12px] leading-[1.7]" onClick={() => inputRef.current?.focus()}>
+        <div ref={scrollRef} className="h-full overflow-auto p-2 font-mono text-[13.5px] leading-[1.7]" onClick={() => inputRef.current?.focus()}>
             {entries.map((e, i) => (
                 <div key={i} className="whitespace-pre-wrap break-words">
                     {e.kind === "in" ? (

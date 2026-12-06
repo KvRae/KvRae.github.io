@@ -242,7 +242,7 @@ export default function TipsDialog({ onClose }: { onClose: (dontShowAgain: boole
                 )}
 
                 <div className="flex items-center justify-between px-4 pt-3">
-                    <span className="text-[11px] font-medium uppercase tracking-wider text-ide-muted">
+                    <span className="text-[12.5px] font-medium uppercase tracking-wider text-ide-muted">
                         Tip {index + 1} of {TIPS.length}
                     </span>
                     <button onClick={close} className="-mr-1.5 rounded p-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text" aria-label="Close tips">
@@ -252,9 +252,9 @@ export default function TipsDialog({ onClose }: { onClose: (dontShowAgain: boole
 
                 <div key={index} className="tour-content px-4 pb-4 pt-1">
                     <p id="tip-title" className="text-base font-semibold text-primary">{tip.title}</p>
-                    <p id="tip-body" className="mt-1.5 text-sm leading-relaxed">{tip.body}</p>
+                    <p id="tip-body" className="mt-1.5 text-[15px] leading-relaxed">{tip.body}</p>
                     {hole && targetName && tip.hints?.[targetName] && (
-                        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[13px] font-medium text-primary">
                             <FiMousePointer size={12} /> {tip.hints[targetName]}
                         </p>
                     )}
@@ -271,8 +271,8 @@ export default function TipsDialog({ onClose }: { onClose: (dontShowAgain: boole
                     ))}
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ide-border px-4 py-3 text-sm">
-                    <label className="mr-auto flex items-center gap-2 text-xs text-ide-muted">
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ide-border px-4 py-3 text-[15px]">
+                    <label className="mr-auto flex items-center gap-2 text-[13px] text-ide-muted">
                         <input type="checkbox" checked={dontShow} onChange={(e) => setDontShow(e.target.checked)} className="accent-[#f4ce14]" />
                         Don't show on startup
                     </label>

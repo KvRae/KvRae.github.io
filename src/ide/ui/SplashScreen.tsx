@@ -27,6 +27,14 @@ const FACE_RGB: Record<Face, string> = {
     java: "231,111,0",
 };
 
+/** Caption under the name: it changes with the logo on the icon, in that logo's color */
+const FACE_CAPTION: Record<Face, { text: string; color: string }> = {
+    k: { text: profile.tagline, color: "#f4ce14" },
+    android: { text: "Native apps for phones, foldables and tablets", color: "#3ddc84" },
+    kotlin: { text: "Written in Kotlin, with Jetpack Compose UIs", color: "#b69cff" },
+    java: { text: "Fluent in Java, from legacy code to Kotlin", color: "#ffa552" },
+};
+
 /** The splash's starting background: the Replay intro close fades into it */
 export const SPLASH_BG = "#15130a";
 
@@ -80,7 +88,7 @@ function FaceLogo({ face, draw }: { face: Face; draw: boolean }) {
 
 /** Material 3 "expressive"-style wavy progress: animated wave for the done part, flat track for the rest. */
 function WavyProgress({ value }: { value: number }) {
-    const width = 220;
+    const width = 260;
     const filled = (width * value) / 100;
     const wave = `M0 6 Q6 1 12 6 ${Array.from({ length: Math.ceil((width + 48) / 12) }, (_, i) => `T${24 + i * 12} 6`).join(" ")}`;
 
@@ -258,16 +266,23 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                     </div>
                 </div>
 
-                <h1 className="mt-8 flex text-3xl font-bold tracking-tight text-white" aria-label="KvRae">
+                <h1 className="mt-9 flex text-5xl font-extrabold tracking-tight text-white" aria-label="KvRae">
                     {"KvRae".split("").map((ch, i) => (
                         <span key={i} className="splash-rise inline-block" style={{ animationDelay: `${500 + i * 70}ms` }} aria-hidden>
                             {ch}
                         </span>
                     ))}
                 </h1>
-                <p className="splash-rise mt-2 px-6 text-center text-sm text-primary/90" style={{ animationDelay: "850ms" }}>
-                    {profile.tagline}
-                </p>
+                <div className="splash-rise mt-3 h-14 max-w-md overflow-hidden px-6 sm:h-7 sm:max-w-none" style={{ animationDelay: "850ms" }}>
+                    <p
+                        key={face}
+                        className={`text-center text-base font-medium leading-7 sm:text-lg ${step < 1 ? "" : "splash-step"}`}
+                        style={{ color: FACE_CAPTION[face].color }}
+                        aria-live="polite"
+                    >
+                        {FACE_CAPTION[face].text}
+                    </p>
+                </div>
 
                 {/* Progress while loading; the Launch button when ready */}
                 <div className="mt-10 flex h-28 flex-col items-center">
@@ -277,7 +292,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                                 ref={launchRef}
                                 type="button"
                                 onClick={launch(primary.view)}
-                                className="splash-launch inline-flex items-center gap-2.5 rounded-full bg-primary px-7 py-3.5 text-base font-semibold text-on-primary outline-none transition-transform hover:scale-[1.04] focus-visible:ring-4 focus-visible:ring-primary/40 active:scale-95"
+                                className="splash-launch inline-flex items-center gap-2.5 rounded-full bg-primary px-8 py-4 text-lg font-bold text-on-primary outline-none transition-transform hover:scale-[1.04] focus-visible:ring-4 focus-visible:ring-primary/40 active:scale-95"
                             >
                                 <FiPlay className="fill-current" /> {primary.label}
                             </button>
@@ -285,7 +300,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                                 <button
                                     type="button"
                                     onClick={launch(secondary.view)}
-                                    className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-sm text-ide-muted underline-offset-4 hover:text-white hover:underline focus-visible:text-white focus-visible:outline-2 focus-visible:outline-primary"
+                                    className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-base text-ide-muted underline-offset-4 hover:text-white hover:underline focus-visible:text-white focus-visible:outline-2 focus-visible:outline-primary"
                                 >
                                     {secondary.label} <FiArrowRight />
                                 </button>
@@ -294,9 +309,9 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                     ) : (
                         <div className="splash-rise flex flex-col items-center" style={{ animationDelay: "950ms" }}>
                             <WavyProgress value={progress} />
-                            <div className="mt-4 h-5 overflow-hidden">
+                            <div className="mt-4 h-6 overflow-hidden">
                                 {step >= 0 && (
-                                    <p key={step} className="splash-step font-mono text-[11px] tracking-wide text-ide-muted">
+                                    <p key={step} className="splash-step font-mono text-[14px] text-ide-muted">
                                         {status}
                                         <span className="splash-dots" />
                                     </p>
@@ -308,7 +323,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
             </div>
 
             <div
-                className={`splash-rise absolute bottom-8 flex flex-col items-center gap-1 text-[11px] text-ide-gutter transition-opacity duration-200 ${exit ? "!opacity-0" : ""}`}
+                className={`splash-rise absolute bottom-8 flex flex-col items-center gap-1 text-[13px] text-ide-gutter transition-opacity duration-200 ${exit ? "!opacity-0" : ""}`}
                 style={{ animationDelay: "1400ms" }}
             >
                 <span className="font-mono">{about.fullName.trim()} · portfolio.apk</span>
