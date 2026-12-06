@@ -80,7 +80,7 @@ export default function TestimonialsWindow({ onClose, onMinimize, isMinimized = 
                                 className="flex flex-col sm:flex-row items-center sm:items-start bg-[#141414] border border-yellow-800/40 rounded-lg p-3 space-y-3 sm:space-y-0 sm:space-x-4 shadow-[0_0_6px_rgba(255,215,0,0.05)] hover:shadow-[0_0_10px_rgba(255,215,0,0.1)] transition"
                             >
                                 <img
-                                    src={t.image || "/assets/img/avatar-placeholder.png"}
+                                    src={t.image || "/img/avatar-pixels.png"}
                                     alt={t.name}
                                     className="w-20 h-20 rounded-full border-2 border-yellow-500/50 shadow-[0_0_8px_rgba(255,215,0,0.4)] flex-shrink-0"
                                 />

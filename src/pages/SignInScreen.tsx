@@ -6,6 +6,7 @@ import PasswordInput from "../components/PasswordInput.tsx";
 import TerminalButton from "../components/TerminalButton.tsx";
 import CrackTerminal from "../components/windows/desktop/CrackTerminal.tsx";
 import * as React from "react";
+import usePreventOverscroll from "../hooks/usePreventOverscroll.ts";
 
 export default function SignInScreen() {
     const [authenticated, setAuthenticated] = useState(false);
@@ -32,29 +33,7 @@ export default function SignInScreen() {
         }
     };
 
-    useEffect(() => {
-        if (!authenticated) {
-            document.body.style.overflow = 'hidden';
-            document.body.style.overscrollBehavior = 'none';
-            document.documentElement.style.overscrollBehavior = 'none';
-
-            let lastTouchEnd = 0;
-            const preventZoom = (e: TouchEvent) => {
-                const now = Date.now();
-                if (now - lastTouchEnd <= 300) e.preventDefault();
-                lastTouchEnd = now;
-            };
-
-            document.addEventListener('touchend', preventZoom, { passive: false });
-
-            return () => {
-                document.body.style.overflow = 'auto';
-                document.body.style.overscrollBehavior = 'auto';
-                document.documentElement.style.overscrollBehavior = 'auto';
-                document.removeEventListener('touchend', preventZoom);
-            };
-        }
-    }, [authenticated]);
+    usePreventOverscroll({ enabled: !authenticated, lockScroll: true });
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -170,11 +149,7 @@ export default function SignInScreen() {
             </div>
 
             {/* Terminal Modal */}
-            {terminalOpen && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-                    <CrackTerminal onClose={() => setTerminalOpen(false)} />
-                </div>
-            )}
+            {terminalOpen && <CrackTerminal onClose={() => setTerminalOpen(false)} />}
         </div>
     );
 }

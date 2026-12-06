@@ -213,7 +213,7 @@ export default function AboutWindow({
                                                 <div className="">
                                                     <span className="text-yellow-500">val</span> <span className="text-yellow-200">email</span>: <span className="text-yellow-300">String</span> ={' '}
                                                     {contactEmail ? (
-                                                        <a href={emailHref} target="_blank" rel="noopener noreferrer" className="text-green-400 underline decoration-yellow-500">
+                                                        <a href={emailHref} className="text-green-400 underline decoration-yellow-500">
                                                             {contactEmail}
                                                         </a>
                                                     ) : (
@@ -225,7 +225,7 @@ export default function AboutWindow({
                                                 <div>
                                                     <span className="text-yellow-500">val</span> <span className="text-yellow-200">phone</span>: <span className="text-yellow-300">String</span> ={' '}
                                                     {phone ? (
-                                                        <a href={phoneHref} target="_blank" rel="noopener noreferrer" className="text-green-400 underline decoration-yellow-500">
+                                                        <a href={phoneHref} className="text-green-400 underline decoration-yellow-500">
                                                             {phone}
                                                         </a>
                                                     ) : (

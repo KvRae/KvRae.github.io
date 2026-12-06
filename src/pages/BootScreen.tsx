@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import usePreventOverscroll from "../hooks/usePreventOverscroll.ts";
 
 interface BootScreenProps {
     onFinish: () => void;
@@ -7,46 +8,19 @@ interface BootScreenProps {
 export default function BootScreen({ onFinish }: BootScreenProps) {
     const [progress, setProgress] = useState(0);
 
-    // Prevent unwanted scroll behaviors
-    useEffect(() => {
-        document.body.style.overflow = 'hidden';
-        document.body.style.overscrollBehavior = 'none';
-        document.documentElement.style.overscrollBehavior = 'none';
-
-        // Prevent zoom on double tap on mobile
-        let lastTouchEnd = 0;
-        const preventZoom = (e: TouchEvent) => {
-            const now = Date.now();
-            if (now - lastTouchEnd <= 300) {
-                e.preventDefault();
-            }
-            lastTouchEnd = now;
-        };
-
-        document.addEventListener('touchend', preventZoom, { passive: false });
-
-        return () => {
-            document.body.style.overflow = 'auto';
-            document.body.style.overscrollBehavior = 'auto';
-            document.documentElement.style.overscrollBehavior = 'auto';
-            document.removeEventListener('touchend', preventZoom);
-        };
-    }, []);
+    usePreventOverscroll({ lockScroll: true });
 
     useEffect(() => {
         const interval = setInterval(() => {
-            setProgress(prev => {
-                if (prev >= 100) {
-                    clearInterval(interval);
-                    onFinish();
-                    return 100;
-                }
-                return prev + 2;
-            });
+            setProgress(prev => Math.min(prev + 2, 100));
         }, 80);
 
         return () => clearInterval(interval);
-    }, [onFinish]);
+    }, []);
+
+    useEffect(() => {
+        if (progress >= 100) onFinish();
+    }, [progress, onFinish]);
 
     return (
   <div className="relative h-screen w-screen inset-0 flex flex-col items-center justify-center font-mono overflow-hidden bg-[#0b0b0d]">

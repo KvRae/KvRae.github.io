@@ -1,4 +1,4 @@
-import StartDrawer from "./StartDrawer";
+import StartDrawer, { StartMenuContent } from "./StartDrawer";
 import { useEffect, useState } from "react";
 import { FiMusic, FiMapPin, FiMenu, FiX } from "react-icons/fi";
 import linkedinLogo from "../assets/linkedin-logo.png";
@@ -140,24 +140,17 @@ export default function DockBar({
                                 <span>Tunisia</span>
                             </div>
 
-                            {/* Start Drawer Content */}
-                            <div className="space-y-2">
-                                <StartDrawer onLogout={onLogout} buttonSize="sm" />
+                            {/* Start menu content (credits, GitHub, logout) */}
+                            <div className="flex flex-col space-y-3">
+                                <StartMenuContent
+                                    onLogout={() => {
+                                        onLogout();
+                                        setDrawerOpen(false);
+                                    }}
+                                />
                             </div>
                         </div>
 
-                        {/* Drawer Footer */}
-                        <div className="p-4 border-t border-yellow-700/30">
-                            <button
-                                onClick={() => {
-                                    onLogout();
-                                    setDrawerOpen(false);
-                                }}
-                                className="w-full py-2 px-4 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 rounded transition-colors touch-manipulation"
-                            >
-                                Logout
-                            </button>
-                        </div>
                     </div>
                 </>
             )}

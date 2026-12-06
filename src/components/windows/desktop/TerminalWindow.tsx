@@ -13,14 +13,19 @@ interface Command {
     output: string;
 }
 
-export default function TerminalWindow({ onClose, onMinimize, isMinimized = false }: TerminalWindowProps) {
-    const [history, setHistory] = useState<string[]>([
-        `██╗  ██╗██╗   ██╗██████╗        ██████╗ ███████╗
+const BANNER = `██╗  ██╗██╗   ██╗██████╗        ██████╗ ███████╗
 ██║ ██╔╝██║   ██║██╔══██╗      ██╔═══██╗██╔════╝
 █████╔╝ ██║   ██║██████╔╝█████╗██║   ██║███████╗
 ██╔═██╗ ╚██╗ ██╔╝██╔══██╗╚════╝██║   ██║╚════██║
 ██║  ██╗ ╚████╔╝ ██║  ██║      ╚██████╔╝███████║
-╚═╝  ╚═╝  ╚═══╝  ╚═╝  ╚═╝       ╚═════╝ ╚══════╝`,
+╚═╝  ╚═╝  ╚═══╝  ╚═╝  ╚═╝       ╚═════╝ ╚══════╝`;
+
+const PROMPT = "kvrae@kvrae:~$";
+
+export default function TerminalWindow({ onClose, onMinimize, isMinimized = false }: TerminalWindowProps) {
+    // The banner is rendered separately so `clear` doesn't restyle/hide the first real line
+    const [showBanner, setShowBanner] = useState(true);
+    const [history, setHistory] = useState<string[]>([
         "Welcome to my custom console. Type 'help' to display all the commands."
     ]);
     const commands: Record<string, Command> = commandsData;
@@ -44,29 +49,28 @@ export default function TerminalWindow({ onClose, onMinimize, isMinimized = fals
     }, [history]);
 
     const handleCommand = (cmd: string) => {
-        const lowerCmd = cmd.toLowerCase();
+        if (!cmd) return;
 
-        if (lowerCmd === "exit") {
-            onClose();
-            return;
-        }
-        if (lowerCmd === "logout") {
-            window.location.reload();
+        // hasOwn guards against prototype keys like "constructor" or "__proto__"
+        const command = Object.hasOwn(commands, cmd) ? commands[cmd] : undefined;
+        if (!command) {
+            setHistory((prev) => [...prev, `${PROMPT} ${cmd}`, `Command not found: ${cmd}`]);
             return;
         }
 
-        if (lowerCmd in commands) {
-            if (commands[lowerCmd].output === "__CLEAR__") {
+        switch (command.output) {
+            case "__CLEAR__":
+                setShowBanner(false);
                 setHistory([]);
-            } else {
-                setHistory((prev) => [
-                    ...prev,
-                    `kvrae@kvrae:~$ ${lowerCmd}`,
-                    commands[lowerCmd].output
-                ]);
-            }
-        } else {
-            setHistory((prev) => [...prev, `> ${lowerCmd}`, `Command not found: ${lowerCmd}`]);
+                return;
+            case "__EXIT__":
+                onClose();
+                return;
+            case "__LOGOUT__":
+                window.location.reload();
+                return;
+            default:
+                setHistory((prev) => [...prev, `${PROMPT} ${cmd}`, command.output]);
         }
     };
 
@@ -114,10 +118,9 @@ export default function TerminalWindow({ onClose, onMinimize, isMinimized = fals
                     className="p-4 flex-1 overflow-y-auto whitespace-pre-wrap text-xs sm:text-sm md:text-base lg:text-lg"
                     style={{ background: "transparent" }}
                 >
+                    {showBanner && <div className="hidden sm:block text-yellow-300">{BANNER}</div>}
                     {history.map((line, i) => (
-                        <div key={i} className={i === 0 ? "hidden sm:block text-yellow-300" : ""}>
-                            {line}
-                        </div>
+                        <div key={i}>{line}</div>
                     ))}
                     <div className="mt-2">
                         <TerminalInput onEnter={handleCommand} />

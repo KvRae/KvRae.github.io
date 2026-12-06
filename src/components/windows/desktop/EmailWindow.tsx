@@ -19,6 +19,7 @@ export default function EmailWindow({
     const [subject, setSubject] = useState("");
     const [message, setMessage] = useState("");
     const [status, setStatus] = useState("");
+    const [sending, setSending] = useState(false);
     const [isMaximized, setIsMaximized] = useState(false);
 
     const toggleMaximize = () => {
@@ -34,6 +35,9 @@ export default function EmailWindow({
             setStatus("⚠️ Please fill in all fields.");
             return;
         }
+
+        if (sending) return;
+        setSending(true);
 
         const templateParams = {
             from_email: sender,
@@ -56,7 +60,8 @@ export default function EmailWindow({
                     setStatus("❌ Failed to send message. Try again later.");
                     console.error("FAILED...", error);
                 }
-            );
+            )
+            .finally(() => setSending(false));
     };
 
     if (isMinimized) return null;
@@ -140,9 +145,10 @@ export default function EmailWindow({
 
                     <button
                         type="submit"
-                        className="w-full px-4 py-2 rounded bg-yellow-500 hover:bg-yellow-400 text-black font-semibold transition shadow-[0_0_10px_rgba(255,215,0,0.3)]"
+                        disabled={sending}
+                        className="w-full px-4 py-2 rounded bg-yellow-500 hover:bg-yellow-400 text-black font-semibold transition shadow-[0_0_10px_rgba(255,215,0,0.3)] disabled:opacity-60"
                     >
-                        Send
+                        {sending ? "Sending..." : "Send"}
                     </button>
                 </form>
             </div>

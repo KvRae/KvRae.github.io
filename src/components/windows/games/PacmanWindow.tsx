@@ -13,14 +13,15 @@ export default function PacmanWindow({ onClose, onMinimize, isMinimized = false 
         setIsMaximized(!isMaximized);
     };
 
-    if (isMinimized) return null;
-
     return (
-        <div className="fixed inset-0 flex items-center justify-center bg-transparent bg-opacity-50 z-50 p-0">
+        // Hidden rather than unmounted when minimized so the embedded game keeps its state
+        <div className={`fixed inset-0 items-center justify-center bg-black/40 backdrop-blur-sm z-50 ${
+            isMaximized ? 'p-0' : 'p-2 sm:p-4'
+        } ${isMinimized ? 'hidden' : 'flex'}`}>
 
             {/* Main Window Container */}
             <div className={`bg-[#0d0d0e]/95 shadow-[0_0_8px_rgba(255,215,0,0.1)] text-yellow-100 flex flex-col border border-yellow-700/30 rounded-lg transition-all duration-300 ${
-                isMaximized ? 'w-full h-full' : 'w-full h-full'
+                isMaximized ? 'w-full h-full' : 'w-full max-w-5xl h-[85vh]'
             }`}>
 
                 {/* Header */}

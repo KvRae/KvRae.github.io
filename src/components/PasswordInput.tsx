@@ -4,7 +4,6 @@ import { useState } from "react";
 interface PasswordInputProps {
     password: string;
     setPassword: (val: string) => void;
-    error?: string;
 }
 
 export default function PasswordInput({ password, setPassword }: PasswordInputProps) {

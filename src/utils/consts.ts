@@ -1,4 +1,4 @@
-// src/constants/email.ts
+// EmailJS identifiers (public by design: they are used client-side)
 export const EMAIL_SERVICE_ID = "service_hvb60hk";
 export const EMAIL_TEMPLATE_ID = "template_mkud39b";
 export const TESTM_TEMPLATE_ID = "template_bt73k0j";

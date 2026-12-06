@@ -6,6 +6,7 @@ type Props = {
 };
 
 export default function CrackTerminalModal({ onClose }: Props) {
+    const [showBanner, setShowBanner] = useState(true);
     const [history, setHistory] = useState<string[]>([
         "██╗  ██╗██╗   ██╗      ██████╗  ██████╗ ██╗  ██╗    \n" +
         "██║ ██╔╝██║   ██║      ██╔══██╗██╔═══██╗╚██╗██╔╝    \n" +
@@ -77,6 +78,7 @@ export default function CrackTerminalModal({ onClose }: Props) {
         }
 
         if (lower === "clear") {
+            setShowBanner(false);
             setHistory([]);
             return;
         }
@@ -188,7 +190,8 @@ export default function CrackTerminalModal({ onClose }: Props) {
                     style={{ background: "transparent" }}
                 >
                     {history.map((line, i) => {
-                        if (i === 0) {
+                        // The ASCII banner is the initial first line; once cleared, line 0 is ordinary output
+                        if (i === 0 && showBanner) {
                             return (
                                 <div key={i} className="hidden sm:block text-yellow-300">
                                     {line}
