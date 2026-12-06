@@ -9,7 +9,12 @@ export interface Experience {
     role: string;
     company: string;
     period: string;
+    location?: string;
+    /** One-line intro to the role */
+    summary?: string;
     description: string[];
+    /** Main technologies used in the role */
+    stack?: string[];
 }
 
 /** Developer tools shown in the IDE's Profiler tab, grouped into lanes */

@@ -40,9 +40,11 @@ const jobs = experience
         <article class="job">
             <header>
                 <h3>${esc(job.role)} <span class="at">· ${esc(job.company)}</span></h3>
-                <span class="period">${esc(job.period)}</span>
+                <span class="period">${esc(job.period)}${job.location ? ` · ${esc(job.location)}` : ""}</span>
             </header>
+            ${job.summary ? `<p class="lead">${esc(job.summary)}</p>` : ""}
             <ul>${job.description.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>
+            ${job.stack ? `<p class="stack">${job.stack.map(esc).join(" · ")}</p>` : ""}
         </article>`
     )
     .join("");
@@ -81,20 +83,26 @@ const html = `<!DOCTYPE html>
 <title>${esc(name)} · Résumé</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&display=swap" rel="stylesheet">
 <style>
-    @page { size: A4; margin: 13mm 14mm; }
+    @page { size: A4; margin: 11mm 13mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: "Roboto Flex", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 9.6pt; line-height: 1.42; color: #1e1b13; }
+    body { font-family: "Roboto Flex", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 9pt; line-height: 1.33; color: #1e1b13; }
     a { color: inherit; text-decoration: none; }
     .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 10px; border-bottom: 3px solid #f4ce14; }
     h1 { font-size: 25pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
     .title { font-size: 12pt; color: #6d5e00; font-weight: 500; margin-top: 2px; }
     .contact { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 8.6pt; color: #4b4739; }
     .mark { width: 46px; height: 46px; flex-shrink: 0; }
-    section { margin-top: 13px; }
+    section { margin-top: 10px; }
     h2 { font-size: 9pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6d5e00; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
     h2::after { content: ""; flex: 1; height: 1px; background: #e2dccb; }
     .summary { font-size: 10pt; color: #2f2b20; }
-    .job, .project { break-inside: avoid; margin-bottom: 8px; }
+    .highlights { margin: 4px 0 4px 14px; columns: 2; column-gap: 18px; font-size: 9pt; }
+    .highlights li { break-inside: avoid; margin-bottom: 1px; }
+    .job .lead { font-style: italic; color: #4a4536; margin: 1px 0 2px; }
+    .job .stack { font-size: 8.4pt; color: #6d5e00; margin-top: 2px; }
+    .extras { margin-top: 5px; font-size: 9pt; }
+    .extras p { margin-top: 1px; }
+    .job, .project { break-inside: avoid; margin-bottom: 6px; }
     .job header, .project header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
     h3 { font-size: 10.2pt; font-weight: 600; }
     .at { font-weight: 400; color: #4b4739; }
@@ -106,10 +114,10 @@ const html = `<!DOCTYPE html>
     .project p { color: #2f2b20; }
     .stack { color: #6b6555; font-size: 8.6pt; }
     .others li { margin-top: 2px; }
-    .skill { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 2px 0; }
+    .skill { display: grid; grid-template-columns: 185px 1fr; gap: 10px; padding: 2px 0; }
     .group { font-weight: 600; }
     .edu { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; break-inside: avoid; }
-    .note { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 99px; background: #fbefb0; color: #554500; font-size: 8.4pt; font-weight: 600; }
+    .note { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 99px; background: #fbefb0; color: #554500; font-size: 8.4pt; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -125,7 +133,12 @@ const html = `<!DOCTYPE html>
         </svg>
     </header>
 
-    <section><h2>Profile</h2><p class="summary">${esc(profile.summary)}</p></section>
+    <section>
+        <h2>Profile</h2>
+        <p class="summary">${esc(profile.summary)}</p>
+        <ul class="highlights">${profile.highlights.map((h) => { const [label, rest] = h.split(/:\s(.+)/); return `<li>${rest ? `<strong>${esc(label)}:</strong> ${esc(rest)}` : esc(h)}</li>`; }).join("")}</ul>
+        <p class="summary">${esc(profile.openTo)}</p>
+    </section>
 
     <section><h2>Experience</h2>${jobs}</section>
 
@@ -138,10 +151,13 @@ const html = `<!DOCTYPE html>
         <div class="edu">
             <div>
                 <h3>${esc(edu.degree)}</h3>
-                <p>${esc(edu.school)} · ${esc(edu.location)}</p>
-                ${edu.note ? `<span class="note">${esc(edu.note)}</span>` : ""}
+                <p>${esc(edu.school)} · ${esc(edu.location)}${edu.note ? ` <span class="note">${esc(edu.note)}</span>` : ""}</p>
             </div>
             <span class="period">${esc(edu.period)}</span>
+        </div>
+        <div class="extras">
+            <p><strong>Certification:</strong> ${profile.certifications.map(esc).join(", ")} &nbsp;·&nbsp; <strong>Awards:</strong> ${profile.awards.map(esc).join(", ")}</p>
+            <p><strong>Languages:</strong> ${profile.languages.map((l) => `${esc(l.language)} (${esc(l.level.toLowerCase())})`).join(", ")}</p>
         </div>
     </section>
 </body>

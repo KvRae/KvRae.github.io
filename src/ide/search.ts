@@ -26,11 +26,13 @@ const item = (kind: SearchKind, title: string, detail: string, fileId: string, e
 export const SEARCH_INDEX: SearchItem[] = [
     ...FILES.map((f) => item("File", f.name, [...f.dir, f.name].join(" / ") || f.name, f.id)),
     ...experience.map((job) =>
-        item("Experience", `${job.role} @ ${job.company}`, job.period, "experience", job.description.join(" "))
+        item("Experience", `${job.role} @ ${job.company}`, job.period, "experience", [job.summary, ...job.description, ...(job.stack ?? []), job.location].filter(Boolean).join(" "))
     ),
     ...projects.map((p) => item("Project", p.name, p.stack.join(", "), `project-${pascal(p.name)}`, p.description)),
     ...profile.skills.flatMap((group) => group.items.map((skill) => item("Skill", skill, group.group, "gradle"))),
     item("Skill", profile.education.degree, profile.education.school, "education", profile.education.note),
+    ...profile.certifications.map((c) => item("Skill", c, "Certification", "education")),
+    ...profile.languages.map((l) => item("Skill", l.language, l.level, "education")),
     ...testimonials.map((t) => item("Testimonial", t.name, t.message, "strings")),
     item("Contact", "Send me a message", about.contactEmail, "manifest", "email contact hire linkedin github medium"),
 ];

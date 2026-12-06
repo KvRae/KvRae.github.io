@@ -26,6 +26,10 @@ import {
     MdWork,
     MdChevronLeft,
     MdChevronRight,
+    MdCheck,
+    MdEmojiEvents,
+    MdTranslate,
+    MdWorkspacePremium,
 } from "react-icons/md";
 import { RiToolsFill, RiToolsLine } from "react-icons/ri";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
@@ -314,6 +318,20 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                 <p className="ov-rise relative mt-6 max-w-2xl text-base leading-7 opacity-90 sm:text-lg sm:leading-8" style={{ animationDelay: "320ms" }}>
                     {profile.summary}
                 </p>
+                <ul className="ov-rise relative mt-4 grid max-w-3xl gap-x-6 gap-y-2 text-sm leading-6 sm:grid-cols-2" style={{ animationDelay: "350ms" }}>
+                    {profile.highlights.map((h) => {
+                        const [label, rest] = h.split(/:\s(.+)/);
+                        return (
+                            <li key={h} className="flex gap-2">
+                                <MdCheck size={18} className="mt-[3px] shrink-0" />
+                                <span>{rest ? <><span className="font-semibold">{label}:</span> <span className="opacity-90">{rest}</span></> : h}</span>
+                            </li>
+                        );
+                    })}
+                </ul>
+                <p className="ov-rise relative mt-4 inline-flex items-center gap-2 rounded-full bg-on-primary-container/10 px-3 py-1 text-sm font-medium" style={{ animationDelay: "365ms" }}>
+                    <span className="h-2 w-2 rounded-full bg-tertiary" /> {profile.openTo}
+                </p>
 
                 <div className="ov-rise relative mt-6 flex flex-wrap gap-3" style={{ animationDelay: "380ms" }}>
                     <a
@@ -457,6 +475,7 @@ function Experience() {
                                 <span className="min-w-0 flex-1">
                                     <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-on-surface-variant">
                                         {job.period}
+                                        {job.location && <span className="opacity-80">· {job.location}</span>}
                                         {current && <span className="rounded-full bg-tertiary-container px-2 py-0.5 text-on-tertiary-container">Current role</span>}
                                     </span>
                                     <span className="mt-0.5 block text-base font-medium">{job.role}</span>
@@ -467,14 +486,22 @@ function Experience() {
                                 </span>
                             </button>
                             <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                                <ul className="space-y-2 overflow-hidden pl-[84px] pr-6">
-                                    {job.description.map((point, j) => (
-                                        <li key={point} style={{ "--j": j } as CSSProperties} className={`flex gap-3 text-sm leading-6 text-on-surface-variant ${expanded ? "ov-bullet" : ""} ${j === job.description.length - 1 ? "pb-5" : ""}`}>
-                                            <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                                            {point}
-                                        </li>
-                                    ))}
-                                </ul>
+                                <div className="overflow-hidden pl-[84px] pr-6">
+                                    {job.summary && <p className={`mb-2 text-sm font-medium leading-6 ${expanded ? "ov-bullet" : ""}`}>{job.summary}</p>}
+                                    <ul className="space-y-2">
+                                        {job.description.map((point, j) => (
+                                            <li key={point} style={{ "--j": j + 1 } as CSSProperties} className={`flex gap-3 text-sm leading-6 text-on-surface-variant ${expanded ? "ov-bullet" : ""}`}>
+                                                <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                                                {point}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <div className={`flex flex-wrap gap-1.5 pb-5 ${job.stack?.length ? "pt-3" : ""}`}>
+                                        {job.stack?.map((s) => (
+                                            <span key={s} className="rounded-lg bg-surface-container-high px-2 py-0.5 text-xs font-medium text-on-surface-variant">{s}</span>
+                                        ))}
+                                    </div>
+                                </div>
                             </div>
                         </li>
                     );
@@ -502,6 +529,27 @@ function Education() {
                         <span className="rounded-lg bg-surface/50 px-3 py-1">{e.period}</span>
                         {e.note && <span className="rounded-lg bg-primary px-3 py-1 font-medium text-on-primary">{e.note}</span>}
                     </div>
+                </div>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <div className="ov-item ov-lift rounded-3xl bg-surface-container-low p-5" style={{ "--i": 1 } as CSSProperties}>
+                    <MdWorkspacePremium size={24} className="text-primary" />
+                    <h3 className="mt-2 text-sm font-medium text-on-surface-variant">Certification</h3>
+                    {profile.certifications.map((c) => <p key={c} className="mt-1 text-base">{c}</p>)}
+                </div>
+                <div className="ov-item ov-lift rounded-3xl bg-surface-container-low p-5" style={{ "--i": 2 } as CSSProperties}>
+                    <MdTranslate size={24} className="text-primary" />
+                    <h3 className="mt-2 text-sm font-medium text-on-surface-variant">Languages</h3>
+                    <ul className="mt-1 space-y-0.5">
+                        {profile.languages.map((l) => (
+                            <li key={l.language} className="text-base">{l.language} <span className="text-sm text-on-surface-variant">· {l.level}</span></li>
+                        ))}
+                    </ul>
+                </div>
+                <div className="ov-item ov-lift rounded-3xl bg-surface-container-low p-5" style={{ "--i": 3 } as CSSProperties}>
+                    <MdEmojiEvents size={24} className="text-primary" />
+                    <h3 className="mt-2 text-sm font-medium text-on-surface-variant">Awards</h3>
+                    {profile.awards.map((a) => <p key={a} className="mt-1 text-base">{a}</p>)}
                 </div>
             </div>
         </Section>

@@ -1,15 +1,27 @@
-
 [
   {
     "logoUrl": "/img/micla-pixel.jpg",
-    "role": "Android/Backend Engineer",
+    "role": "Software Engineer (Android/Backend)",
     "company": "MICLA Engineering & Design",
     "period": "May 2026 – Present",
+    "location": "Tunis, Tunisia",
+    "summary": "Building secure, offline-first Android apps with real-time communication and self-hosted location services.",
     "description": [
-      "Implemented local database encryption using SQLCipher and integrated PowerSync for offline-first bidirectional synchronization.",
-      "Integrated LiveKit SDK with Jetpack Compose for real-time audio and video streaming.",
-      "Built responsive Jetpack Compose interfaces integrated with Node.js and PostgreSQL REST APIs.",
-      "Deployed self-hosted geolocation and routing infrastructure using MapLibre, Valhalla, and Photon."
+      "Built offline-first data sync with PowerSync: the app works fully offline and syncs both ways in real time once connected.",
+      "Secured all on-device data with full local database encryption (SQLCipher).",
+      "Integrated LiveKit with Jetpack Compose for low-latency interactive audio and video.",
+      "Deployed a self-hosted maps, routing and geocoding stack (MapLibre, Valhalla, Photon), removing the need for third-party map APIs.",
+      "Designed responsive Compose UIs backed by Node.js and PostgreSQL REST APIs."
+    ],
+    "stack": [
+      "Kotlin",
+      "Jetpack Compose",
+      "PowerSync",
+      "SQLCipher",
+      "LiveKit",
+      "MapLibre",
+      "Node.js",
+      "PostgreSQL"
     ]
   },
   {
@@ -17,11 +29,23 @@
     "role": "Android Developer",
     "company": "Oxton Digital",
     "period": "Feb 2026 – May 2026",
+    "location": "Tunis, Tunisia",
+    "summary": "Led the technical groundwork for modernising a legacy multi-app Android platform.",
     "description": [
-      "Contributed to modernizing a legacy Android codebase, migrating from Java to Kotlin.",
-      "Designed migration strategies involving Jetpack Compose, MVVM, and Clean Architecture.",
-      "Analyzed multi-app architecture built around shared core libraries and modules.",
-      "Worked with Hilt and documented migration guidelines and architectural decisions."
+      "Designed the migration strategy from Java/XML to Kotlin, Jetpack Compose, MVVM and Clean Architecture.",
+      "Analysed and documented a multi-app architecture built on a shared core library.",
+      "Separated UI, business and data layers and reduced legacy dependencies to make the code easier to maintain.",
+      "Drove decisions on moving UI components to Compose step by step.",
+      "Worked with Hilt dependency injection across a large legacy codebase.",
+      "Wrote the migration guidelines and technical docs the team now works from."
+    ],
+    "stack": [
+      "Kotlin",
+      "Java",
+      "Jetpack Compose",
+      "Hilt",
+      "MVVM",
+      "Clean Architecture"
     ]
   },
   {
@@ -29,11 +53,17 @@
     "role": "Android Developer",
     "company": "Mafaza",
     "period": "Oct 2025 – Feb 2026",
+    "summary": "Worked on Ainan Salsabila, an Android parental-control app built with Kotlin.",
     "description": [
-      "Contributed to Ainan Salsabila, an Android parental-control application built with Kotlin.",
-      "Implemented CI/CD automation using GitHub Actions and Firebase App Distribution.",
-      "Performed debugging, refactoring, and stability improvements across app modules.",
-      "Improved UI consistency and introduced system-wide Dark Theme support using Material Design 3."
+      "Automated build delivery with GitHub Actions and Firebase App Distribution, so every build reached testers with no manual steps.",
+      "Added a system-wide Dark Theme and refreshed the UI with Material Design 3.",
+      "Improved stability through debugging and refactoring across multiple app modules."
+    ],
+    "stack": [
+      "Kotlin",
+      "Material 3",
+      "GitHub Actions",
+      "Firebase"
     ]
   },
   {
@@ -41,8 +71,15 @@
     "role": "Mobile Application Developer",
     "company": "Nexaura Technologies",
     "period": "Sep 2025 – Sep 2025",
+    "location": "Ontario, Canada",
     "description": [
-      "Contributed to the Docs (Bright Check) module in the Thryve mobile application."
+      "Built features for the Docs (Bright Check) module of Thryve, a React Native app.",
+      "Worked with a tRPC/TypeScript backend in a remote Canadian team."
+    ],
+    "stack": [
+      "React Native",
+      "TypeScript",
+      "tRPC"
     ]
   },
   {
@@ -50,11 +87,19 @@
     "role": "Mobile Developer (UI Focused)",
     "company": "Plutopal.ai",
     "period": "Nov 2024 – Aug 2025",
+    "location": "Palo Alto, California, United States",
     "description": [
-      "Built and maintained reusable mobile and web UI components aligned with backend APIs and product requirements.",
-      "Collaborated with engineers and product teams to translate requirements into scalable frontend architecture.",
-      "Improved UI performance, maintainability, and consistency across the platform.",
+      "Built and maintained reusable mobile and web UI components for an AI product, integrated with backend APIs.",
+      "Turned product requirements into a scalable frontend architecture together with engineering and product.",
+      "Improved UI performance, consistency and component reuse across the platform.",
       "Participated in technical discussions to optimize component reuse and backend integration."
+    ],
+    "stack": [
+      "Flutter",
+      "Android",
+      "Figma",
+      "TypeScript",
+      "REST APIs"
     ]
   },
   {
@@ -62,11 +107,19 @@
     "role": "Android Engineer",
     "company": "iot squared Tunisia",
     "period": "Jan 2024 – Jul 2024",
+    "location": "Tunis, Tunisia",
     "description": [
-      "Developed a BLE-based indoor navigation engine using Kotlin and SceneView for real-time 3D positioning.",
-      "Designed responsive, battery-optimized Jetpack Compose UI components using Figma.",
-      "Applied Agile/Scrum practices with Jira, FigJam, and Slack.",
-      "Implemented CI/CD pipelines for automated documentation and demo deployment."
+      "Built a Bluetooth (BLE) indoor navigation engine with real-time 3D user positioning (Kotlin + SceneView).",
+      "Designed battery-efficient, responsive UIs in Jetpack Compose from Figma designs.",
+      "Set up CI/CD pipelines to automate documentation and demo deployments.",
+      "Worked in Scrum sprints with Jira, FigJam and Slack."
+    ],
+    "stack": [
+      "Kotlin",
+      "Jetpack Compose",
+      "BLE",
+      "SceneView",
+      "CI/CD"
     ]
   },
   {
@@ -74,10 +127,19 @@
     "role": "Android Engineer",
     "company": "Slikoo",
     "period": "Jul 2023 – Dec 2023",
+    "location": "Paris, Île-de-France, France",
     "description": [
-      "Designed and developed a mobile application using MVVM and Clean Architecture.",
-      "Utilized Kotlin Coroutines and Flows for asynchronous programming.",
-      "Monitored app performance, resolved bugs, and collaborated with cross-functional teams to improve user experience."
+      "Designed and developed the company's Android app from the ground up.",
+      "Built it on MVVM + Clean Architecture, with Coroutines & Flow for async work.",
+      "Monitored performance, fixed bugs and acted on user feedback after launch.",
+      "Collaborated with cross-functional teams to streamline the app development process."
+    ],
+    "stack": [
+      "Kotlin",
+      "MVVM",
+      "Clean Architecture",
+      "Coroutines",
+      "Flow"
     ]
   },
   {
@@ -86,9 +148,14 @@
     "company": "Upwork",
     "period": "May 2021 – Dec 2022",
     "description": [
-      "Delivered client solutions, including mobile app features, bug fixes, and backend enhancements using Kotlin, Node.js, and MongoDB.",
-      "Managed project scopes, timelines, and deliverables independently.",
-      "Adapted to different codebases and client requirements across multiple industries."
+      "Delivered diverse client solutions, including mobile app features, bug fixes and backend enhancements using Kotlin, Node.js and MongoDB.",
+      "Managed project scopes, timelines and deliverables independently while maintaining high client satisfaction ratings.",
+      "Adapted to various codebases and client expectations across different industries."
+    ],
+    "stack": [
+      "Kotlin",
+      "Node.js",
+      "MongoDB"
     ]
   },
   {
@@ -96,10 +163,11 @@
     "role": "Mobile Developer",
     "company": "Tunisie Telecom",
     "period": "Jul 2022 – Sep 2022",
+    "location": "Tunis, Tunisia",
     "description": [
-      "Collaborated with cross-functional teams to gather requirements and deliver application updates.",
-      "Refined UI based on feedback and design guidelines.",
-      "Documented application changes to support ongoing development and collaboration."
+      "Collaborated with cross-functional teams to gather requirements and deliver high-quality updates.",
+      "Assisted in refining the app's user interface based on feedback and design guidelines.",
+      "Documented changes and updates made to the app to support ongoing development and team collaboration."
     ]
   }
 ]

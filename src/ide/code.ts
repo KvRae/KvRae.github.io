@@ -21,6 +21,13 @@ const stringList = (level: number, name: string, items: string[]): Line[] => [
     [indent(level), t.p("),")],
 ];
 
+/** Top-level `val name = listOf(...)` */
+const topList = (name: string, items: string[]): Line[] => [
+    [t.kw("val "), t.prop(name), t.p(" = "), t.fn("listOf"), t.p("(")],
+    ...items.map((item): Line => [indent(1), t.str(item), t.p(",")]),
+    [t.p(")")],
+];
+
 const preview = (name: string, body: Line[]): Line[] => [
     [],
     [t.ann("@Preview"), t.p("("), t.prop("showBackground"), t.p(" = "), t.num(true), t.p(")")],
@@ -73,6 +80,7 @@ export function aboutCode(): Line[] {
         arg(1, "location", t.str(about.location)),
         arg(1, "yearsOfExperience", t.num(yearsOfExperience)),
         ...stringList(1, "languages", languages),
+        arg(1, "openToWork", t.num(true)),
         arg(1, "passionate", t.num(true)),
         [t.p(")")],
         ...preview("AboutPreview", [[indent(1), t.fn("HomeScreen"), t.p("("), t.prop("developer"), t.p(" = karam)")]]),
@@ -88,7 +96,10 @@ export function experienceCode(): Line[] {
             arg(2, "role", t.str(job.role)),
             arg(2, "company", t.str(job.company)),
             arg(2, "period", t.str(job.period)),
+            ...(job.location ? [arg(2, "location", t.str(job.location))] : []),
+            ...(job.summary ? [arg(2, "summary", t.str(job.summary))] : []),
             ...stringList(2, "highlights", job.description),
+            ...(job.stack ? stringList(2, "stack", job.stack) : []),
             [indent(1), t.p("),")],
         ]),
         [t.p(")")],
@@ -133,6 +144,12 @@ export function educationCode(): Line[] {
         arg(1, "period", t.str(e.period)),
         arg(1, "location", t.str(e.location)),
         arg(1, "honors", t.num(/honors/i.test(e.note))),
+        [t.p(")")],
+        [],
+        ...topList("certifications", profile.certifications),
+        ...topList("awards", profile.awards),
+        [t.kw("val "), t.prop("languages"), t.p(" = "), t.fn("mapOf"), t.p("(")],
+        ...profile.languages.map((l): Line => [indent(1), t.str(l.language), t.p(" "), t.kw("to"), t.p(" "), t.str(l.level), t.p(",")]),
         [t.p(")")],
         ...preview("EducationPreview", [[indent(1), t.fn("EducationScreen"), t.p("(education)")]]),
     ];

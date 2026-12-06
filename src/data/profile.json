@@ -1,19 +1,50 @@
 {
   "tagline": "Android engineer building with Kotlin & Jetpack Compose",
-  "summary": "I build Android apps with Kotlin and Jetpack Compose, from offline-first data sync and real-time audio/video to BLE indoor navigation and legacy Java-to-Kotlin migrations.",
+  "headline": "Android Engineer | Kotlin & Jetpack Compose | Offline-first, Real-time & Secure Mobile Apps | Node.js & PostgreSQL",
+  "summary": "I build Android apps that keep working when the network doesn't. I've shipped mobile and backend products for teams in Tunisia, France, the US and Canada, from BLE-based 3D indoor navigation to parental-control apps and real-time video.",
+  "highlights": [
+    "Modern Android: Kotlin, Jetpack Compose, MVVM / Clean Architecture, Hilt, Coroutines & Flow",
+    "Legacy modernisation: Java → Kotlin and XML → Compose migrations in multi-app codebases",
+    "Backend: Node.js, PostgreSQL, MongoDB, REST APIs",
+    "Delivery: CI/CD with GitHub Actions and Firebase App Distribution"
+  ],
+  "openTo": "Open to Android / mobile engineering roles, remote or onsite.",
   "medium": "https://medium.com/@karammannai",
   "education": {
-    "degree": "Bachelor's Degree in Computer Engineering",
-    "school": "ESPRIT, School of Engineering",
+    "degree": "Bachelor of Engineering, Computer Software Engineering",
+    "school": "ESPRIT (École Supérieure Privée d'Ingénierie et de Technologies)",
     "period": "Sep 2021 – Oct 2024",
     "location": "Ariana, Tunisia",
     "note": "Graduated with honors"
   },
+  "certifications": [
+    "Android Developer with Kotlin"
+  ],
+  "awards": [
+    "Certificate of Participation",
+    "Completionist Certificate"
+  ],
+  "languages": [
+    {
+      "language": "Arabic",
+      "level": "Native or bilingual"
+    },
+    {
+      "language": "English",
+      "level": "Professional working"
+    },
+    {
+      "language": "French",
+      "level": "Limited working"
+    }
+  ],
   "skills": [
-    { "group": "Languages & Platforms", "items": ["Kotlin", "Java", "JavaScript", "Python"] },
-    { "group": "Architecture", "items": ["MVVM", "Clean Architecture", "UML"] },
-    { "group": "UI/UX & Tools", "items": ["Material Design", "Jetpack Compose", "Figma"] },
-    { "group": "Frontend", "items": ["Angular (basic)", "Next.js (basic)", "HTML", "CSS", "Tailwind"] },
-    { "group": "Backend & DevOps", "items": ["Spring Boot", "MongoDB", "PostgreSQL (basic)", "Docker", "GitHub Actions", "CI/CD"] }
+    { "group": "Languages & Platforms", "items": ["Kotlin", "Java", "JavaScript", "TypeScript", "Python"] },
+    { "group": "Architecture", "items": ["MVVM", "Clean Architecture", "Hilt", "Coroutines & Flow", "UML"] },
+    { "group": "UI/UX & Tools", "items": ["Material Design", "Jetpack Compose", "Figma", "FigJam"] },
+    { "group": "Offline, Realtime & Location", "items": ["PowerSync", "SQLCipher", "LiveKit", "MapLibre", "Valhalla", "Photon", "SceneView", "BLE"] },
+    { "group": "Frontend", "items": ["React.js", "Angular (basic)", "Next.js (basic)", "HTML", "CSS", "Tailwind"] },
+    { "group": "Backend & DevOps", "items": ["Node.js", "REST APIs", "Spring Boot", "MongoDB", "PostgreSQL", "Docker", "GitHub Actions", "Firebase App Distribution", "CI/CD"] },
+    { "group": "Collaboration", "items": ["Communication", "Scrum", "Jira", "Slack"] }
   ]
 }

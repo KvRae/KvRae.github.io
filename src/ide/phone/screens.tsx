@@ -18,6 +18,8 @@ import {
     MdSend,
     MdShop,
     MdWorkspacePremium,
+    MdEmojiEvents,
+    MdTranslate,
 } from "react-icons/md";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import { AppIcon } from "../../components/ui.tsx";
@@ -164,20 +166,31 @@ export function WorkScreen() {
                                         {job.period}
                                         {current && <span className="rounded-full bg-tertiary-container px-1.5 text-on-tertiary-container">Now</span>}
                                     </span>
-                                    <span className="m3-title-md block">{job.role}</span>
+                                    <span className="m3-title-md block [overflow-wrap:anywhere]">{job.role}</span>
                                     <span className="m3-body-md block text-on-surface-variant">{job.company}</span>
                                 </span>
                                 <MdExpandMore size={20} className={`mt-2 shrink-0 text-on-surface-variant transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
                             </button>
                             {open && (
-                                <ul className="m3-expand space-y-1.5 pb-3 pl-[68px] pr-4 compact:pl-6">
-                                    {job.description.map((point) => (
-                                        <li key={point} className="m3-body-md flex gap-2 text-on-surface-variant">
-                                            <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-primary" />
-                                            {point}
-                                        </li>
-                                    ))}
-                                </ul>
+                                <div className="m3-expand pb-3 pl-[68px] pr-4 compact:pl-6">
+                                    {job.location && <p className="m3-label-sm mb-1.5 flex items-center gap-1 text-on-surface-variant"><MdPlace size={12} /> {job.location}</p>}
+                                    {job.summary && <p className="m3-body-md mb-1.5 font-medium">{job.summary}</p>}
+                                    <ul className="space-y-1.5">
+                                        {job.description.map((point) => (
+                                            <li key={point} className="m3-body-md flex gap-2 text-on-surface-variant">
+                                                <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-primary" />
+                                                {point}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    {job.stack && (
+                                        <div className="mt-2 flex flex-wrap gap-1">
+                                            {job.stack.map((s) => (
+                                                <span key={s} className="m3-label-sm rounded-md bg-surface-container-high px-1.5 py-0.5 text-on-surface-variant">{s}</span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
                             )}
                         </li>
                     );
@@ -379,6 +392,16 @@ export function EducationScreen() {
                 <li><ListItem leading={<LeadingIcon icon={MdCalendarToday} />} overline="Period" headline={e.period} /></li>
                 <li><ListItem leading={<LeadingIcon icon={MdPlace} />} overline="Location" headline={e.location} /></li>
                 {e.note && <li><ListItem leading={<LeadingIcon icon={MdWorkspacePremium} />} overline="Distinction" headline={e.note} /></li>}
+                <li><ListItem leading={<LeadingIcon icon={MdWorkspacePremium} />} overline="Certification" headline={profile.certifications.join(", ")} /></li>
+                <li>
+                    <ListItem
+                        leading={<LeadingIcon icon={MdTranslate} />}
+                        overline="Languages"
+                        headline={profile.languages.map((l) => l.language).join(" · ")}
+                        supporting={profile.languages.map((l) => `${l.language}: ${l.level.toLowerCase()}`).join(", ")}
+                    />
+                </li>
+                <li><ListItem leading={<LeadingIcon icon={MdEmojiEvents} />} overline="Awards" headline={profile.awards.join(", ")} /></li>
             </ul>
         </Screen>
     );
