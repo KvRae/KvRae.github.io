@@ -185,7 +185,7 @@ function OnboardingArt({ page }: { page: number }) {
         </g>
     );
     return (
-        <svg viewBox="0 0 240 150" className="w-full max-w-[260px]" aria-hidden>
+        <svg viewBox="0 0 240 150" className="w-full max-w-[260px] compact:max-w-[170px]" aria-hidden>
             {page === 0 && (
                 <g>
                     {plate(70, 1, 0)}
@@ -253,15 +253,19 @@ export function Onboarding({ page, onPage, onDone }: { page: number; onPage: (p:
                     </Btn>
                 )}
             </div>
-            <div key={page} className="ek-slide-left flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
-                <div className="flex w-full justify-center rounded-[28px] bg-surface-container-low px-3 py-5">
-                    <OnboardingArt page={page} />
+            {/* The page scrolls if it can't fit, so it never runs into the dots and the button */}
+            <div className="phone-scroll min-h-0 flex-1 overflow-y-auto px-6">
+                <div key={page} className="ek-slide-left flex min-h-full flex-col items-center justify-center py-3 text-center">
+                    <div className="flex w-full justify-center rounded-[28px] bg-surface-container-low px-3 py-5 compact:rounded-[22px] compact:py-2.5">
+                        <OnboardingArt page={page} />
+                    </div>
+                    <h2 className="mt-6 text-[20px] font-semibold leading-[26px] compact:mt-4 compact:text-[17px] compact:leading-[22px]">{pages[page].title}</h2>
+                    <p className="mt-2 max-w-[320px] text-[13px] leading-[19px] text-on-surface-variant compact:text-[12px] compact:leading-[17px]">{pages[page].text}</p>
+                    {last && <p className="mt-3 text-[11px] text-on-surface-variant/80">{S.demoNote}</p>}
                 </div>
-                <h2 className="mt-6 text-[20px] font-semibold leading-[26px]">{pages[page].title}</h2>
-                <p className="mt-2 max-w-[320px] text-[13px] leading-[19px] text-on-surface-variant">{pages[page].text}</p>
             </div>
-            <div className="px-5 pb-5">
-                <div className="mb-4 flex justify-center gap-1.5">
+            <div className="shrink-0 px-5 pb-5 pt-2 compact:pb-4">
+                <div className="mb-4 flex justify-center gap-1.5 compact:mb-3">
                     {pages.map((_, i) => (
                         <button key={i} type="button" aria-label={`${i + 1}`} onClick={() => onPage(i)} className={`h-[7px] rounded-full transition-all duration-300 ${i === page ? "w-6 bg-primary" : "w-[7px] bg-on-surface-variant/40"}`} />
                     ))}
@@ -269,7 +273,6 @@ export function Onboarding({ page, onPage, onDone }: { page: number; onPage: (p:
                 <Btn onClick={() => (last ? onDone() : onPage(page + 1))} className="h-[42px] w-full text-[13.5px]">
                     {last ? S.getStarted : S.next}
                 </Btn>
-                {last && <p className="mt-2.5 text-center text-[11px] text-on-surface-variant">{S.demoNote}</p>}
             </div>
         </div>
     );
