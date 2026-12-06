@@ -73,6 +73,16 @@ body {
     scrollbar-color: #4a4c52 transparent;
 }
 
+/* The phone screen can be dragged with a mouse like a touchscreen (utils/dragScroll.ts) */
+.phone-screen {
+    cursor: grab;
+}
+.drag-scrolling,
+.drag-scrolling * {
+    cursor: grabbing !important;
+    user-select: none;
+}
+
 /* Scrollable phone screens hide their scrollbar */
 .phone-scroll {
     scrollbar-width: none;

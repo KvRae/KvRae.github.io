@@ -4,6 +4,7 @@ import { RiToolsFill, RiToolsLine } from "react-icons/ri";
 import PhoneMockup from "../../components/PhoneMockup.tsx";
 import { Logo } from "../../components/ui.tsx";
 import { spawnRipple } from "../../utils/ripple.ts";
+import { startDragScroll } from "../../utils/dragScroll.ts";
 import { NavigationBar, type NavItem } from "./m3.tsx";
 import { type PhoneNav, PhoneNavContext, type PhoneTab } from "./nav.ts";
 
@@ -67,7 +68,10 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, launchKey, 
         <PhoneNavContext.Provider value={nav}>
             <PhoneMockup
                 themeClass={theme === "dark" ? "m3-dark" : "m3-light"}
-                onPointerDown={spawnRipple}
+                onPointerDown={(e) => {
+                    spawnRipple(e);
+                    startDragScroll(e);
+                }}
                 overlay={
                     launching && (
                         <div

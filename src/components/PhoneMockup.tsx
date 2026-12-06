@@ -29,7 +29,7 @@ export default function PhoneMockup({ children, bottomBar, themeClass = "m3-dark
     return (
         <div data-tour="phone" className={`relative w-[280px] shrink-0 rounded-[2.75rem] border border-[#3a3a3c] bg-[#0a0a0b] p-2.5 shadow-[0_30px_80px_-20px_rgba(244,206,20,0.25)] ${className}`}>
             <div
-                className={`${themeClass} relative flex h-[clamp(470px,calc(100dvh-400px),620px)] flex-col overflow-hidden rounded-[2.25rem] bg-surface font-sans text-on-surface transition-colors duration-300`}
+                className={`${themeClass} phone-screen relative flex h-[clamp(470px,calc(100dvh-400px),620px)] flex-col overflow-hidden rounded-[2.25rem] bg-surface font-sans text-on-surface transition-colors duration-300`}
                 onPointerDown={onPointerDown}
             >
                 {/* Status bar */}

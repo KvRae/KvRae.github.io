@@ -33,7 +33,7 @@ There is no test suite.
 
 - **Code** (`ide/code.ts`) is built as lines of typed tokens (`ide/tokens.ts`), not parsed. There is no highlighter to maintain: use the `t.*` helpers and `indent()`. The editor soft-wraps with a hanging indent taken from each line's leading spaces.
 - **Previews** are one Material 3 phone app (`ide/phone/`). Only README renders as a document (`previewIsDocument`, `ReadmePreview.tsx`).
-  - `PhoneShell` stays mounted while files change. It holds the frame (`components/PhoneMockup`), the bottom navigation bar, the light/dark theme (`localStorage` key `kvrae-phone-theme`), touch ripples, screen transitions, and the launch screen played after Run (`launchKey`).
+  - `PhoneShell` stays mounted while files change. It holds the frame (`components/PhoneMockup`), the bottom navigation bar, the light/dark theme (`localStorage` key `kvrae-phone-theme`), touch ripples, screen transitions, and the launch screen played after Run (`launchKey`). A mouse can drag to scroll like a finger (`utils/dragScroll.ts`): it picks the axis, flings with momentum, and never turns a drag into a click.
   - Each screen in `screens.tsx` is the `renderPreview` of one file. A file's `phoneTab` picks the highlighted nav tab. `phoneDetail` marks a pushed screen (back arrow, no nav bar), as used for project files and Education.
   - Build screens from the M3 components in `m3.tsx` (Screen scaffold with collapsing top app bar and extended FAB, Button, chips, ListItem, Card, OutlinedTextField, Snackbar, NavigationBar), the `m3-*` type scale classes and the M3 color roles. Don't use raw colors.
   - The light and dark schemes are CSS-variable scopes (`.m3-dark`, `.m3-light` in `index.css`), so the normal token classes re-theme inside the phone.
