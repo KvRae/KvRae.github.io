@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { about, currentRole, downloadResume, experience, profile, resumeFileName } from "../../utils/content.ts";
+import { about, currentRole, downloadResume, experience, profile, resumeFileName, toolLanes, tools } from "../../utils/content.ts";
 import { projects } from "../../utils/projects.ts";
 import { FILES } from "../files.tsx";
 
@@ -25,6 +25,7 @@ const HELP = `Available commands:
   experience        Roles, newest first
   projects          Apps and projects
   skills            My toolbox
+  tools             The tools I develop with (see the Profiler tab)
   contact           How to reach me
   resume            Download my résumé (PDF)
   search            Open Search Everywhere
@@ -77,6 +78,9 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
                 return [{ kind: "out", text: projects.map((p) => `${p.name.padEnd(26)} ${p.stack.join(", ")}`).join("\n") }];
             case "skills":
                 return [{ kind: "out", text: profile.skills.map((g) => `${g.group}: ${g.items.join(", ")}`).join("\n") }];
+            case "tools":
+            case "profiler":
+                return [{ kind: "out", text: toolLanes.map((l) => `${l.label}: ${tools.filter((t) => t.lane === l.id).map((t) => t.name).join(", ")}`).join("\n") + "\nOpen the Profiler tab for details." }];
             case "contact":
                 return [{ kind: "out", text: `Email:    ${about.contactEmail}\nLinkedIn: ${about.socials.linkedin}\nGitHub:   ${about.socials.github}\nMedium:   ${profile.medium}\nOr open AndroidManifest.xml for the contact form.` }];
             case "resume":

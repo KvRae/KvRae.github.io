@@ -2,6 +2,7 @@ import aboutData from "../data/about.json";
 import experienceData from "../data/experience.json";
 import testimonialsData from "../data/testimonials.json";
 import profileData from "../data/profile.json";
+import toolsData from "../data/tools.json";
 
 export interface Experience {
     logoUrl: string;
@@ -9,6 +10,21 @@ export interface Experience {
     company: string;
     period: string;
     description: string[];
+}
+
+/** Developer tools shown in the IDE's Profiler tab, grouped into lanes */
+export interface ToolLane {
+    id: string;
+    label: string;
+    /** Color token name, e.g. "syn-fn" (read as var(--color-…)) */
+    color: string;
+}
+export interface Tool {
+    name: string;
+    lane: string;
+    use: string;
+    /** Companies (as in experience.json) or a plain context like "Everyday development" */
+    where: string[];
 }
 
 export interface Testimonial {
@@ -20,6 +36,8 @@ export interface Testimonial {
 
 export const about = aboutData;
 export const profile = profileData;
+export const toolLanes = toolsData.lanes as ToolLane[];
+export const tools = toolsData.tools as Tool[];
 export const experience = experienceData as Experience[];
 export const testimonials = testimonialsData as Testimonial[];
 

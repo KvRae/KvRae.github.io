@@ -1,8 +1,9 @@
-import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent, type PointerEvent, type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { FiArrowRight, FiPlay } from "react-icons/fi";
 import { FaJava } from "react-icons/fa6";
 import { K_PATH } from "../../components/logoPath.ts";
 import AndroidHead from "../../components/AndroidHead.tsx";
+import SplashParticles from "./SplashParticles.tsx";
 import { about, profile } from "../../utils/content.ts";
 import { FILES } from "../files.tsx";
 import type { ViewChoice } from "../../overview/WelcomeDialog.tsx";
@@ -28,6 +29,9 @@ const FACE_RGB: Record<Face, string> = {
 };
 
 /** Caption under the name: it changes with the logo on the icon, in that logo's color */
+/** Title under the icon: the name for the K logo, the technology for the others */
+const FACE_TITLE: Record<Face, string> = { k: "KvRae", android: "Android", kotlin: "Kotlin", java: "Java" };
+
 const FACE_CAPTION: Record<Face, { text: string; color: string }> = {
     k: { text: profile.tagline, color: "#f4ce14" },
     android: { text: "Native apps for phones, foldables and tablets", color: "#3ddc84" },
@@ -47,7 +51,7 @@ const FACE_BG: Record<Face, string> = {
 };
 
 const ENTRANCE_MS = 1100; // icon spring + K draw before the steps start
-const STEP_MS = 900;
+const STEP_MS = 1900; // long enough to read each logo's caption
 const EXIT_MS = 850;
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -87,23 +91,29 @@ function FaceLogo({ face, draw }: { face: Face; draw: boolean }) {
 }
 
 /** Material 3 "expressive"-style wavy progress: animated wave for the done part, flat track for the rest. */
-function WavyProgress({ value }: { value: number }) {
+function WavyProgress({ value, color, rgb, svgRef }: { value: number; color: string; rgb: string; svgRef: Ref<SVGSVGElement> }) {
     const width = 260;
     const filled = (width * value) / 100;
     const wave = `M0 6 Q6 1 12 6 ${Array.from({ length: Math.ceil((width + 48) / 12) }, (_, i) => `T${24 + i * 12} 6`).join(" ")}`;
 
     return (
-        <svg width={width} height="12" viewBox={`0 0 ${width} 12`} className="overflow-visible" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-            <defs>
-                <clipPath id="splash-wave-clip">
-                    <rect x="0" y="0" height="12" width={filled} className="transition-[width] duration-700 ease-out" />
-                </clipPath>
-            </defs>
-            <line x1={Math.min(filled + 6, width)} y1="6" x2={width} y2="6" stroke="#3b3d42" strokeWidth="3.5" strokeLinecap="round" className="transition-all duration-700 ease-out" />
-            <g clipPath="url(#splash-wave-clip)">
-                <path d={wave} fill="none" stroke="#f4ce14" strokeWidth="3.5" strokeLinecap="round" className="splash-wave" />
-            </g>
-        </svg>
+        <div className="relative h-3" style={{ width }} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+            <svg width={width} height="12" viewBox={`0 0 ${width} 12`} className="absolute inset-0 overflow-visible" aria-hidden>
+                <line x1={Math.min(filled + 6, width)} y1="6" x2={width} y2="6" stroke={`rgba(${rgb},0.22)`} strokeWidth="3.5" strokeLinecap="round" className="transition-[stroke] duration-700" />
+            </svg>
+            {/* The filled part is revealed with a clip-path transition: repaints only, no layout per frame */}
+            <div
+                className="absolute -inset-y-1 left-0 right-0 transition-[clip-path] duration-700 ease-out"
+                style={{ clipPath: `inset(0 ${(100 - value).toFixed(2)}% 0 0)` }}
+            >
+                {/* The wave scrolls on an HTML wrapper (GPU transform), not on the SVG path, which would re-layout each frame */}
+                <div className="splash-wave mt-1">
+                    <svg ref={svgRef} width={width + 48} height="12" viewBox={`0 0 ${width + 48} 12`} className="block overflow-visible" aria-hidden>
+                        <path d={wave} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" className="transition-[stroke] duration-700" />
+                    </svg>
+                </div>
+            </div>
+        </div>
     );
 }
 
@@ -134,8 +144,34 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
     const launchRef = useRef<HTMLButtonElement>(null);
     const iconRef = useRef<HTMLDivElement>(null);
     const launchedRef = useRef(false);
+    const rootRef = useRef<HTMLDivElement>(null);
+    // Caption that just left: it slides out while the new one slides in
+    const [prevCaption, setPrevCaption] = useState<{ face: Face; id: number } | null>(null);
+
+    // Pointer parallax: --px/--py in [-1, 1] drive the tilt, glare, grid and glow (no re-render)
+    const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+        if (e.pointerType !== "mouse" || reduced) return;
+        const el = rootRef.current;
+        if (!el) return;
+        el.style.setProperty("--px", ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+        el.style.setProperty("--py", ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+    };
+
+    // Magnetic Launch button: the wrapper (button + halo ring) leans toward the cursor
+    const magnet = (e: PointerEvent<HTMLButtonElement>) => {
+        const wrap = e.currentTarget.parentElement;
+        if (e.pointerType !== "mouse" || reduced || !wrap) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        wrap.style.setProperty("--mx", `${((e.clientX - r.left - r.width / 2) * 0.3).toFixed(1)}px`);
+        wrap.style.setProperty("--my", `${((e.clientY - r.top - r.height / 2) * 0.4).toFixed(1)}px`);
+    };
+    const unmagnet = (e: PointerEvent<HTMLButtonElement>) => {
+        e.currentTarget.parentElement?.style.setProperty("--mx", "0px");
+        e.currentTarget.parentElement?.style.setProperty("--my", "0px");
+    };
     // Color washes: each logo change grows a circle of its tint from the icon over the previous one
     const [washes, setWashes] = useState<{ id: number; color: string; x: number; y: number }[]>([]);
+    const barRef = useRef<SVGSVGElement>(null);
     const ready = step >= STEPS.length;
 
     const skip = useCallback(() => setStep(STEPS.length), []);
@@ -199,16 +235,32 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
 
     const face: Face = ready || step < 0 ? "k" : STEPS[step].face;
 
+    const iconCenter = useCallback(() => {
+        const r = iconRef.current?.getBoundingClientRect();
+        return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.42 };
+    }, []);
+
     const shownFace = useRef<Face>("k");
     useEffect(() => {
         if (face === shownFace.current) return;
+        setPrevCaption({ face: shownFace.current, id: performance.now() });
         shownFace.current = face;
         const r = iconRef.current?.getBoundingClientRect();
         const x = r ? r.left + r.width / 2 : window.innerWidth / 2;
         const y = r ? r.top + r.height / 2 : window.innerHeight * 0.42;
         // Keep the last two: the newest grows over the previous one, older ones are fully covered
         setWashes((w) => [...w.slice(-1), { id: performance.now(), color: FACE_BG[face], x, y }]);
-    }, [face]);
+        if (reduced) return;
+        // The progress bar glows once in the new color (the particle burst lives in SplashParticles)
+        barRef.current?.animate(
+            [
+                { filter: `drop-shadow(0 0 0 rgba(${FACE_RGB[face]},0))` },
+                { filter: `drop-shadow(0 0 8px rgba(${FACE_RGB[face]},0.95))`, offset: 0.35 },
+                { filter: `drop-shadow(0 0 0 rgba(${FACE_RGB[face]},0))` },
+            ],
+            { duration: 900, easing: "ease-out" }
+        );
+    }, [face, reduced]);
     const rgb = FACE_RGB[face];
     // One key per logo appearance: remounting replays the flip-in and the tile bump (steps -1 and 0 share the drawing K)
     const faceKey = ready ? "end" : step < 1 ? "start" : String(step);
@@ -217,6 +269,8 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
 
     return (
         <div
+            ref={rootRef}
+            onPointerMove={onPointerMove}
             className={`splash-root fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden ${ready ? "" : "cursor-pointer"} ${
                 exit ? "splash-reveal" : ""
             }`}
@@ -238,11 +292,19 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                 />
             ))}
 
+            {/* Dot grid drifting slowly, shifted against the pointer for depth */}
+            <div className="splash-grid pointer-events-none absolute -inset-16" aria-hidden>
+                <div className="splash-grid-dots absolute -inset-7" />
+            </div>
+
+            {/* Particles: each logo has its own motion (canvas, see SplashParticles) */}
+            {!reduced && <SplashParticles face={face} getOrigin={iconCenter} />}
+
             {/* Ambient glow per logo color, cross-fading as the logo changes */}
             {(Object.keys(FACE_RGB) as Face[]).map((f) => (
-                <div key={f} className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${f === face ? "opacity-100" : "opacity-0"}`}>
+                <div key={f} className={`splash-parallax pointer-events-none absolute inset-0 transition-opacity duration-700 ${f === face ? "opacity-100" : "opacity-0"}`}>
                     <div
-                        className="splash-glow absolute left-1/2 top-[42%] h-[560px] w-[560px] rounded-full"
+                        className={`splash-glow absolute left-1/2 top-[42%] h-[560px] w-[560px] rounded-full ${f === face ? "" : "[animation-play-state:paused]"}`}
                         style={{ background: `radial-gradient(circle, rgba(${FACE_RGB[f]},0.17) 0%, rgba(${FACE_RGB[f]},0) 65%)` }}
                     />
                 </div>
@@ -253,6 +315,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                 <div ref={iconRef} className={`relative grid place-items-center ${exit ? "splash-exit-icon" : ""}`}>
                     <span className="splash-ring absolute h-28 w-28 rounded-[34%] border transition-colors duration-500" style={{ borderColor: `rgba(${rgb},0.4)` }} />
                     <span className="splash-ring absolute h-28 w-28 rounded-[34%] border transition-colors duration-500 [animation-delay:0.9s]" style={{ borderColor: `rgba(${rgb},0.3)` }} />
+                    <div className="splash-tilt">
                     <div
                         key={`tile-${faceKey}`}
                         className={`relative grid h-28 w-28 place-items-center rounded-[34%] border bg-gradient-to-br from-white/[0.07] via-black/30 to-black/50 transition-[border-color,box-shadow] duration-500 [perspective:600px] ${
@@ -263,20 +326,56 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                         <div key={faceKey} className={step < 1 ? "" : "splash-face-in"}>
                             <FaceLogo face={face} draw={step < 1} />
                         </div>
+                        <span className="splash-glare pointer-events-none absolute inset-0 rounded-[34%]" aria-hidden />
+                    </div>
                     </div>
                 </div>
 
-                <h1 className="mt-9 flex text-5xl font-extrabold tracking-tight text-white" aria-label="KvRae">
-                    {"KvRae".split("").map((ch, i) => (
-                        <span key={i} className="splash-rise inline-block" style={{ animationDelay: `${500 + i * 70}ms` }} aria-hidden>
-                            {ch}
+                {/* The title follows the logo (KvRae, Android, Kotlin, Java): old letters blur away as new ones rise in */}
+                <h1
+                    className="relative mt-9 flex h-[1.15em] items-center justify-center text-5xl font-extrabold tracking-tight text-white transition-[text-shadow] duration-700"
+                    style={{ textShadow: `0 0 32px rgba(${rgb},0.45)` }}
+                    aria-label={FACE_TITLE[face]}
+                >
+                    {prevCaption && prevCaption.face !== face && (
+                        <span key={`out-${prevCaption.id}`} className="absolute inset-0 flex items-center justify-center" aria-hidden>
+                            {FACE_TITLE[prevCaption.face].split("").map((ch, i) => (
+                                <span key={i} className="splash-letter-out inline-block" style={{ animationDelay: `${i * 22}ms` }}>
+                                    {ch}
+                                </span>
+                            ))}
                         </span>
-                    ))}
+                    )}
+                    <span key={face} className="relative flex" aria-hidden>
+                        {FACE_TITLE[face].split("").map((ch, i) => (
+                            <span
+                                key={i}
+                                className="splash-rise splash-letter inline-block"
+                                style={{ animationDelay: `${step < 1 ? 500 + i * 70 : 220 + i * 45}ms` }}
+                            >
+                                {ch}
+                            </span>
+                        ))}
+                        {/* A band of the logo's color sweeps across the word */}
+                        <span className="splash-shine pointer-events-none absolute inset-0" style={{ "--shine": `rgba(${rgb},0.95)` } as CSSProperties}>
+                            {FACE_TITLE[face]}
+                        </span>
+                    </span>
                 </h1>
-                <div className="splash-rise mt-3 h-14 max-w-md overflow-hidden px-6 sm:h-7 sm:max-w-none" style={{ animationDelay: "850ms" }}>
+                <div className="splash-rise relative mt-3 h-14 w-[min(28rem,100vw)] overflow-hidden px-6 sm:h-7 sm:w-[36rem]" style={{ animationDelay: "850ms" }}>
+                    {prevCaption && prevCaption.face !== face && (
+                        <p
+                            key={`out-${prevCaption.id}`}
+                            className="splash-caption-out absolute inset-x-6 top-0 text-center text-base font-medium leading-7 sm:text-lg"
+                            style={{ color: FACE_CAPTION[prevCaption.face].color }}
+                            aria-hidden
+                        >
+                            {FACE_CAPTION[prevCaption.face].text}
+                        </p>
+                    )}
                     <p
                         key={face}
-                        className={`text-center text-base font-medium leading-7 sm:text-lg ${step < 1 ? "" : "splash-step"}`}
+                        className={`absolute inset-x-6 top-0 text-center text-base font-medium leading-7 sm:text-lg ${step < 1 ? "" : "splash-caption-in"}`}
                         style={{ color: FACE_CAPTION[face].color }}
                         aria-live="polite"
                     >
@@ -288,14 +387,20 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                 <div className="mt-10 flex h-28 flex-col items-center">
                     {ready ? (
                         <div className="splash-rise flex flex-col items-center gap-4" style={{ animationDelay: "0ms" }}>
+                            <span className="splash-magnet relative inline-flex">
+                            {/* Halo ring: animates transform/opacity only, so it stays on the compositor */}
+                            <span className="splash-halo pointer-events-none absolute inset-0 rounded-full" aria-hidden />
                             <button
                                 ref={launchRef}
                                 type="button"
                                 onClick={launch(primary.view)}
-                                className="splash-launch inline-flex items-center gap-2.5 rounded-full bg-primary px-8 py-4 text-lg font-bold text-on-primary outline-none transition-transform hover:scale-[1.04] focus-visible:ring-4 focus-visible:ring-primary/40 active:scale-95"
+                                onPointerMove={magnet}
+                                onPointerLeave={unmagnet}
+                                className="splash-launch relative inline-flex overflow-hidden items-center gap-2.5 rounded-full bg-primary px-8 py-4 text-lg font-bold text-on-primary outline-none transition-transform hover:scale-[1.04] focus-visible:ring-4 focus-visible:ring-primary/40 active:scale-95"
                             >
                                 <FiPlay className="fill-current" /> {primary.label}
                             </button>
+                            </span>
                             {secondary && (
                                 <button
                                     type="button"
@@ -308,12 +413,12 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                         </div>
                     ) : (
                         <div className="splash-rise flex flex-col items-center" style={{ animationDelay: "950ms" }}>
-                            <WavyProgress value={progress} />
+                            <WavyProgress value={progress} color={FACE_CAPTION[face].color} rgb={rgb} svgRef={barRef} />
                             <div className="mt-4 h-6 overflow-hidden">
                                 {step >= 0 && (
                                     <p key={step} className="splash-step font-mono text-[14px] text-ide-muted">
                                         {status}
-                                        <span className="splash-dots" />
+                                        <span className="ml-0.5" aria-hidden><span className="splash-dot">.</span><span className="splash-dot">.</span><span className="splash-dot">.</span></span>
                                     </p>
                                 )}
                             </div>

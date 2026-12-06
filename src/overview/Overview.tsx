@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
     MdApps,
     MdArrowForward,
@@ -89,7 +90,7 @@ function M3Button({ variant = "filled", icon: Icon, href, onClick, type = "butto
     className?: string;
     children: ReactNode;
 }) {
-    const cls = `m3-state inline-flex h-10 items-center justify-center gap-2 rounded-full text-sm font-medium tracking-[0.01em] transition-shadow ${
+    const cls = `m3-state ov-press inline-flex h-10 items-center justify-center gap-2 rounded-full text-sm font-medium tracking-[0.01em] ${
         Icon ? "pl-4 pr-6" : "px-6"
     } ${variant === "text" ? "!px-3" : ""} ${VARIANT[variant]} disabled:opacity-40 ${className}`;
     const body = (
@@ -123,12 +124,12 @@ function FilterChip({ selected, onClick, children }: { selected: boolean; onClic
             type="button"
             onClick={onClick}
             aria-pressed={selected}
-            className={`m3-state inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors ${
+            className={`m3-state ov-press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium ${
                 selected ? "bg-secondary-container pl-2 text-on-secondary-container" : "border border-outline text-on-surface-variant"
             }`}
         >
             {selected && (
-                <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden>
+                <svg viewBox="0 0 24 24" className="ov-check h-[18px] w-[18px]" fill="currentColor" aria-hidden>
                     <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
                 </svg>
             )}
@@ -140,8 +141,9 @@ function FilterChip({ selected, onClick, children }: { selected: boolean; onClic
 /** M3 Expressive "cookie": a scalloped circle, used as a slowly turning shape behind the avatar */
 function cookiePath(lobes: number, size = 200, depth = 0.06) {
     const c = size / 2;
-    const points = Array.from({ length: 240 }, (_, i) => {
-        const a = (i / 240) * Math.PI * 2;
+    // 144 points: smooth at these sizes, and cheaper to interpolate while morphing
+    const points = Array.from({ length: 144 }, (_, i) => {
+        const a = (i / 144) * Math.PI * 2;
         const r = c * (1 - depth + depth * Math.cos(lobes * a));
         return `${(c + r * Math.cos(a)).toFixed(2)} ${(c + r * Math.sin(a)).toFixed(2)}`;
     });
@@ -149,6 +151,55 @@ function cookiePath(lobes: number, size = 200, depth = 0.06) {
 }
 const COOKIE_9 = cookiePath(9);
 const COOKIE_4 = cookiePath(4, 200, 0.14);
+const FLOWER_6 = cookiePath(6, 200, 0.13);
+const SUNNY_12 = cookiePath(12, 200, 0.045);
+const SQUIRCLE_4 = cookiePath(4, 200, 0.07);
+
+/**
+ * M3 Expressive shape morph: the path flows through a loop of shapes (all share 144 points, so they interpolate).
+ * Morphing re-lays out the SVG every frame, so it pauses while off-screen or covered by the splash.
+ */
+function MorphPath({ shapes, dur, className }: { shapes: string[]; dur: number; className: string }) {
+    const pathRef = useRef<SVGPathElement>(null);
+    const loop = [...shapes, shapes[0]];
+    const ease = Array(shapes.length).fill("0.4 0 0.2 1").join(";");
+
+    useEffect(() => {
+        const svg = pathRef.current?.ownerSVGElement;
+        if (!svg) return;
+        let onScreen = true;
+        const html = document.documentElement;
+        const update = () => (onScreen && !("covered" in html.dataset) ? svg.unpauseAnimations() : svg.pauseAnimations());
+        const io = new IntersectionObserver(([entry]) => {
+            onScreen = entry.isIntersecting;
+            update();
+        });
+        io.observe(svg);
+        const mo = new MutationObserver(update);
+        mo.observe(html, { attributes: true, attributeFilter: ["data-covered"] });
+        update();
+        return () => {
+            io.disconnect();
+            mo.disconnect();
+        };
+    }, []);
+
+    return (
+        <path ref={pathRef} d={shapes[0]} className={className}>
+            {!prefersReducedMotion() && (
+                <animate
+                    attributeName="d"
+                    dur={`${dur}s`}
+                    repeatCount="indefinite"
+                    values={loop.join(";")}
+                    keyTimes={loop.map((_, i) => (i / shapes.length).toFixed(3)).join(";")}
+                    calcMode="spline"
+                    keySplines={ease}
+                />
+            )}
+        </path>
+    );
+}
 
 /* ---------- Motion hooks ---------- */
 
@@ -208,7 +259,7 @@ function Section({ id, title, subtitle, action, children }: { id: SectionId; tit
 
 /* ---------- Sections ---------- */
 
-function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme: () => void }) {
+function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme: (e: MouseEvent<HTMLElement>) => void }) {
     const facts = [
         { to: yearsOfExperience, suffix: "+", label: "Years of experience" },
         { to: projects.filter((p) => p.playstore).length, label: "Apps live on stores" },
@@ -219,10 +270,10 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
         <section id="about" data-section="about" className="scroll-mt-6">
             <div className="ov-hero relative overflow-hidden rounded-[28px] bg-primary-container px-6 pb-7 pt-6 text-on-primary-container sm:px-10 sm:pb-10 sm:pt-8">
                 {/* Decorative shapes */}
-                <svg viewBox="0 0 200 200" className="ov-spin-slow pointer-events-none absolute -right-16 -top-20 h-72 w-72 opacity-25" aria-hidden>
+                <svg viewBox="0 0 200 200" className="ov-spin-slow ov-parallax pointer-events-none absolute -right-16 -top-20 h-72 w-72 opacity-25" style={{ "--depth": 0.35 } as CSSProperties} aria-hidden>
                     <path d={COOKIE_4} className="fill-on-primary-container/30" />
                 </svg>
-                <svg viewBox="0 0 200 200" className="ov-spin-rev pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 opacity-15" aria-hidden>
+                <svg viewBox="0 0 200 200" className="ov-spin-rev ov-parallax pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 opacity-15" style={{ "--depth": -0.25 } as CSSProperties} aria-hidden>
                     <path d={COOKIE_9} className="fill-on-primary-container/40" />
                 </svg>
 
@@ -232,16 +283,18 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                         onClick={onToggleTheme}
                         aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
                         title={theme === "dark" ? "Light theme" : "Dark theme"}
-                        className="m3-state grid h-10 w-10 place-items-center rounded-full text-on-primary-container"
+                        className="m3-state ov-press grid h-10 w-10 place-items-center rounded-full text-on-primary-container"
                     >
-                        {theme === "dark" ? <MdLightMode size={22} /> : <MdDarkMode size={22} />}
+                        <span key={theme} className="ov-theme-icon grid place-items-center">
+                            {theme === "dark" ? <MdLightMode size={22} /> : <MdDarkMode size={22} />}
+                        </span>
                     </button>
                 </div>
 
                 <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
                     <div className="ov-pop relative grid h-36 w-36 shrink-0 place-items-center">
                         <svg viewBox="0 0 200 200" className="ov-spin absolute inset-0 h-full w-full" aria-hidden>
-                            <path d={COOKIE_9} className="fill-primary" />
+                            <MorphPath shapes={[COOKIE_9, FLOWER_6, SUNNY_12, SQUIRCLE_4]} dur={14} className="fill-primary" />
                         </svg>
                         <img src={asset(about.avatar)} alt={about.fullName.trim()} className="relative h-28 w-28 rounded-full bg-surface object-cover" />
                     </div>
@@ -283,7 +336,7 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
 
             <dl className="mt-4 grid grid-cols-3 gap-3">
                 {facts.map((f, i) => (
-                    <div key={f.label} className="ov-rise rounded-3xl bg-surface-container-high p-4 sm:p-5" style={{ animationDelay: `${440 + i * 70}ms` }}>
+                    <div key={f.label} className="ov-rise ov-lift rounded-3xl bg-surface-container-high p-4 sm:p-5" style={{ animationDelay: `${440 + i * 70}ms` }}>
                         <dd className="text-[32px] leading-10 text-primary sm:text-[45px] sm:leading-[52px]">
                             <CountUp to={f.to} suffix={f.suffix} />
                         </dd>
@@ -308,11 +361,17 @@ function Skills() {
                     </FilterChip>
                 ))}
             </div>
-            <div key={group ?? "all"} className="m3-expand mt-4 grid gap-3 sm:grid-cols-2">
-                {shown.map((g) => (
-                    <div key={g.group} className="rounded-3xl bg-surface-container-low p-5">
+            <div key={group ?? "all"} className="mt-4 grid gap-3 sm:grid-cols-2">
+                {shown.map((g, i) => (
+                    <div key={g.group} className="ov-item ov-lift rounded-3xl bg-surface-container-low p-5" style={{ "--i": i } as CSSProperties}>
                         <h3 className="text-base font-medium">{g.group}</h3>
-                        <div className="mt-3 flex flex-wrap gap-2">{g.items.map((s) => <Chip key={s}>{s}</Chip>)}</div>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            {g.items.map((s, j) => (
+                                <span key={s} className="ov-chip" style={{ "--i": i, "--j": j } as CSSProperties}>
+                                    <Chip>{s}</Chip>
+                                </span>
+                            ))}
+                        </div>
                     </div>
                 ))}
             </div>
@@ -324,10 +383,11 @@ function Apps({ onOpenInIde }: Pick<OverviewProps, "onOpenInIde">) {
     return (
         <Section id="apps" title="Android apps I've built" subtitle="Published apps and Android projects, with links to try them.">
             <ul className="grid gap-4 sm:grid-cols-2">
-                {androidApps.map((app) => (
+                {androidApps.map((app, i) => (
                     <li
                         key={app.name}
-                        className="group flex flex-col rounded-3xl bg-surface-container-low p-5 shadow-[0_1px_2px_rgba(0,0,0,0.3),0_1px_3px_1px_rgba(0,0,0,0.15)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_2px_3px_rgba(0,0,0,0.3),0_6px_10px_4px_rgba(0,0,0,0.15)]"
+                        style={{ "--i": i } as CSSProperties}
+                        className="ov-item group flex flex-col rounded-3xl bg-surface-container-low p-5 shadow-[0_1px_2px_rgba(0,0,0,0.3),0_1px_3px_1px_rgba(0,0,0,0.15)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_2px_3px_rgba(0,0,0,0.3),0_6px_10px_4px_rgba(0,0,0,0.15)]"
                     >
                         <div className="flex items-center gap-4">
                             <div className="transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-6 group-hover:scale-110">
@@ -354,12 +414,13 @@ function Apps({ onOpenInIde }: Pick<OverviewProps, "onOpenInIde">) {
                 <div className="mt-6">
                     <h3 className="text-sm font-medium text-on-surface-variant">Also built</h3>
                     <div className="mt-2 flex flex-wrap gap-2">
-                        {otherProjects.map((p) => (
+                        {otherProjects.map((p, i) => (
                             <button
                                 key={p.name}
+                                style={{ "--i": androidApps.length + i } as CSSProperties}
                                 type="button"
                                 onClick={() => onOpenInIde(`project-${pascal(p.name)}`)}
-                                className="m3-state inline-flex h-8 items-center gap-2 rounded-lg border border-outline-variant pl-1.5 pr-3 text-sm font-medium"
+                                className="m3-state ov-press ov-item inline-flex h-8 items-center gap-2 rounded-lg border border-outline-variant pl-1.5 pr-3 text-sm font-medium"
                                 title={p.description}
                             >
                                 <span className="grid h-5 w-5 place-items-center rounded-md bg-secondary-container text-[11px] font-bold text-on-secondary-container">{p.name.charAt(0)}</span>
@@ -382,7 +443,7 @@ function Experience() {
                     const expanded = open === i;
                     const current = /present/i.test(job.period);
                     return (
-                        <li key={`${job.company}-${job.period}`} className="relative">
+                        <li key={`${job.company}-${job.period}`} className="ov-item relative" style={{ "--i": i } as CSSProperties}>
                             {i > 0 && <hr className="ml-[84px] border-outline-variant" />}
                             {/* Timeline */}
                             <span className={`absolute left-[43px] w-0.5 bg-outline-variant ${i === 0 ? "top-9" : "top-0"} ${i === experience.length - 1 ? "h-9" : "bottom-0"}`} aria-hidden />
@@ -408,7 +469,7 @@ function Experience() {
                             <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                                 <ul className="space-y-2 overflow-hidden pl-[84px] pr-6">
                                     {job.description.map((point, j) => (
-                                        <li key={point} className={`flex gap-3 text-sm leading-6 text-on-surface-variant ${j === job.description.length - 1 ? "pb-5" : ""}`}>
+                                        <li key={point} style={{ "--j": j } as CSSProperties} className={`flex gap-3 text-sm leading-6 text-on-surface-variant ${expanded ? "ov-bullet" : ""} ${j === job.description.length - 1 ? "pb-5" : ""}`}>
                                             <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                                             {point}
                                         </li>
@@ -427,10 +488,10 @@ function Education() {
     const e = profile.education;
     return (
         <Section id="education" title="Education">
-            <div className="relative flex flex-col gap-5 overflow-hidden rounded-3xl bg-secondary-container p-6 text-on-secondary-container sm:flex-row sm:items-center">
+            <div className="ov-item ov-lift relative flex flex-col gap-5 overflow-hidden rounded-3xl bg-secondary-container p-6 text-on-secondary-container sm:flex-row sm:items-center">
                 <div className="relative grid h-20 w-20 shrink-0 place-items-center">
                     <svg viewBox="0 0 200 200" className="ov-spin absolute inset-0 h-full w-full" aria-hidden>
-                        <path d={COOKIE_4} className="fill-surface/60" />
+                        <MorphPath shapes={[COOKIE_4, SUNNY_12, FLOWER_6]} dur={10} className="fill-surface/60" />
                     </svg>
                     <MdSchool size={34} className="relative" />
                 </div>
@@ -466,8 +527,8 @@ function Reviews({ onFeedback }: { onFeedback: () => void }) {
             }
         >
             <ul ref={track} className="phone-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth rounded-[28px] pb-2">
-                {testimonials.map((t) => (
-                    <li key={`${t.name}-${t.date}`} className="flex w-[85%] shrink-0 snap-start flex-col rounded-[28px] bg-surface-container-high p-6 sm:w-[46%]">
+                {testimonials.map((t, i) => (
+                    <li key={`${t.name}-${t.date}`} style={{ "--i": i } as CSSProperties} className="ov-item ov-lift flex w-[85%] shrink-0 snap-start flex-col rounded-[28px] bg-surface-container-high p-6 sm:w-[46%]">
                         <MdFormatQuote size={36} className="text-primary" />
                         <p className="mt-2 flex-1 text-lg leading-7">{t.message}</p>
                         <div className="mt-5 flex items-center gap-3">
@@ -542,12 +603,33 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
     const [snack, setSnack] = useState<string | null>(null);
     const scroller = useRef<HTMLDivElement>(null);
 
-    const toggleTheme = () =>
+    const applyTheme = () =>
         setTheme((t) => {
             const next = t === "dark" ? "light" : "dark";
             localStorage.setItem(THEME_KEY, next);
             return next;
         });
+
+    // The new theme spreads as a circle from the toggle (View Transitions); plain swap where unsupported
+    const toggleTheme = (e: MouseEvent<HTMLElement>) => {
+        if (!document.startViewTransition || prefersReducedMotion()) return applyTheme();
+        const r = e.currentTarget.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const html = document.documentElement;
+        html.style.setProperty("--vt-x", `${x}px`);
+        html.style.setProperty("--vt-y", `${y}px`);
+        html.style.setProperty("--vt-r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+        html.dataset.themeSwap = "";
+        const vt = document.startViewTransition(() => flushSync(applyTheme));
+        vt.finished.finally(() => delete html.dataset.themeSwap);
+    };
+
+    // Scroll-linked motion without re-rendering: the hero parallax reads this variable
+    const onScroll = (el: HTMLDivElement) => {
+        el.style.setProperty("--sy", String(Math.min(el.scrollTop, 900)));
+        setScrolled(el.scrollTop > 400);
+    };
 
     // Scroll spy: the section crossing the upper third of the viewport is the active one
     useEffect(() => {
@@ -583,7 +665,7 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                     onClick={() => goTo("contact")}
                     aria-label="Contact me"
                     title="Contact me"
-                    className="m3-state mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-primary-container text-on-primary-container shadow-md"
+                    className="m3-state ov-press ov-fab-in mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-primary-container text-on-primary-container shadow-md"
                 >
                     <MdOutlineMail size={24} />
                 </button>
@@ -591,8 +673,9 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                     const selected = active === id;
                     return (
                         <button key={id} type="button" onClick={() => goTo(id)} aria-current={selected ? "true" : undefined} className="group flex w-full flex-col items-center gap-1 py-1.5">
-                            <span className={`m3-state grid h-8 w-14 place-items-center rounded-full transition-colors duration-300 ${selected ? "bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"}`}>
-                                {selected ? <ActiveIcon size={22} /> : <Icon size={22} />}
+                            <span className={`m3-state ov-press relative grid h-8 w-14 place-items-center rounded-full transition-colors duration-300 ${selected ? "text-on-secondary-container" : "text-on-surface-variant"}`}>
+                                <span className={`ov-indicator absolute inset-0 rounded-full bg-secondary-container ${selected ? "is-active" : ""}`} aria-hidden />
+                                <span key={String(selected)} className={`relative ${selected ? "ov-icon-pop" : ""}`}>{selected ? <ActiveIcon size={22} /> : <Icon size={22} />}</span>
                             </span>
                             <span className={`text-xs ${selected ? "font-semibold text-on-surface" : "font-medium text-on-surface-variant"}`}>{label}</span>
                         </button>
@@ -600,7 +683,7 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                 })}
             </nav>
 
-            <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 400)}>
+            <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto" onScroll={(e) => onScroll(e.currentTarget)}>
                 <div className="mx-auto max-w-5xl space-y-16 px-5 pb-24 pt-5 sm:pt-8 lg:pb-16">
                     <Hero theme={theme} onToggleTheme={toggleTheme} />
                     <Skills />
@@ -610,14 +693,14 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                     <Reviews onFeedback={onFeedback} />
                     <Contact onSnack={setSnack} />
 
-                    <footer className="relative overflow-hidden rounded-[28px] bg-surface-container p-8 text-center">
+                    <footer className="ov-lift relative overflow-hidden rounded-[28px] bg-surface-container p-8 text-center">
                         <svg viewBox="0 0 200 200" className="ov-spin-slow pointer-events-none absolute -left-10 -top-10 h-40 w-40 opacity-30" aria-hidden>
                             <path d={COOKIE_9} className="fill-tertiary-container" />
                         </svg>
                         <p className="relative text-[22px] leading-7">Curious how a developer works?</p>
                         <p className="relative mt-2 text-on-surface-variant">The same profile, presented as an Android project with code and live phone previews.</p>
-                        <M3Button variant="tonal" className="relative mt-5" onClick={() => onOpenInIde("readme")}>
-                            Explore the IDE view <MdArrowForward size={18} />
+                        <M3Button variant="tonal" className="ov-nudge relative mt-5" onClick={() => onOpenInIde("readme")}>
+                            Explore the IDE view <MdArrowForward size={18} className="ov-nudge-arrow" />
                         </M3Button>
                     </footer>
                 </div>
@@ -628,7 +711,7 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                 type="button"
                 onClick={() => goTo("contact")}
                 aria-label="Contact me"
-                className={`m3-state absolute bottom-[92px] right-4 z-20 flex h-14 items-center rounded-2xl bg-primary-container text-on-primary-container shadow-lg transition-opacity lg:hidden ${active === "contact" ? "pointer-events-none opacity-0" : ""}`}
+                className={`m3-state ov-press ov-fab-in absolute bottom-[92px] right-4 z-20 flex h-14 items-center rounded-2xl bg-primary-container text-on-primary-container shadow-lg transition-[opacity,scale] duration-300 lg:hidden ${active === "contact" ? "pointer-events-none scale-75 opacity-0" : ""}`}
             >
                 <span className="grid h-14 w-14 place-items-center"><MdOutlineMail size={24} /></span>
                 <span className={`overflow-hidden whitespace-nowrap text-sm font-medium transition-[max-width,padding] duration-300 ${scrolled ? "max-w-0" : "-ml-2 max-w-32 pr-5"}`}>Contact me</span>
@@ -640,8 +723,9 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                     const selected = active === id;
                     return (
                         <button key={id} type="button" onClick={() => goTo(id)} aria-current={selected ? "true" : undefined} className="flex flex-1 flex-col items-center justify-center gap-1">
-                            <span className={`m3-state grid h-8 w-16 place-items-center rounded-full transition-colors duration-300 ${selected ? "bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"}`}>
-                                {selected ? <ActiveIcon size={22} /> : <Icon size={22} />}
+                            <span className={`m3-state ov-press relative grid h-8 w-16 place-items-center rounded-full transition-colors duration-300 ${selected ? "text-on-secondary-container" : "text-on-surface-variant"}`}>
+                                <span className={`ov-indicator absolute inset-0 rounded-full bg-secondary-container ${selected ? "is-active" : ""}`} aria-hidden />
+                                <span key={String(selected)} className={`relative ${selected ? "ov-icon-pop" : ""}`}>{selected ? <ActiveIcon size={22} /> : <Icon size={22} />}</span>
                             </span>
                             <span className={`text-xs ${selected ? "font-semibold text-on-surface" : "font-medium text-on-surface-variant"}`}>{label}</span>
                         </button>

@@ -194,8 +194,112 @@ body {
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* ---------- Splash: modern motion layer ---------- */
+
+/* While the splash covers the app, everything underneath holds still (resumes when the reveal starts) */
+html[data-covered] body *:not(.splash-root, .splash-root *) {
+    animation-play-state: paused !important;
+}
+
+.splash-root { --px: 0; --py: 0; }
+
+/* Letters blur in as they rise */
+.splash-letter {
+    animation-name: splash-letter;
+    animation-duration: 700ms;
+}
+@keyframes splash-letter {
+    from { opacity: 0; transform: translateY(18px) scale(0.9); filter: blur(10px); }
+    to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+/* Leaving word: letters blur up and away, one after another */
+.splash-letter-out {
+    animation: splash-letter-out 320ms cubic-bezier(0.3, 0, 0.8, 0.15) both;
+}
+@keyframes splash-letter-out {
+    to { opacity: 0; transform: translateY(-16px) scale(0.92); filter: blur(8px); }
+}
+
+/* A band of the current logo's color sweeps across the name every few seconds */
+.splash-shine {
+    color: transparent;
+    background: linear-gradient(105deg, transparent 38%, var(--shine) 50%, transparent 62%) no-repeat;
+    background-size: 250% 100%;
+    background-position: 160% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: splash-shine 3.6s 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes splash-shine {
+    0% { background-position: 160% 0; }
+    45%, 100% { background-position: -60% 0; }
+}
+
+/* Captions: the old one blurs up and away while the new one blurs in from below */
+.splash-caption-in { animation: splash-caption-in 650ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes splash-caption-in {
+    from { opacity: 0; transform: translateY(70%); filter: blur(8px); }
+    to { opacity: 1; transform: none; filter: blur(0); }
+}
+.splash-caption-out { animation: splash-caption-out 450ms cubic-bezier(0.3, 0, 0.8, 0.15) both; }
+@keyframes splash-caption-out {
+    to { opacity: 0; transform: translateY(-70%); filter: blur(8px); }
+}
+
+/* Icon tilts toward the pointer; a glare follows it */
+.splash-tilt {
+    transform: perspective(700px) rotateX(calc(var(--py) * -14deg)) rotateY(calc(var(--px) * 16deg));
+    transition: transform 400ms cubic-bezier(0.2, 0, 0, 1);
+    transform-style: preserve-3d;
+}
+.splash-glare {
+    background: radial-gradient(circle at calc(50% + var(--px) * 45%) calc(50% + var(--py) * 45%), rgba(255, 255, 255, 0.22), transparent 60%);
+    mix-blend-mode: overlay;
+}
+
+/* Dot grid: the wrapper holds the edge fade and the pointer shift; the dots drift with a GPU transform (no repaints) */
+.splash-grid {
+    -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 10%, transparent 70%);
+    mask-image: radial-gradient(ellipse at 50% 45%, #000 10%, transparent 70%);
+    transform: translate(calc(var(--px) * -18px), calc(var(--py) * -18px));
+    transition: transform 600ms cubic-bezier(0.2, 0, 0, 1);
+}
+.splash-grid-dots {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1.6px);
+    background-size: 28px 28px;
+    will-change: transform;
+    animation: splash-grid 8s linear infinite;
+}
+@keyframes splash-grid {
+    from { transform: translate(-28px, -28px); }
+    to { transform: translate(0, 0); }
+}
+/* Particles canvas shifts slightly with the pointer */
+.splash-canvas {
+    transform: translate(calc(var(--px) * -10px), calc(var(--py) * -10px));
+    transition: transform 700ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* The glow moves with the pointer, a little */
+.splash-parallax {
+    transform: translate(calc(var(--px) * 26px), calc(var(--py) * 26px));
+    transition: transform 700ms cubic-bezier(0.2, 0, 0, 1), opacity 700ms;
+}
+
+/* Launch button: leans toward the cursor */
+.splash-magnet {
+    transform: translate(var(--mx, 0px), var(--my, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .splash-grid-dots, .splash-shine, .splash-halo { animation: none; }
+    .splash-letter-out { display: none; }
+    .splash-tilt, .splash-parallax, .splash-grid, .splash-canvas { transform: none; }
+}
+
 /* Wavy progress: the wave scrolls one wavelength per cycle */
 .splash-wave {
+    will-change: transform;
     animation: splash-wave 900ms linear infinite;
 }
 @keyframes splash-wave {
@@ -212,16 +316,16 @@ body {
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Animated ellipsis after the step text */
-.splash-dots::after {
-    content: "";
-    animation: splash-dots 1.2s steps(4, end) infinite;
+/* Ellipsis after the step text: three dots fading in turn (opacity only, no layout) */
+.splash-dot {
+    opacity: 0.15;
+    animation: splash-dot 1.2s ease-in-out infinite;
 }
-@keyframes splash-dots {
-    0% { content: ""; }
-    25% { content: "."; }
-    50% { content: ".."; }
-    75% { content: "..."; }
+.splash-dot:nth-child(2) { animation-delay: 0.2s; }
+.splash-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes splash-dot {
+    0%, 100% { opacity: 0.15; }
+    40% { opacity: 1; }
 }
 
 /* Android 12-style exit: icon zooms up and fades, splash dissolves to reveal the IDE */
@@ -274,13 +378,19 @@ body {
 }
 /* Without @property support the mask never animates, but SplashScreen still unmounts after EXIT_MS */
 
-/* Launch button: soft halo pulse while it waits */
+/* Launch button: a static glow, plus a ring that pulses outward (transform + opacity: compositor only) */
 .splash-launch {
-    animation: splash-launch-halo 2.2s ease-out infinite;
+    box-shadow: 0 10px 40px -8px rgba(244, 206, 20, 0.55);
 }
-@keyframes splash-launch-halo {
-    0% { box-shadow: 0 10px 40px -8px rgba(244, 206, 20, 0.55), 0 0 0 0 rgba(244, 206, 20, 0.45); }
-    70%, 100% { box-shadow: 0 10px 40px -8px rgba(244, 206, 20, 0.55), 0 0 0 18px rgba(244, 206, 20, 0); }
+.splash-halo {
+    border: 2px solid rgba(244, 206, 20, 0.5);
+    opacity: 0;
+    will-change: transform, opacity;
+    animation: splash-halo 2.2s ease-out infinite;
+}
+@keyframes splash-halo {
+    0% { transform: scale(1); opacity: 0.8; }
+    70%, 100% { transform: scale(1.35, 1.6); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -485,9 +595,132 @@ body {
 }
 .ov-pop:hover .ov-spin { animation-duration: 6s; }
 
+/* ---------- Overview: Material 3 Expressive motion ---------- */
+
+/* Items inside a section stagger in once it is visible (spatial spring) */
+.ov-reveal .ov-item { opacity: 0; }
+.ov-reveal.is-visible .ov-item {
+    animation: ov-item 750ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+    animation-delay: calc(120ms + var(--i, 0) * 80ms);
+}
+@keyframes ov-item {
+    from { opacity: 0; transform: translateY(28px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+}
+/* Skill chips pop in after their card */
+.ov-chip { display: inline-flex; }
+.ov-reveal.is-visible .ov-chip {
+    animation: ov-chip 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation-delay: calc(280ms + var(--i, 0) * 80ms + var(--j, 0) * 35ms);
+}
+@keyframes ov-chip {
+    from { opacity: 0; transform: scale(0.6); }
+}
+/* Section titles wipe in from the left */
+.ov-reveal.is-visible h2 { animation: ov-wipe 900ms 60ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes ov-wipe {
+    from { clip-path: inset(-20% 100% -20% 0); transform: translateX(-12px); }
+    to { clip-path: inset(-20% -10% -20% -10%); transform: none; }
+}
+/* Expanded job bullets slide in one after another */
+.ov-bullet { animation: ov-bullet 450ms cubic-bezier(0.05, 0.7, 0.1, 1) both; animation-delay: calc(var(--j, 0) * 60ms); }
+@keyframes ov-bullet {
+    from { opacity: 0; transform: translateX(-10px); }
+}
+
+/* Expressive press: squish, and round buttons morph to a rounded square */
+.ov-press {
+    transition: scale 300ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 250ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms, background-color 200ms, color 200ms;
+}
+.ov-press:active { scale: 0.95; }
+a.ov-press.rounded-full:active,
+button.ov-press.rounded-full:active { border-radius: 12px; }
+/* Selected filter chip: the check mark springs in */
+.ov-check { animation: ov-check 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes ov-check {
+    from { transform: scale(0) rotate(-45deg); }
+}
+
+/* Cards lift on hover */
+.ov-lift { transition: translate 350ms cubic-bezier(0.2, 0, 0, 1), box-shadow 350ms cubic-bezier(0.2, 0, 0, 1); }
+.ov-lift:hover { translate: 0 -3px; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25), 0 8px 18px 4px rgba(0, 0, 0, 0.18); }
+
+/* Navigation: the active indicator expands from the center, the icon pops */
+.ov-indicator {
+    opacity: 0;
+    transform: scaleX(0.3);
+    transition: transform 450ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms;
+}
+.ov-indicator.is-active { opacity: 1; transform: none; }
+.ov-icon-pop { animation: ov-icon-pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes ov-icon-pop {
+    from { transform: scale(0.7); }
+}
+/* FABs scale in after the page settles */
+.ov-fab-in { animation: ov-fab-in 600ms 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes ov-fab-in {
+    from { transform: scale(0.4); opacity: 0; }
+}
+
+/* Scroll-linked: hero shapes move at their own depth */
+.ov-parallax { translate: 0 calc(var(--sy, 0) * var(--depth, 0.3) * 1px); }
+
+/* Theme toggle icon spins in; footer arrow nudges forward */
+.ov-theme-icon { animation: ov-theme-icon 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes ov-theme-icon {
+    from { transform: rotate(-120deg) scale(0.4); opacity: 0; }
+}
+.ov-nudge-arrow { transition: translate 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ov-nudge:hover .ov-nudge-arrow { translate: 5px 0; }
+
+/* Theme change: the new scheme spreads as a circle from the toggle (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+    animation: ov-theme-reveal 700ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes ov-theme-reveal {
+    from { clip-path: circle(0 at var(--vt-x) var(--vt-y)); }
+    to { clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y)); }
+}
+html[data-theme-swap] * { transition: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
     .ov-reveal { opacity: 1; transform: none; transition: none; }
     .ov-rise, .ov-pop, .ov-spin, .ov-spin-slow, .ov-spin-rev { animation: none; }
+    .ov-reveal .ov-item, .ov-reveal.is-visible .ov-item, .ov-reveal.is-visible .ov-chip, .ov-reveal.is-visible h2,
+    .ov-bullet, .ov-check, .ov-icon-pop, .ov-fab-in, .ov-theme-icon { animation: none; opacity: 1; }
+    .ov-parallax { translate: none; }
+    .ov-press:active { scale: none; }
+}
+
+/* ---------- Profiler tab ---------- */
+
+/* Lane charts scroll forever (transform only); they stop while the tab is hidden (display: none) */
+.profiler-chart {
+    will-change: transform;
+    animation: profiler-scroll 16s linear infinite;
+}
+@keyframes profiler-scroll {
+    to { transform: translateX(-50%); }
+}
+.profiler-rec { animation: profiler-rec 1.4s ease-in-out infinite; }
+@keyframes profiler-rec {
+    50% { opacity: 0.25; }
+}
+.profiler-chip { animation: profiler-chip 450ms cubic-bezier(0.05, 0.7, 0.1, 1) both; animation-delay: calc(var(--i, 0) * 35ms); }
+@keyframes profiler-chip {
+    from { opacity: 0; transform: translateX(-8px); }
+}
+.profiler-detail { animation: profiler-detail 300ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes profiler-detail {
+    from { opacity: 0; transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .profiler-chart, .profiler-rec, .profiler-chip, .profiler-detail { animation: none; }
 }
 
 /* ---------- Tips tour (spotlight coach marks) ---------- */

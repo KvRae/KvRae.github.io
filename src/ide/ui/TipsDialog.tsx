@@ -46,7 +46,7 @@ const TIPS: Tip[] = [
     },
     {
         title: "My career as a live log",
-        body: "Logcat streams my career history as log lines. The Terminal tab understands commands like help, whoami and skills.",
+        body: "Logcat streams my career history as log lines. The Profiler shows the tools I develop with, and the Terminal tab understands commands like help, whoami and tools.",
         targets: ["bottom-tabs", "bottom-toggle"],
         hints: { "bottom-tabs": "Click a tab to switch", "bottom-toggle": "Tap here to open the panel" },
     },

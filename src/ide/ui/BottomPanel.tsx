@@ -3,9 +3,10 @@ import { FiChevronDown, FiSearch } from "react-icons/fi";
 import { buildOutput, careerLog, type LogLevel } from "../logcat.ts";
 import Terminal from "./Terminal.tsx";
 import DeviceMenu from "./DeviceMenu.tsx";
+import ProfilerPanel from "./ProfilerPanel.tsx";
 import type { Device } from "../devices.ts";
 
-export type BottomTab = "logcat" | "terminal" | "build";
+export type BottomTab = "logcat" | "profiler" | "terminal" | "build";
 
 export interface BuildRequest {
     /** Device label at the time of the build, for the install/launch lines */
@@ -32,6 +33,7 @@ interface BottomPanelProps {
 
 const TAB_LABELS: Record<BottomTab, { name: string; hint: string }> = {
     logcat: { name: "Logcat", hint: "career log" },
+    profiler: { name: "Profiler", hint: "my tools" },
     terminal: { name: "Terminal", hint: "type help" },
     build: { name: "Build", hint: "build output" },
 };
@@ -172,7 +174,7 @@ export default function BottomPanel({ tab, onTabChange, onCollapse, build, onBui
     return (
         <div className="flex h-full flex-col border-t border-ide-border bg-ide-panel text-ide-text">
             <div data-tour="bottom-tabs" className="flex h-9 shrink-0 items-center gap-1 border-b border-ide-border px-2 text-[13px]">
-                {(["logcat", "terminal", "build"] as const).map((t) => (
+                {(["logcat", "profiler", "terminal", "build"] as const).map((t) => (
                     <button
                         key={t}
                         onClick={() => onTabChange(t)}
@@ -190,6 +192,7 @@ export default function BottomPanel({ tab, onTabChange, onCollapse, build, onBui
             <div className="min-h-0 flex-1 bg-ide-bg">
                 {/* Logcat stays mounted so its stream keeps going while Build is shown */}
                 <div className={tab === "logcat" ? "h-full" : "hidden"}><Logcat device={device} onDeviceChange={onDeviceChange} /></div>
+                <div className={tab === "profiler" ? "h-full" : "hidden"}><ProfilerPanel active={tab === "profiler"} device={device} onOpen={onOpen} /></div>
                 <div className={tab === "terminal" ? "h-full" : "hidden"}><Terminal onOpen={onOpen} onRun={onRun} onBuild={onBuild} onSearch={onSearch} onFeedback={onFeedback} onReplayIntro={onReplayIntro} /></div>
                 <div className={tab === "build" ? "h-full" : "hidden"}><BuildLog build={build} onBuildFinished={onBuildFinished} /></div>
             </div>

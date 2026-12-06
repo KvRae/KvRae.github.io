@@ -61,6 +61,12 @@ export default function App() {
     const isDesktop = useIsDesktop();
 
     const [booting, setBooting] = useState(() => !sessionStorage.getItem(BOOTED_KEY));
+    // True while the splash fully covers the app: its animations pause until the launch reveal starts
+    const [covered, setCovered] = useState(booting);
+    useEffect(() => {
+        if (covered) document.documentElement.dataset.covered = "";
+        else delete document.documentElement.dataset.covered;
+    }, [covered]);
     // Decided once on load: the hash is rewritten as soon as the app mounts
     const [needsWelcome] = useState(shouldWelcome);
     const [view, setView] = useState<ViewChoice>(initialView);
@@ -147,11 +153,20 @@ export default function App() {
         [booting, closing]
     );
     const startReplay = () => {
+        setCovered(true);
         setSplashChoices(FULL_CHOICES);
         setIntroKey((k) => k + 1);
         setBooting(true);
         setClosing(null);
     };
+
+    const launchFromSplash = useCallback(
+        (next: ViewChoice) => {
+            setCovered(false);
+            changeView(next);
+        },
+        [changeView]
+    );
 
     const finishBoot = useCallback(
         (next: ViewChoice) => {
@@ -340,7 +355,7 @@ export default function App() {
                         />
                     </div>
                     {bottomOpen && (
-                        <div className={isDesktop ? "h-48 shrink-0" : "h-[45%] shrink-0"}>
+                        <div className={`shrink-0 transition-[height] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${isDesktop ? (bottomTab === "profiler" ? "h-72" : "h-48") : bottomTab === "profiler" ? "h-[55%]" : "h-[45%]"}`}>
                             <BottomPanel
                                 tab={bottomTab}
                                 onTabChange={setBottomTab}
@@ -382,7 +397,7 @@ export default function App() {
                 />
             )}
             {/* Splash overlays the already-mounted IDE so its exit animation reveals it */}
-            {booting && <SplashScreen key={introKey} {...splashChoices} onLaunch={changeView} onDone={finishBoot} />}
+            {booting && <SplashScreen key={introKey} {...splashChoices} onLaunch={launchFromSplash} onDone={finishBoot} />}
             {closing && (
                 <div
                     className="intro-close fixed inset-0 z-[61]"
