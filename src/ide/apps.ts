@@ -2,7 +2,7 @@ import { projects } from "../utils/projects.ts";
 import { pascal } from "./tokens.ts";
 
 /** Run configurations: the apps the emulator can run, picked next to Run in the toolbar. */
-export type AppId = "kvrae" | "easykitchen" | "ainaa" | "slikoo";
+export type AppId = "kvrae" | "easykitchen" | "ainaa" | "slikoo" | "mine";
 
 export interface RunApp {
     id: AppId;
@@ -59,6 +59,17 @@ export const APPS: RunApp[] = [
         launchFile: projectFile("Slikoo"),
         icon: "img/slikoo/icon.webp",
         previewName: "MainActivity · slikoo.kvrae.slikoo",
+    },
+    {
+        id: "mine",
+        name: "mine",
+        module: "mine-demo",
+        pkg: "com.machinestalk.indoornavigationenginedemo",
+        activity: ".MainActivity",
+        description: "MINE: the indoor navigation engine's demo app",
+        launchFile: projectFile("MINE"),
+        icon: "img/mine/icon.webp",
+        previewName: "MachInNav Engine Demo · com.machinestalk.indoornavigationenginedemo",
     },
     {
         id: "ainaa",

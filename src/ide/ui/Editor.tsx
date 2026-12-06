@@ -8,6 +8,7 @@ import type { AppId } from "../apps.ts";
 import EasyKitchenApp from "../apps/easykitchen/EasyKitchenApp.tsx";
 import AinaaApp from "../apps/ainaa/AinaaApp.tsx";
 import SlikooApp from "../apps/slikoo/SlikooApp.tsx";
+import MineApp from "../apps/mine/MineApp.tsx";
 import { APP_BY_ID } from "../apps.ts";
 import { AppIconSmall } from "./RunConfigMenu.tsx";
 
@@ -99,6 +100,8 @@ function PreviewPane({ file, ctx, launchKey, device, runningApp, onRunApp }: Pre
                         <AinaaApp device={device} launchKey={launchKey} />
                     ) : runningApp === "slikoo" ? (
                         <SlikooApp device={device} launchKey={launchKey} />
+                    ) : runningApp === "mine" ? (
+                        <MineApp device={device} launchKey={launchKey} />
                     ) : (
                         <EasyKitchenApp device={device} launchKey={launchKey} />
                     )
