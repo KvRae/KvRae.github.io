@@ -27,9 +27,12 @@ const FACE_RGB: Record<Face, string> = {
     java: "231,111,0",
 };
 
+/** The splash's starting background: the Replay intro close fades into it */
+export const SPLASH_BG = "#15130a";
+
 /** Deep backgrounds tinted with each logo's color: the screen washes into them as the logo changes */
 const FACE_BG: Record<Face, string> = {
-    k: "#15130a",
+    k: SPLASH_BG,
     android: "#06190f",
     kotlin: "#120a28",
     java: "#1e1005",

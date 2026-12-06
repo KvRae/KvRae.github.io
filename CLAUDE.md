@@ -44,6 +44,7 @@ There is no test suite.
 - **Startup and navigation** (`App.tsx`):
   - `SplashScreen` plays once per browser session (`sessionStorage` key `kvrae-booted`). Its icon flips through K, Android, Kotlin and Java while the steps load, and the background washes into each logo's tint (`FACE_BG`) as a circle growing from the icon. Enter launches from anywhere once it's ready. Clicking or pressing a key jumps to the end.
   - The splash ends with a "Launch IDE" button and a "quick overview" link. The choice sets the view underneath immediately, then a circular mask reveal opens from the button (`--reveal-r`, `@property`).
+  - **Replay intro** (toolbar button, or the `intro` terminal command): `replayIntro(origin)` in `App.tsx` closes the page into a circle on the clicked control (`.intro-close`, the launch reveal run backwards, into `SPLASH_BG`). The splash then remounts (`introKey`) with the full Launch IDE / overview choices.
   - `WelcomeDialog` (Overview or IDE) only appears if the visitor hasn't chosen yet and the splash didn't run (`localStorage` keys `kvrae-welcomed` and `kvrae-view`).
   - `TipsDialog` shows only in the IDE, once per session, unless "don't show again" was ticked (`localStorage` key `kvrae-tips-dismissed`).
     - It is a spotlight tour: each tip names `data-tour` targets, and the first visible one is dimmed around, outlined and pointed at.

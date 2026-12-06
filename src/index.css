@@ -256,6 +256,20 @@ body {
 @keyframes splash-reveal {
     to { --reveal-r: var(--reveal-max, 150vmax); }
 }
+/* Replay intro: the reverse of the launch, the IDE closes into a circle on the button that was clicked */
+.intro-close {
+    --reveal-r: var(--reveal-max, 150vmax);
+    -webkit-mask-image: radial-gradient(circle at var(--reveal-x, 50%) var(--reveal-y, 50%), transparent var(--reveal-r), #000 calc(var(--reveal-r) + 1px));
+    mask-image: radial-gradient(circle at var(--reveal-x, 50%) var(--reveal-y, 50%), transparent var(--reveal-r), #000 calc(var(--reveal-r) + 1px));
+    animation: intro-close 750ms cubic-bezier(0.6, 0, 0.4, 1) forwards;
+}
+@keyframes intro-close {
+    from { --reveal-r: var(--reveal-max, 150vmax); }
+    to { --reveal-r: 0px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .intro-close { animation-duration: 1ms; }
+}
 /* Without @property support the mask never animates, but SplashScreen still unmounts after EXIT_MS */
 
 /* Launch button: soft halo pulse while it waits */

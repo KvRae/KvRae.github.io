@@ -1,4 +1,4 @@
-import { FiBriefcase, FiCode, FiDownload, FiHelpCircle, FiMail, FiMenu, FiMessageSquare, FiPlay, FiSearch, FiTool } from "react-icons/fi";
+import { FiBriefcase, FiCode, FiDownload, FiHelpCircle, FiMail, FiMenu, FiMessageSquare, FiPlay, FiRotateCcw, FiSearch, FiTool } from "react-icons/fi";
 import type { ViewChoice } from "../../overview/WelcomeDialog.tsx";
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
 import { VscSourceControl } from "react-icons/vsc";
@@ -20,11 +20,12 @@ interface ToolbarProps {
     onViewChange: (view: ViewChoice) => void;
     onContact: () => void;
     onFeedback: () => void;
+    onReplayIntro: (origin?: { x: number; y: number }) => void;
     device: Device;
     onDeviceChange: (device: Device) => void;
 }
 
-export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onTips, view, onViewChange, onContact, onFeedback, device, onDeviceChange }: ToolbarProps) {
+export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onTips, view, onViewChange, onContact, onFeedback, onReplayIntro, device, onDeviceChange }: ToolbarProps) {
     const ide = view === "ide";
     // Tap toggles the logo flip on touch screens; hover/focus flips it on desktop
     const [logoFlipped, setLogoFlipped] = useState(false);
@@ -122,6 +123,17 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
             </>
             )}
 
+            <button
+                onClick={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    onReplayIntro({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+                }}
+                className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-ide-muted hover:bg-ide-hover hover:text-ide-text"
+                title="Replay the loading screen"
+                aria-label="Replay intro"
+            >
+                <FiRotateCcw size={13} /> <span className="hidden xl:inline">Replay intro</span>
+            </button>
             <button
                 onClick={onFeedback}
                 data-tour="feedback"

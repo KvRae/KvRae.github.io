@@ -25,6 +25,7 @@ interface BottomPanelProps {
     onBuild: () => void;
     onSearch: () => void;
     onFeedback: () => void;
+    onReplayIntro: (origin?: { x: number; y: number }) => void;
     device: Device;
     onDeviceChange: (device: Device) => void;
 }
@@ -167,7 +168,7 @@ function BuildLog({ build, onBuildFinished }: { build: BuildRequest | null; onBu
     );
 }
 
-export default function BottomPanel({ tab, onTabChange, onCollapse, build, onBuildFinished, onOpen, onRun, onBuild, onSearch, onFeedback, device, onDeviceChange }: BottomPanelProps) {
+export default function BottomPanel({ tab, onTabChange, onCollapse, build, onBuildFinished, onOpen, onRun, onBuild, onSearch, onFeedback, onReplayIntro, device, onDeviceChange }: BottomPanelProps) {
     return (
         <div className="flex h-full flex-col border-t border-ide-border bg-ide-panel text-ide-text">
             <div data-tour="bottom-tabs" className="flex h-8 shrink-0 items-center gap-1 border-b border-ide-border px-2 text-xs">
@@ -189,7 +190,7 @@ export default function BottomPanel({ tab, onTabChange, onCollapse, build, onBui
             <div className="min-h-0 flex-1 bg-ide-bg">
                 {/* Logcat stays mounted so its stream keeps going while Build is shown */}
                 <div className={tab === "logcat" ? "h-full" : "hidden"}><Logcat device={device} onDeviceChange={onDeviceChange} /></div>
-                <div className={tab === "terminal" ? "h-full" : "hidden"}><Terminal onOpen={onOpen} onRun={onRun} onBuild={onBuild} onSearch={onSearch} onFeedback={onFeedback} /></div>
+                <div className={tab === "terminal" ? "h-full" : "hidden"}><Terminal onOpen={onOpen} onRun={onRun} onBuild={onBuild} onSearch={onSearch} onFeedback={onFeedback} onReplayIntro={onReplayIntro} /></div>
                 <div className={tab === "build" ? "h-full" : "hidden"}><BuildLog build={build} onBuildFinished={onBuildFinished} /></div>
             </div>
         </div>

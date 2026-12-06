@@ -9,6 +9,8 @@ interface TerminalProps {
     onBuild: () => void;
     onSearch: () => void;
     onFeedback: () => void;
+    /** Replays the loading screen, closing the IDE into a circle at the given point */
+    onReplayIntro: (origin?: { x: number; y: number }) => void;
 }
 
 type Entry = { kind: "in" | "out" | "err"; text: string };
@@ -27,6 +29,7 @@ const HELP = `Available commands:
   resume            Download my résumé (PDF)
   search            Open Search Everywhere
   feedback          Tell me what you think of this site
+  intro             Replay the loading screen
   ./gradlew build   Build the app
   run               Build and launch the app
   clear             Clear the terminal`;
@@ -38,7 +41,7 @@ const findFile = (name: string) => {
         ?? FILES.find((f) => f.name.toLowerCase().startsWith(n));
 };
 
-export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback }: TerminalProps) {
+export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback, onReplayIntro }: TerminalProps) {
     const [entries, setEntries] = useState<Entry[]>([{ kind: "out", text: "Welcome! Type help to see what you can do." }]);
     const [input, setInput] = useState("");
     const [history, setHistory] = useState<string[]>([]);
@@ -85,6 +88,14 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback 
             case "feedback":
                 onFeedback();
                 return [{ kind: "out", text: "Opening the feedback form… thanks for taking a minute!" }];
+            case "intro":
+            case "replay":
+            case "reboot": {
+                const rect = inputRef.current?.getBoundingClientRect();
+                // Let the echo render first, then close into the prompt
+                setTimeout(() => onReplayIntro(rect ? { x: rect.left + 8, y: rect.top + rect.height / 2 } : undefined), 350);
+                return [{ kind: "out", text: "Rebooting… see you in a second." }];
+            }
             case "run":
                 onRun();
                 return [{ kind: "out", text: "Running 'app'… see the Build tab." }];

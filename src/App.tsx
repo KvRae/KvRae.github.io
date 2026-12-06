@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import Toolbar from "./ide/ui/Toolbar.tsx";
 import ProjectTree from "./ide/ui/ProjectTree.tsx";
 import Editor, { type ViewMode } from "./ide/ui/Editor.tsx";
 import BottomPanel, { type BottomTab, type BuildRequest } from "./ide/ui/BottomPanel.tsx";
 import StatusBar from "./ide/ui/StatusBar.tsx";
-import SplashScreen, { type SplashChoice } from "./ide/ui/SplashScreen.tsx";
+import SplashScreen, { type SplashChoice, SPLASH_BG } from "./ide/ui/SplashScreen.tsx";
 import TipsDialog from "./ide/ui/TipsDialog.tsx";
 import SearchEverywhere from "./ide/ui/SearchEverywhere.tsx";
 import { FILE_BY_ID, FILES } from "./ide/files.tsx";
@@ -14,6 +14,10 @@ import { DEFAULT_DEVICE, type Device, DEVICE_BY_ID, deviceLabel } from "./ide/de
 import WelcomeDialog, { type ViewChoice } from "./overview/WelcomeDialog.tsx";
 
 const BOOTED_KEY = "kvrae-booted"; // session: splash already shown
+const FULL_CHOICES: { primary: SplashChoice; secondary?: SplashChoice } = {
+    primary: { label: "Launch IDE", view: "ide" },
+    secondary: { label: "Just want the résumé? See the quick overview", view: "overview" },
+};
 const TIPS_SEEN_KEY = "kvrae-tips-seen"; // session: tips already shown
 const TIPS_DISMISSED_KEY = "kvrae-tips-dismissed"; // forever: "don't show tips on startup"
 const WELCOMED_KEY = "kvrae-welcomed"; // forever: the visitor picked Overview or IDE once
@@ -118,14 +122,36 @@ export default function App() {
     }, []);
 
     // The splash ends with a Launch button: that choice replaces the welcome dialog
-    const [splashChoices] = useState<{ primary: SplashChoice; secondary?: SplashChoice }>(() => {
+    const [splashChoices, setSplashChoices] = useState<{ primary: SplashChoice; secondary?: SplashChoice }>(() => {
         if (isOverviewHash()) return { primary: { label: "Open overview", view: "overview" } };
         if (initialId) return { primary: { label: "Launch IDE", view: "ide" } };
-        return {
-            primary: { label: "Launch IDE", view: "ide" },
-            secondary: { label: "Just want the résumé? See the quick overview", view: "overview" },
-        };
+        return FULL_CHOICES;
     });
+
+    // Replay intro: the page closes into a circle on the clicked control, then the splash plays again
+    const [closing, setClosing] = useState<{ x: number; y: number; r: number } | null>(null);
+    const [introKey, setIntroKey] = useState(0);
+    const replayIntro = useCallback(
+        (origin?: { x: number; y: number }) => {
+            if (booting || closing) return;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const x = origin?.x ?? w / 2;
+            const y = origin?.y ?? h / 2;
+            setSearchOpen(false);
+            setTipsOpen(false);
+            setFeedbackOpen(false);
+            setWelcomeOpen(false);
+            setClosing({ x, y, r: Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) });
+        },
+        [booting, closing]
+    );
+    const startReplay = () => {
+        setSplashChoices(FULL_CHOICES);
+        setIntroKey((k) => k + 1);
+        setBooting(true);
+        setClosing(null);
+    };
 
     const finishBoot = useCallback(
         (next: ViewChoice) => {
@@ -266,6 +292,7 @@ export default function App() {
                 onViewChange={changeView}
                 onContact={contact}
                 onFeedback={openFeedback}
+                onReplayIntro={replayIntro}
                 device={device}
                 onDeviceChange={changeDevice}
             />
@@ -325,6 +352,7 @@ export default function App() {
                                 onBuild={() => startBuild(false)}
                                 onSearch={() => setSearchOpen(true)}
                                 onFeedback={openFeedback}
+                                onReplayIntro={replayIntro}
                                 device={device}
                                 onDeviceChange={changeDevice}
                             />
@@ -354,7 +382,15 @@ export default function App() {
                 />
             )}
             {/* Splash overlays the already-mounted IDE so its exit animation reveals it */}
-            {booting && <SplashScreen {...splashChoices} onLaunch={changeView} onDone={finishBoot} />}
+            {booting && <SplashScreen key={introKey} {...splashChoices} onLaunch={changeView} onDone={finishBoot} />}
+            {closing && (
+                <div
+                    className="intro-close fixed inset-0 z-[61]"
+                    style={{ backgroundColor: SPLASH_BG, "--reveal-x": `${closing.x}px`, "--reveal-y": `${closing.y}px`, "--reveal-max": `${closing.r}px` } as CSSProperties}
+                    onAnimationEnd={startReplay}
+                    aria-hidden
+                />
+            )}
         </div>
     );
 }
