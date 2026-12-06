@@ -1,0 +1,41 @@
+import aboutData from "../data/about.json";
+import experienceData from "../data/experience.json";
+import testimonialsData from "../data/testimonials.json";
+import profileData from "../data/profile.json";
+
+export interface Experience {
+    logoUrl: string;
+    role: string;
+    company: string;
+    period: string;
+    description: string[];
+}
+
+export interface Testimonial {
+    name: string;
+    image: string;
+    message: string;
+    date: string;
+}
+
+export const about = aboutData;
+export const profile = profileData;
+export const experience = experienceData as Experience[];
+export const testimonials = testimonialsData as Testimonial[];
+
+/** Resolve a public/ path ("/img/x.png" or "img/x.png") against Vite's base, so it works under any deploy path. */
+export const asset = (path: string) =>
+    /^https?:\/\//.test(path) ? path : `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}`;
+
+export const currentRole = experience.find((e) => /present/i.test(e.period));
+
+/** Whole years since the earliest start date found in experience periods ("May 2021 – Dec 2022"). */
+export const yearsOfExperience = (() => {
+    const startYears = experience
+        .map((e) => e.period.match(/\d{4}/)?.[0])
+        .filter((y): y is string => Boolean(y))
+        .map(Number);
+    return new Date().getFullYear() - Math.min(...startYears);
+})();
+
+export const companyCount = new Set(experience.map((e) => e.company)).size;

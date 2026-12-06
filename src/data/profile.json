@@ -1,0 +1,19 @@
+{
+  "tagline": "Android engineer building with Kotlin & Jetpack Compose",
+  "summary": "I build Android apps with Kotlin and Jetpack Compose, from offline-first data sync and real-time audio/video to BLE indoor navigation and legacy Java-to-Kotlin migrations.",
+  "medium": "https://medium.com/@karammannai",
+  "education": {
+    "degree": "Bachelor's Degree in Computer Engineering",
+    "school": "ESPRIT, School of Engineering",
+    "period": "Sep 2021 – Oct 2024",
+    "location": "Ariana, Tunisia",
+    "note": "Graduated with honors"
+  },
+  "skills": [
+    { "group": "Languages & Platforms", "items": ["Kotlin", "Java", "JavaScript", "Python"] },
+    { "group": "Architecture", "items": ["MVVM", "Clean Architecture", "UML"] },
+    { "group": "UI/UX & Tools", "items": ["Material Design", "Jetpack Compose", "Figma"] },
+    { "group": "Frontend", "items": ["Angular (basic)", "Next.js (basic)", "HTML", "CSS", "Tailwind"] },
+    { "group": "Backend & DevOps", "items": ["Spring Boot", "MongoDB", "PostgreSQL (basic)", "Docker", "GitHub Actions", "CI/CD"] }
+  ]
+}
