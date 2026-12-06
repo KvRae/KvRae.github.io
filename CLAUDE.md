@@ -22,7 +22,7 @@ There is no test suite.
 
 ## Deployment
 
-- `.github/workflows/deploy.yml` deploys to GitHub Pages only on pushes to **`react-v2`**. Pushing this branch does not deploy anything. Publishing this site would need its own target (another repo or Pages project) or a workflow change, so ask first.
+- `.github/workflows/deploy.yml` on this branch deploys to GitHub Pages (kvrae.github.io) on every push to **`android-site`**, so pushing this branch publishes the live site. `react-v2` still has its own copy of the workflow triggering on `react-v2`, and whichever branch was pushed last wins.
 - `vite.config.ts` sets `base: './'`. Resolve public files with `asset()` from `utils/content.ts`, not hardcoded `/img/...` URLs, so paths work under any deploy path.
 
 ## Architecture
