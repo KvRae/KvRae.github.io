@@ -1,4 +1,4 @@
-import { about, companyCount, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
+import { about, countryCount, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
 import { type Project, projects } from "../utils/projects.ts";
 import { indent, type Line, t, wrap } from "./tokens.ts";
 
@@ -44,9 +44,9 @@ export function readmeCode(): Line[] {
         [],
         [t.tag("## Build info")],
         [],
-        [t.p("| years building | apps on stores | teams & clients |")],
-        [t.p("|----------------|----------------|-----------------|")],
-        [t.p("| "), t.num(`${yearsOfExperience}+`), t.p("             | "), t.num(projects.filter((p) => p.playstore).length), t.p("              | "), t.num(companyCount), t.p("               |")],
+        [t.p("| years building | apps on stores | countries |")],
+        [t.p("|----------------|----------------|-----------|")],
+        [t.p("| "), t.num(`${yearsOfExperience}+`), t.p("             | "), t.num(projects.filter((p) => p.playstore).length), t.p("              | "), t.num(countryCount), t.p("         |")],
         [],
         [t.tag("## Contact")],
         [],

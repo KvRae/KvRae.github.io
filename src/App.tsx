@@ -363,8 +363,15 @@ export default function App() {
         [startBuild]
     );
 
+    // The build log remounts whenever the bottom panel reopens: a build is handled once, or reopening the panel
+    // after a Run would relaunch the app and collapse the panel again
+    const [finishedBuild, setFinishedBuild] = useState(0);
+    const finishedRef = useRef(0);
     const onBuildFinished = useCallback(
         (request: BuildRequest) => {
+            if (finishedRef.current === request.id) return;
+            finishedRef.current = request.id;
+            setFinishedBuild(request.id);
             setStatus("success");
             // "Launching" the app opens the profile in its preview
             if (request.run) {
@@ -542,6 +549,7 @@ export default function App() {
                                 onTabChange={setBottomTab}
                                 onCollapse={() => setBottomOpen(false)}
                                 build={build}
+                                buildDone={build?.id === finishedBuild}
                                 onBuildFinished={onBuildFinished}
                                 onOpen={openFile}
                                 onRun={(id) => (id ? changeApp(APP_BY_ID[id]) : startBuild(true))}
@@ -564,7 +572,10 @@ export default function App() {
                 selectedLine={selectedLine}
                 status={status}
                 bottomOpen={bottomOpen}
-                onToggleBottom={() => setBottomOpen((o) => !o)}
+                onToggleBottom={() => {
+                    window.clearTimeout(collapseTimer.current);
+                    setBottomOpen((o) => !o);
+                }}
             />
             </>
             )}

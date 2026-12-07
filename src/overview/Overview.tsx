@@ -46,7 +46,7 @@ import { RiToolsFill, RiToolsLine } from "react-icons/ri";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import { AppIcon } from "../components/ui.tsx";
-import { about, asset, companyCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
+import { about, asset, countryCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
 import { isAndroidProject, PLATFORM_LABELS, projects, storeLabel } from "../utils/projects.ts";
 import { pascal } from "../ide/tokens.ts";
 import { APPS, type AppId } from "../ide/apps.ts";
@@ -299,7 +299,7 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
     const facts = [
         { to: yearsOfExperience, suffix: "+", label: "Years of experience" },
         { to: projects.filter((p) => p.playstore).length, label: "Apps live on stores" },
-        { to: companyCount, label: "Companies & clients" },
+        { to: countryCount, label: "Countries worked with" },
     ];
     // Pixel avatar ("KvRae") or photo ("Karam Mannai"); the photo turns the card Android green
     const { real, bind } = useAvatarSwap();
@@ -539,7 +539,7 @@ function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "on
 function Experience() {
     const [open, setOpen] = useState<number | null>(0);
     return (
-        <Section id="experience" title="Work experience" subtitle={`${experience.length} roles across ${companyCount} companies, most recent first.`}>
+        <Section id="experience" title="Work experience" subtitle={`With teams in ${countryCount} countries, most recent first.`}>
             <ol className="m3x-list m3x-lg">
                 {experience.map((job, i) => {
                     const expanded = open === i;

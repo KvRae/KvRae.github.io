@@ -33,7 +33,7 @@ import {
 } from "react-icons/md";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import { AppIcon } from "../../components/ui.tsx";
-import { about, asset, companyCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../../utils/content.ts";
+import { about, asset, countryCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../../utils/content.ts";
 import { useAvatarSwap } from "../../utils/useAvatarSwap.ts";
 import { isAndroidProject, PLATFORM_LABELS, type Project, projects, storeLabel } from "../../utils/projects.ts";
 import useContactForm from "../../utils/useContactForm.ts";
@@ -99,7 +99,7 @@ export function HomeScreen() {
     const stats = [
         [`${yearsOfExperience}+`, "Years"],
         [String(storeAppCount), "Live apps"],
-        [String(companyCount), "Companies"],
+        [String(countryCount), "Countries"],
     ];
     const statShapes: ShapeName[] = ["cookie9", "flower", "sunny"];
     // Pixel avatar ("KvRae") or photo ("Karam Mannai"); the photo turns the hero Android green
@@ -231,7 +231,7 @@ export function WorkScreen() {
     const [expanded, setExpanded] = useState<number | null>(0);
 
     return (
-        <Screen title="Experience" subtitle={`${experience.length} roles · ${yearsOfExperience}+ years`} actions={<ThemeToggle />}>
+        <Screen title="Experience" subtitle={`${yearsOfExperience}+ years · ${countryCount} countries`} actions={<ThemeToggle />}>
             <ListGroup>
                 {experience.map((job, i) => {
                     const open = expanded === i;

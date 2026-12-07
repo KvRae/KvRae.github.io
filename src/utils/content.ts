@@ -73,4 +73,5 @@ export const yearsOfExperience = (() => {
     return new Date().getFullYear() - Math.min(...startYears);
 })();
 
-export const companyCount = new Set(experience.map((e) => e.company)).size;
+/** Countries of the teams worked with, from the jobs' locations ("Paris, Île-de-France, France" → France) */
+export const countryCount = new Set(experience.flatMap((e) => (e.location ? [e.location.split(",").pop()!.trim()] : []))).size;

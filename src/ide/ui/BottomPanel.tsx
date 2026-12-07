@@ -23,6 +23,8 @@ interface BottomPanelProps {
     onTabChange: (tab: BottomTab) => void;
     onCollapse: () => void;
     build: BuildRequest | null;
+    /** The build has already finished (the panel was reopened): show its output, don't replay or report it */
+    buildDone: boolean;
     onBuildFinished: (request: BuildRequest) => void;
     onOpen: (fileId: string) => void;
     onRun: (app?: AppId) => void;
@@ -125,11 +127,12 @@ function Logcat({ device, onDeviceChange }: { device: Device; onDeviceChange: (d
     );
 }
 
-function BuildLog({ build, onBuildFinished }: { build: BuildRequest | null; onBuildFinished: (r: BuildRequest) => void }) {
+function BuildLog({ build, done, onBuildFinished }: { build: BuildRequest | null; done: boolean; onBuildFinished: (r: BuildRequest) => void }) {
     const lines = useMemo(() => (build ? buildOutput(build.run, build.device, build.app) : []), [build]);
-    const [shown, setShown] = useState(0);
+    // A finished build (the panel was closed and reopened) shows its whole output instead of playing it again
+    const [shown, setShown] = useState(() => (done ? lines.length : 0));
     const [prevBuild, setPrevBuild] = useState(build);
-    const finishedRef = useRef<number | null>(null);
+    const finishedRef = useRef<number | null>(done && build ? build.id : null);
 
     // Restart the animation when a new build is requested
     if (build !== prevBuild) {
@@ -173,7 +176,7 @@ function BuildLog({ build, onBuildFinished }: { build: BuildRequest | null; onBu
     );
 }
 
-export default function BottomPanel({ tab, onTabChange, onCollapse, build, onBuildFinished, onOpen, onRun, onBuild, onSearch, onFeedback, onReplayIntro, device, onDeviceChange }: BottomPanelProps) {
+export default function BottomPanel({ tab, onTabChange, onCollapse, build, buildDone, onBuildFinished, onOpen, onRun, onBuild, onSearch, onFeedback, onReplayIntro, device, onDeviceChange }: BottomPanelProps) {
     return (
         <div className="flex h-full flex-col border-t border-ide-border bg-ide-panel text-ide-text">
             <div data-tour="bottom-tabs" className="flex h-9 shrink-0 items-center gap-1 border-b border-ide-border px-2 text-[13px]">
@@ -197,7 +200,7 @@ export default function BottomPanel({ tab, onTabChange, onCollapse, build, onBui
                 <div className={tab === "logcat" ? "h-full" : "hidden"}><Logcat device={device} onDeviceChange={onDeviceChange} /></div>
                 <div className={tab === "profiler" ? "h-full" : "hidden"}><ProfilerPanel active={tab === "profiler"} device={device} onOpen={onOpen} /></div>
                 <div className={tab === "terminal" ? "h-full" : "hidden"}><Terminal onOpen={onOpen} onRun={onRun} onBuild={onBuild} onSearch={onSearch} onFeedback={onFeedback} onReplayIntro={onReplayIntro} /></div>
-                <div className={tab === "build" ? "h-full" : "hidden"}><BuildLog build={build} onBuildFinished={onBuildFinished} /></div>
+                <div className={tab === "build" ? "h-full" : "hidden"}><BuildLog build={build} done={buildDone} onBuildFinished={onBuildFinished} /></div>
             </div>
         </div>
     );
