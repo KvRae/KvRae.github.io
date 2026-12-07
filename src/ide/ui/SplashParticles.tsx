@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { SHAPE_NAMES, shapePath } from "../../utils/shapes.ts";
 
 export type ParticleFace = "k" | "android" | "kotlin" | "java" | "kmp";
 
@@ -30,6 +31,11 @@ interface Particle {
     fade: number;
     dying: boolean;
     burst: boolean;
+    /** M3 Expressive form: which shape, filled or outlined, and how it turns */
+    shape: number;
+    outline: boolean;
+    rot: number;
+    rotSpeed: number;
 }
 
 const FADE_IN = 0.7; // seconds
@@ -37,24 +43,36 @@ const FADE_OUT = 0.6;
 const BURST_COUNT = 24;
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
-/** A soft glowing dot, drawn once per color and stamped with drawImage (much cheaper than shadowBlur) */
-function makeSprite(rgb: string) {
-    const size = 64;
+const SPRITE = 64;
+const SHAPE_PATHS = SHAPE_NAMES.map((name) => shapePath(name));
+
+/**
+ * An M3 Expressive shape (cookie, flower, sunny, squircle…) with a soft glow, filled or outlined, drawn once per
+ * colour and stamped with drawImage (much cheaper than drawing paths with shadowBlur every frame)
+ */
+function makeShapeSprite(rgb: string, path: string, outline: boolean) {
     const c = document.createElement("canvas");
-    c.width = c.height = size;
+    c.width = c.height = SPRITE;
     const g = c.getContext("2d")!;
-    const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    grad.addColorStop(0, "rgba(255,255,255,1)");
-    grad.addColorStop(0.12, `rgba(${rgb},1)`);
-    grad.addColorStop(0.35, `rgba(${rgb},0.35)`);
-    grad.addColorStop(1, `rgba(${rgb},0)`);
-    g.fillStyle = grad;
-    g.fillRect(0, 0, size, size);
+    const inner = SPRITE * 0.62;
+    g.translate((SPRITE - inner) / 2, (SPRITE - inner) / 2);
+    g.scale(inner / 200, inner / 200);
+    g.shadowColor = `rgba(${rgb},0.9)`;
+    g.shadowBlur = 9;
+    const shape = new Path2D(path);
+    if (outline) {
+        g.strokeStyle = `rgba(${rgb},0.95)`;
+        g.lineWidth = 16;
+        g.stroke(shape);
+    } else {
+        g.fillStyle = `rgba(${rgb},0.95)`;
+        g.fill(shape);
+    }
     return c;
 }
 
 /**
- * Splash background particles on one canvas. Each logo has its own motion:
+ * Splash background particles on one canvas, as small turning M3 Expressive shapes. Each logo has its own motion:
  * K sparks rise, Android particles orbit the icon, Kotlin streaks flow diagonally, Java steam curls upward.
  * When the logo changes the old particles fade out, the new pattern fades in and a burst leaves the icon.
  */
@@ -71,7 +89,10 @@ export default function SplashParticles({ face, getOrigin }: { face: ParticleFac
         const ctx = canvas?.getContext("2d");
         if (!canvas || !ctx) return;
 
-        const sprites = Object.fromEntries((Object.keys(COLORS) as ParticleFace[]).map((f) => [f, makeSprite(COLORS[f])])) as Record<ParticleFace, HTMLCanvasElement>;
+        // sprites[face][shape][outline ? 1 : 0]
+        const sprites = Object.fromEntries(
+            (Object.keys(COLORS) as ParticleFace[]).map((f) => [f, SHAPE_PATHS.map((path) => [makeShapeSprite(COLORS[f], path, false), makeShapeSprite(COLORS[f], path, true)])])
+        ) as Record<ParticleFace, HTMLCanvasElement[][]>;
         let w = 0;
         let h = 0;
         let origin = { x: 0, y: 0 };
@@ -94,7 +115,10 @@ export default function SplashParticles({ face, getOrigin }: { face: ParticleFac
         };
 
         const make = (mode: ParticleFace, initial: boolean): Particle => {
-            const p: Particle = { mode, x: 0, y: 0, vx: 0, vy: 0, size: rand(1.5, 3.2), age: initial ? rand(0, 2) : 0, life: Infinity, seed: rand(0, 1000), angle: 0, radius: 0, spin: 0, fade: 1, dying: false, burst: false };
+            const p: Particle = {
+                mode, x: 0, y: 0, vx: 0, vy: 0, size: rand(1.5, 3.2), age: initial ? rand(0, 2) : 0, life: Infinity, seed: rand(0, 1000), angle: 0, radius: 0, spin: 0, fade: 1, dying: false, burst: false,
+                shape: Math.floor(rand(0, SHAPE_PATHS.length)), outline: Math.random() < 0.35, rot: rand(0, Math.PI * 2), rotSpeed: rand(-1.4, 1.4),
+            };
             switch (mode) {
                 case "k": // sparks rising from below
                     p.x = rand(0, w);
@@ -239,9 +263,14 @@ export default function SplashParticles({ face, getOrigin }: { face: ParticleFac
                 }
 
                 if (alpha > 0.01) {
-                    const s = size * 5; // sprite includes the halo
+                    const s = size * 6; // the sprite includes the glow around the shape
+                    p.rot += p.rotSpeed * dt;
                     ctx.globalAlpha = Math.min(alpha, 1);
-                    ctx.drawImage(sprites[p.mode], p.x - s / 2, p.y - s / 2, s, s);
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.drawImage(sprites[p.mode][p.shape][p.outline ? 1 : 0], -s / 2, -s / 2, s, s);
+                    ctx.restore();
                 }
                 alive.push(p);
             }

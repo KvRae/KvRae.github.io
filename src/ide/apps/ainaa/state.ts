@@ -35,7 +35,8 @@ export interface AinState {
     blocked: string[];
     update: Update;
     dialog: AinDialog | null;
-    sheet: "support" | "protect" | null;
+    /** "off": turning protection off with a code from customer service (mock addition) */
+    sheet: "support" | "protect" | "off" | null;
     drawer: boolean;
     /** Snackbar or toast text; the key restarts its animation */
     snack: { text: string; key: number; toast: boolean } | null;
@@ -69,6 +70,8 @@ export interface Ain {
     startProtection: () => void;
     /** End of the activation walkthrough */
     finishActivation: () => void;
+    /** The code from customer service was entered: protection stops and setup starts over */
+    turnOffProtection: () => void;
     toggleLang: () => void;
 }
 

@@ -1,5 +1,5 @@
 import { type CSSProperties, type MouseEvent, type PointerEvent, type Ref, useCallback, useEffect, useRef, useState } from "react";
-import { FiArrowRight, FiBriefcase, FiCode } from "react-icons/fi";
+import { FiArrowRight, FiAward, FiBriefcase, FiCheckCircle, FiCode, FiFileText, FiMail, FiMapPin, FiStar, FiUsers } from "react-icons/fi";
 import type { IconType } from "react-icons";
 import { FaJava } from "react-icons/fa6";
 import { MdLaptop, MdPhoneAndroid, MdPhoneIphone } from "react-icons/md";
@@ -43,6 +43,12 @@ const FACE_CAPTION: Record<Face, { text: string; color: string }> = {
     java: { text: "Fluent in Java, from legacy code to Kotlin", color: "#ffa552" },
     kmp: { text: "Learning Kotlin Multiplatform and starting to build with it", color: "#e58cff" },
 };
+
+/**
+ * Tonal tile behind each logo, in the logo's own hue: a warm gold-tinted black for K, deep green for Android, light ones
+ * for the dark marks (Kotlin, KMP), and a white Java cup on orange. Each keeps the logo at 3.3:1 or more.
+ */
+const FACE_TILE: Record<Face, string> = { k: "#332b12", android: "#0d6b3c", kotlin: "#efe7ff", java: "#d06300", kmp: "#f6e6ff" };
 
 /** M3 Expressive: each logo sits on its own shape, and the icon changes shape with it */
 const FACE_SHAPE: Record<Face, ShapeName> = { k: "cookie9", android: "flower", kotlin: "cookie4", java: "sunny", kmp: "squircle" };
@@ -91,6 +97,7 @@ const FACE_BG: Record<Face, string> = {
 
 const ENTRANCE_MS = 1100; // icon spring + K draw before the steps start
 const STEP_MS = 1900; // long enough to read each logo's caption
+const REVEAL_AT = 1250; // the mode's colour fills the screen and plays its moment, then the view opens
 const EXIT_MS = 850;
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -118,13 +125,13 @@ function FaceLogo({ face, draw }: { face: Face; draw: boolean }) {
         case "kotlin":
             return <KotlinMark className="h-11 w-11" />;
         case "java":
-            return <FaJava className="h-14 w-14 text-[#E76F00]" />;
+            return <FaJava className="h-14 w-14 text-white" />;
         case "kmp":
             // Kotlin, shared across phones and desktop (generic device icons, no platform logos)
             return (
                 <span className="flex flex-col items-center gap-1.5">
                     <KotlinMark className="h-8 w-8" />
-                    <span className="flex gap-1 text-white/90">
+                    <span className="flex gap-1 text-[#5b2bd8]">
                         <MdPhoneAndroid size={14} />
                         <MdPhoneIphone size={14} />
                         <MdLaptop size={14} />
@@ -139,6 +146,171 @@ function FaceLogo({ face, draw }: { face: Face; draw: boolean }) {
                 </svg>
             );
     }
+}
+
+type BgStyle = "fill" | "outline" | "dots";
+/** Background shapes: position and size (vmin), depth for the pointer parallax, and how each one drifts */
+const BG_SHAPES: { shape: ShapeName; style: BgStyle; x: string; y: string; size: number; d: number; t: number; dx: number; dy: number; rot: number }[] = [
+    { shape: "cookie9", style: "fill", x: "-9%", y: "-14%", size: 46, d: 10, t: 16, dx: 24, dy: 18, rot: 50 },
+    { shape: "flower", style: "outline", x: "80%", y: "-10%", size: 34, d: 18, t: 13, dx: -20, dy: 26, rot: -45 },
+    { shape: "sunny", style: "dots", x: "76%", y: "58%", size: 50, d: 8, t: 18, dx: -18, dy: -24, rot: 30 },
+    { shape: "squircle", style: "fill", x: "-12%", y: "64%", size: 40, d: 14, t: 15, dx: 22, dy: -16, rot: -35 },
+    { shape: "cookie4", style: "outline", x: "10%", y: "36%", size: 13, d: 26, t: 11, dx: 14, dy: 20, rot: 90 },
+    { shape: "flower", style: "fill", x: "84%", y: "34%", size: 9, d: 30, t: 9, dx: -12, dy: 16, rot: -120 },
+    { shape: "sunny", style: "outline", x: "30%", y: "84%", size: 11, d: 22, t: 12, dx: 18, dy: -12, rot: 80 },
+    { shape: "cookie9", style: "dots", x: "22%", y: "2%", size: 15, d: 20, t: 14, dx: -14, dy: 18, rot: -60 },
+];
+const BG_MASKS = BG_SHAPES.map((b) => shapeMask(b.shape));
+
+/**
+ * M3 Expressive backdrop: big shapes at the edges in three styles (tonal fill, outline, dot pattern), tinted with the
+ * current logo's colour. They drift and turn slowly and move against the pointer at different depths.
+ * Only transforms and opacity animate; the colour changes once per logo.
+ */
+function BackgroundShapes({ rgb }: { rgb: string }) {
+    return (
+        <div className="pointer-events-none absolute inset-0" aria-hidden>
+            {BG_SHAPES.map((b, i) => (
+                <div
+                    key={i}
+                    className="splash-bg-depth absolute"
+                    style={{ left: b.x, top: b.y, width: `${b.size}vmin`, height: `${b.size}vmin`, "--d": b.d } as CSSProperties}
+                >
+                    <div className="splash-bg-in absolute inset-0" style={{ "--in": `${150 + i * 90}ms` } as CSSProperties}>
+                        <div
+                            className="splash-bg-drift absolute inset-0"
+                            style={{ "--t": `${b.t}s`, "--dx": `${b.dx}px`, "--dy": `${b.dy}px`, "--rot": `${b.rot}deg`, "--delay": `${-i * 1.7}s` } as CSSProperties}
+                        >
+                            {b.style === "outline" ? (
+                                <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full overflow-visible">
+                                    <path d={shapePath(b.shape)} fill="none" stroke={`rgba(${rgb},0.3)`} strokeWidth={2} vectorEffect="non-scaling-stroke" className="transition-[stroke] duration-700" />
+                                </svg>
+                            ) : (
+                                <div
+                                    className="absolute inset-0 transition-[background-color] duration-700"
+                                    style={{
+                                        ...BG_MASKS[i],
+                                        ...(b.style === "fill"
+                                            ? { backgroundColor: `rgba(${rgb},0.075)` }
+                                            : { backgroundImage: `radial-gradient(rgba(${rgb},0.32) 1.4px, transparent 1.8px)`, backgroundSize: "14px 14px" }),
+                                    }}
+                                />
+                            )}
+                        </div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/** What bursts out of each mode's card: code for developers, résumé icons for recruiters */
+const CODE_TOKENS = ["{ }", "</>", "fun", "val", "@Composable", "=>", "()", "suspend", "Flow<T>", "import", ";", "[ ]", "class", "it", "::", "?:", "launch", "remember"];
+const HR_ICONS: IconType[] = [FiBriefcase, FiFileText, FiAward, FiMail, FiStar, FiUsers, FiCheckCircle, FiMapPin];
+const COMMAND = "./gradlew :portfolio:launch";
+
+/**
+ * Launch transition, before the circle opens onto the view: the mode's shape grows from its card and fills the
+ * screen in the card's colour. Developer mode is gold, with code bursting out and a build command typed in a
+ * terminal; Recruiter mode is paper, with résumé icons bursting out and a résumé card rising in.
+ */
+function LaunchFill({ view, x, y }: { view: ViewChoice; x: number; y: number }) {
+    const dev = view === "ide";
+    // Big enough that the shape's inner edge clears the farthest corner
+    const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const count = dev ? CODE_TOKENS.length : 16;
+    const tokens = Array.from({ length: count }, (_, i) => {
+        const angle = (i / count) * Math.PI * 2 + (i % 2 ? 0.2 : -0.1);
+        const dist = Math.min(window.innerWidth, window.innerHeight) * (0.3 + ((i * 37) % 30) / 100);
+        return { i, bx: Math.cos(angle) * dist, by: Math.sin(angle) * dist, br: ((i * 53) % 70) - 35, delay: 140 + (i % 6) * 45 };
+    });
+    const ink = dev ? "#3a3000" : "#1d1b16";
+
+    return (
+        <div className="pointer-events-none absolute inset-0 z-10" aria-hidden>
+            <div className="splash-fill absolute" style={{ left: x, top: y, width: 200, height: 200, "--fill-s": (reach / 78).toFixed(2) } as CSSProperties}>
+                <svg viewBox="0 0 200 200" className="h-full w-full overflow-visible">
+                    <path d={shapePath(dev ? "cookie9" : "flower")} fill={dev ? "#f4ce14" : "#f6f1e4"} />
+                </svg>
+            </div>
+            {tokens.map((tk) => {
+                const Icon = HR_ICONS[tk.i % HR_ICONS.length];
+                return (
+                    <span
+                        key={tk.i}
+                        className="splash-burst absolute"
+                        style={{ left: x, top: y, color: ink, "--bx": `${tk.bx}px`, "--by": `${tk.by}px`, "--br": `${tk.br}deg`, "--delay": `${tk.delay}ms` } as CSSProperties}
+                    >
+                        {dev ? (
+                            <span className={`font-mono font-bold whitespace-nowrap ${tk.i % 3 === 0 ? "text-2xl" : "text-base opacity-70"}`}>{CODE_TOKENS[tk.i]}</span>
+                        ) : (
+                            <span className="relative grid h-11 w-11 place-items-center">
+                                <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
+                                    <path d={shapePath(LOADER_SHAPES[tk.i % LOADER_SHAPES.length])} fill={["#e7dcbf", "#d9e6d2", "#e9d6df", "#d7e0ee"][tk.i % 4]} />
+                                </svg>
+                                <Icon size={18} className="relative" />
+                            </span>
+                        )}
+                    </span>
+                );
+            })}
+            <div className="absolute inset-0 grid place-items-center px-6">
+                {dev ? (
+                    <div className="splash-center-in w-[min(26rem,100%)] overflow-hidden rounded-[28px] bg-[#1d1a0b] text-left shadow-2xl" style={{ "--delay": "260ms" } as CSSProperties}>
+                        <div className="flex items-center gap-1.5 px-4 pt-3.5 pb-2">
+                            {["#ff6b5f", "#f4ce14", "#3ddc84"].map((c) => (
+                                <span key={c} className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c }} />
+                            ))}
+                            <span className="ml-2 font-mono text-[11.5px] text-white/40">terminal</span>
+                        </div>
+                        <div className="px-4 pb-4 font-mono text-[14px] leading-7">
+                            <p className="whitespace-nowrap text-white">
+                                <span className="text-[#f4ce14]">$ </span>
+                                {COMMAND.split("").map((ch, i) => (
+                                    <span key={i} className="splash-type" style={{ "--delay": `${380 + i * 16}ms` } as CSSProperties}>
+                                        {ch}
+                                    </span>
+                                ))}
+                                <span className="splash-caret ml-0.5 inline-block h-4 w-2 translate-y-0.5 bg-[#f4ce14]" />
+                            </p>
+                            <p className="splash-type text-[#3ddc84]" style={{ "--delay": `${380 + COMMAND.length * 16 + 120}ms` } as CSSProperties}>
+                                BUILD SUCCESSFUL <span className="text-white/45">in 0.8s</span>
+                            </p>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="splash-center-in w-[min(20rem,100%)] rounded-[28px] bg-white p-5 text-left text-[#1d1b16] shadow-2xl" style={{ "--delay": "260ms" } as CSSProperties}>
+                        <div className="flex items-center gap-3">
+                            <span className="relative grid h-12 w-12 shrink-0 place-items-center text-[#6d5e00]">
+                                <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
+                                    <path d={shapePath("cookie9")} fill="#f4ce14" />
+                                </svg>
+                                <FiFileText size={20} className="relative" />
+                            </span>
+                            <div className="min-w-0">
+                                <p className="truncate text-lg font-extrabold tracking-tight">{about.fullName.trim()}</p>
+                                <p className="truncate text-sm text-[#5c5647]">{profile.headline ?? profile.tagline}</p>
+                            </div>
+                        </div>
+                        {[92, 74, 84, 58].map((w, i) => (
+                            <span
+                                key={i}
+                                className="splash-line-in mt-3 block h-2.5 rounded-full bg-[#ece5d3]"
+                                style={{ width: `${w}%`, "--delay": `${420 + i * 90}ms` } as CSSProperties}
+                            />
+                        ))}
+                        <div className="mt-4 flex gap-2">
+                            {["Experience", "Apps", "Skills"].map((label, i) => (
+                                <span key={label} className="splash-center-in rounded-full bg-[#f3ecd9] px-2.5 py-1 text-xs font-semibold" style={{ "--delay": `${620 + i * 80}ms` } as CSSProperties}>
+                                    {label}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
 }
 
 /** Material 3 Expressive wavy progress: animated wave for the done part, flat track for the rest, stop dot at the end. */
@@ -193,7 +365,8 @@ interface SplashScreenProps {
 export default function SplashScreen({ primary, secondary, onLaunch, onDone }: SplashScreenProps) {
     const reduced = prefersReducedMotion();
     const [step, setStep] = useState(-1); // -1: entrance; STEPS.length: ready
-    const [exit, setExit] = useState<{ view: ViewChoice; x: number; y: number; r: number } | null>(null);
+    // The launch: the mode fills the screen from (x, y), then (reveal) a circle opens from the centre onto the view
+    const [exit, setExit] = useState<{ view: ViewChoice; x: number; y: number; reveal: boolean } | null>(null);
     const launchRef = useRef<HTMLButtonElement>(null);
     const iconRef = useRef<HTMLDivElement>(null);
     const launchedRef = useRef(false);
@@ -240,9 +413,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
         (view: ViewChoice, x: number, y: number) => {
             if (launchedRef.current) return;
             launchedRef.current = true;
-            // Radius that just reaches the farthest corner, so the circle's pace is even on any screen
-            const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-            setExit({ view, x, y, r: radius });
+            setExit({ view, x, y, reveal: false });
             onLaunch(view);
         },
         [onLaunch]
@@ -275,6 +446,10 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
 
     useEffect(() => {
         if (!exit) return;
+        if (!exit.reveal) {
+            const id = setTimeout(() => setExit({ ...exit, reveal: true }), reduced ? 0 : REVEAL_AT);
+            return () => clearTimeout(id);
+        }
         const id = setTimeout(() => onDone(exit.view), reduced ? 150 : EXIT_MS);
         return () => clearTimeout(id);
     }, [exit, reduced, onDone]);
@@ -325,11 +500,12 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
             ref={rootRef}
             onPointerMove={onPointerMove}
             className={`splash-root fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden ${ready ? "" : "cursor-pointer"} ${
-                exit ? "splash-reveal" : ""
+                exit?.reveal ? "splash-reveal" : ""
             }`}
             style={{
                 backgroundColor: FACE_BG.k,
-                ...(exit ? ({ "--reveal-x": `${exit.x}px`, "--reveal-y": `${exit.y}px`, "--reveal-max": `${exit.r}px` } as CSSProperties) : {}),
+                // The circle opens from the centre, where the terminal or résumé card sits, and just reaches the corners
+                ...(exit?.reveal ? ({ "--reveal-x": "50%", "--reveal-y": "50%", "--reveal-max": `${Math.hypot(window.innerWidth, window.innerHeight) / 2}px` } as CSSProperties) : {}),
             }}
             onClick={ready ? undefined : skip}
             role="status"
@@ -345,10 +521,8 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                 />
             ))}
 
-            {/* Dot grid drifting slowly, shifted against the pointer for depth */}
-            <div className="splash-grid pointer-events-none absolute -inset-16" aria-hidden>
-                <div className="splash-grid-dots absolute -inset-7" />
-            </div>
+            {/* M3 Expressive shapes drifting at the edges, shifted against the pointer for depth */}
+            <BackgroundShapes rgb={rgb} />
 
             {/* Particles: each logo has its own motion (canvas, see SplashParticles) */}
             {!reduced && <SplashParticles face={face} getOrigin={iconCenter} />}
@@ -378,8 +552,8 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                         <div key={`tile-${faceKey}`} className={`relative grid h-32 w-32 place-items-center [perspective:600px] ${step < 0 ? "splash-icon" : "splash-tile-bump"}`}>
                             {/* Soft glow in the logo's color */}
                             <span className="absolute inset-3 rounded-full blur-2xl transition-[background-color] duration-500" style={{ backgroundColor: `rgba(${rgb},0.35)` }} aria-hidden />
-                            {/* The shapes turn slowly; the current logo's shape fades in over the last one. The centre is
-                                near black so every logo keeps its contrast (3:1 or more); the colour sits on the rim. */}
+                            {/* The shapes turn slowly; the current logo's shape fades in over the last one, in its tonal colour
+                                (FACE_TILE) with a soft highlight */}
                             <span className="splash-shape-spin absolute inset-0" aria-hidden>
                                 {FACES.map((f) => (
                                     <span
@@ -387,7 +561,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                                         className={`absolute inset-0 transition-[opacity,scale] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${f === face ? "scale-100 opacity-100" : "scale-75 opacity-0"}`}
                                         style={{
                                             ...MASKS[f],
-                                            background: `radial-gradient(circle at 50% 50%, rgba(8,8,10,0.92) 0 50%, rgba(${FACE_RGB[f]},0.28) 74%, rgba(${FACE_RGB[f]},0.6) 100%)`,
+                                            background: `radial-gradient(circle at 32% 26%, rgba(255,255,255,0.16), transparent 58%), ${FACE_TILE[f]}`,
                                         }}
                                     />
                                 ))}
@@ -508,6 +682,8 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                     )}
                 </div>
             </div>
+
+            {exit && !reduced && <LaunchFill view={exit.view} x={exit.x} y={exit.y} />}
 
             <div
                 className={`splash-rise absolute bottom-8 flex flex-col items-center gap-1 text-[13px] text-ide-gutter transition-opacity duration-200 ${exit ? "!opacity-0" : ""}`}

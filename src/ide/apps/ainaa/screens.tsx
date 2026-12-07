@@ -1,10 +1,26 @@
 import { useEffect, useState } from "react";
-import { MdInfoOutline, MdTranslate } from "react-icons/md";
+import type { IconType } from "react-icons";
+import {
+    MdAccessibilityNew,
+    MdAdminPanelSettings,
+    MdArrowBack,
+    MdArrowForward,
+    MdCheck,
+    MdInfoOutline,
+    MdLayers,
+    MdLock,
+    MdNotificationsActive,
+    MdPowerSettingsNew,
+    MdShield,
+    MdTranslate,
+    MdVpnKey,
+    MdWarningAmber,
+} from "react-icons/md";
 import { asset } from "../../../utils/content.ts";
-import { Checkbox, CloseBtn, Dialog, FilledBtn, OutlinedBtn, PillBtn, Radio, Sheet, TextField, TwoColorText } from "./components.tsx";
+import { CloseBtn, Dialog, FilledBtn, OutlinedBtn, PillBtn, Radio, Sheet, TextField, TwoColorText } from "./components.tsx";
 import { AndroidIcon, AutoProtectIcon, ChevronIcon, CustomerServiceIcon, ExternalLinkIcon, FacebookIcon, JoinIcon, MenuIcon, SupportIcon, WhatsappIcon, YoutubeIcon } from "./icons.tsx";
 import { DNS, type Level, type Permission, PERMISSION_ORDER, useAin } from "./state.ts";
-import { blockConfirmText, type StringKey } from "./strings.ts";
+import { blockConfirmText, type StringKey, translate } from "./strings.ts";
 
 /* ---------- Splash (SplashScreen API: the launcher icon, held 3 s) ---------- */
 
@@ -246,6 +262,17 @@ export function ProtectionActivatedScreen() {
                 {state.update === "checking" ? <TwoColorText black={t("checkingUpdate")} /> : <TwoColorText black={t("noUpdate")} red={t("tapToCheck")} onClick={() => set({ update: "checking" })} />}
                 <TwoColorText black={t("howToKnow")} red={t("tapHere")} onClick={() => set({ dialog: { kind: "how" } })} />
                 <RunningCard />
+                <section className="rounded-[14px] bg-surface-container-high p-2.5 medium:col-start-1">
+                    <div className="flex items-start gap-2">
+                        <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-full bg-surface-container-highest text-on-surface-variant">
+                            <MdPowerSettingsNew size={15} />
+                        </span>
+                        <p className="min-w-0 flex-1 text-[10px] leading-relaxed text-on-surface-variant">{t("turnOffCard")}</p>
+                    </div>
+                    <button type="button" onClick={() => set({ sheet: "off" })} className="m3-state mt-2 h-[30px] w-full rounded-full border border-outline-variant text-[11px] font-medium text-primary">
+                        {t("turnOff")}
+                    </button>
+                </section>
             </div>
         </div>
     );
@@ -268,43 +295,76 @@ export function FirstTimeDialog() {
     );
 }
 
-const PERMISSIONS: Record<Permission, [StringKey, StringKey, StringKey]> = {
-    notification: ["notificationTitle", "notificationText", "notificationWhy"],
-    vpn: ["vpnTitle", "vpnText", "vpnWhy"],
-    overlay: ["overlayTitle", "overlayText", "overlayWhy"],
-    accessibility: ["accessibilityTitle", "accessibilityText", "accessibilityWhy"],
-    admin: ["adminTitle", "adminText", "adminWhy"],
+const PERMISSIONS: Record<Permission, { title: StringKey; text: StringKey; why: StringKey; icon: IconType }> = {
+    notification: { title: "notificationTitle", text: "notificationText", why: "notificationWhy", icon: MdNotificationsActive },
+    vpn: { title: "vpnTitle", text: "vpnText", why: "vpnWhy", icon: MdVpnKey },
+    overlay: { title: "overlayTitle", text: "overlayText", why: "overlayWhy", icon: MdLayers },
+    accessibility: { title: "accessibilityTitle", text: "accessibilityText", why: "accessibilityWhy", icon: MdAccessibilityNew },
+    admin: { title: "adminTitle", text: "adminText", why: "adminWhy", icon: MdAdminPanelSettings },
 };
 
-/** PermissionDialog: OK stands in for the system screen and grants it, then the flow carries on */
+/**
+ * PermissionDialog: OK stands in for the system screen and grants it, then the flow carries on.
+ * The mock shows where you are among the permissions, what each one is for, and what "Not now" means.
+ */
 export function PermissionDialog({ permission }: { permission: Permission }) {
     const { state, t, update, enableProtection, startProtection } = useAin();
-    const [title, message, why] = PERMISSIONS[permission];
+    const { title, text, why, icon: Icon } = PERMISSIONS[permission];
     const asked = PERMISSION_ORDER.filter((p) => p !== "admin" || state.uninstall);
-    const close = () => update((s) => ({ ...s, dialog: null }));
+    const index = asked.indexOf(permission);
+    const later = () => update((s) => ({ ...s, dialog: null, snack: { text: translate(s.lang)("permNeeded"), toast: false, key: Date.now() } }));
     const grant = () => {
         update((s) => ({ ...s, dialog: null, granted: [...s.granted, permission] }));
         // Device admin is asked for at the end of the sheet; the others before it
         setTimeout(permission === "admin" ? startProtection : enableProtection, 250);
     };
     return (
-        <Dialog label={t(title)} onDismiss={close} className="p-2.5">
-            <p className="text-[9px] font-semibold text-primary">
-                {t("permissionOf")} {asked.indexOf(permission) + 1} {t("of")} {asked.length}
-            </p>
-            <p className="text-[12px] font-semibold">{t(title)}</p>
-            <p className="mt-[5px] text-[11px] leading-relaxed text-on-surface-variant">{t(message)}</p>
-            <div className="ek-fade-in mt-2.5 rounded-[8px] bg-secondary p-2 text-on-secondary-container">
-                <p className="flex items-center gap-1 text-[10px] font-semibold">
-                    <MdInfoOutline size={13} className="text-primary" /> {t("behindScenes")}
-                </p>
-                <p className="mt-1 text-[10px] leading-relaxed">{t(why)}</p>
+        <Dialog label={t(title)} onDismiss={later} className="overflow-hidden rounded-[20px]!">
+            <div className="bg-gradient-to-b from-primary-container/35 to-transparent px-3 pt-3 pb-1">
+                <ol className="flex items-center justify-center" aria-label={`${t("permissionOf")} ${index + 1} ${t("of")} ${asked.length}`}>
+                    {asked.map((p, i) => {
+                        const StepIcon = PERMISSIONS[p].icon;
+                        const done = state.granted.includes(p);
+                        const current = p === permission;
+                        return (
+                            <li key={p} className="flex items-center">
+                                {i > 0 && <span className={`h-[2px] w-[10px] rounded-full ${i <= index ? "bg-primary" : "bg-outline-variant"}`} />}
+                                <span
+                                    className={`grid place-items-center rounded-full transition-all duration-300 ${
+                                        current ? "h-[22px] w-[22px] bg-primary text-on-primary shadow-md" : done ? "h-[18px] w-[18px] bg-primary/80 text-on-primary" : "h-[18px] w-[18px] border border-outline-variant text-on-surface-variant"
+                                    }`}
+                                >
+                                    {done && !current ? <MdCheck size={11} /> : <StepIcon size={current ? 12 : 10} />}
+                                </span>
+                            </li>
+                        );
+                    })}
+                </ol>
+                <div className="relative mx-auto mt-3 grid h-[58px] w-[58px] place-items-center">
+                    <span className="ain-ring absolute inset-0 rounded-full bg-primary/25" />
+                    <span className="ek-pop relative grid h-[52px] w-[52px] place-items-center rounded-full bg-primary text-on-primary shadow-md">
+                        <Icon size={26} />
+                    </span>
+                </div>
             </div>
-            <div className="mt-3 flex justify-end gap-[5px]">
-                <PillBtn tone="text" onClick={close}>
-                    {t("cancel")}
-                </PillBtn>
-                <PillBtn onClick={grant}>{t("ok")}</PillBtn>
+            <div className="px-3 pb-3 text-center">
+                <p className="text-[9px] font-semibold tracking-wide text-primary">
+                    {t("permissionOf")} {index + 1} {t("of")} {asked.length}
+                </p>
+                <p className="mt-0.5 text-[13px] font-bold">{t(title)}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-on-surface-variant">{t(text)}</p>
+                <div className="ek-rise mt-2.5 rounded-[12px] bg-surface-container-high p-2.5 text-start">
+                    <p className="flex items-center gap-1 text-[10px] font-semibold text-primary">
+                        <MdInfoOutline size={13} /> {t("behindScenes")}
+                    </p>
+                    <p className="mt-1 text-[10px] leading-relaxed text-on-surface">{t(why)}</p>
+                </div>
+                <button type="button" onClick={grant} className="m3-state mt-3 flex h-[34px] w-full items-center justify-center gap-1 rounded-full bg-primary text-[11.5px] font-semibold text-on-primary shadow-sm">
+                    <MdCheck size={15} /> {t("allow")}
+                </button>
+                <button type="button" onClick={later} className="m3-state mt-1 h-[30px] w-full rounded-full text-[11px] font-medium text-primary">
+                    {t("notNow")}
+                </button>
             </div>
         </Dialog>
     );
@@ -487,64 +547,116 @@ export function SupportSheet() {
     );
 }
 
-/** EnableProtectionBottomSheet: two steps, the second with a 5-second cooldown before "بدأ الحماية" */
+/**
+ * EnableProtectionBottomSheet: two steps, the second with a 5-second cooldown before "بدأ الحماية".
+ * The mock names the steps, shows anti-deletion as a card and the cooldown as the button filling up.
+ */
 export function ProtectSheet() {
     const { state, t, set, startProtection } = useAin();
     const [step, setStep] = useState<1 | 2>(1);
-    const [cooldown, setCooldown] = useState(0);
+    const [ready, setReady] = useState(false);
     const close = () => set({ sheet: null });
 
     useEffect(() => {
         if (step !== 2) return;
-        setCooldown(5);
-        const timer = setInterval(() => setCooldown((c) => (c > 0 ? c - 1 : 0)), 1000);
-        return () => clearInterval(timer);
+        setReady(false);
+        const timer = setTimeout(() => setReady(true), 5000);
+        return () => clearTimeout(timer);
     }, [step]);
 
-    const pill = (active: boolean) => `h-[8px] rounded-full bg-outline-variant transition-all duration-300 ${active ? "w-[8px]" : "w-[16px]"}`;
+    const steps: StringKey[] = ["stepOptions", "stepConfirm"];
     return (
         <Sheet label={t("enableProtection")} onDismiss={close}>
-            <div className="px-2.5 pb-4">
-                <div className="flex items-center">
-                    <p className="flex-1 text-[13px] font-bold">{t(state.level === "high" ? "enableHigh" : "enableLow")}</p>
-                    <span className="flex items-center gap-[3px]" aria-label={`${t("step")} ${step} ${t("of")} 2`}>
-                        <span className={pill(step === 2)} />
-                        <span className={pill(step === 1)} />
+            <div className="px-3 pb-4">
+                <div className="flex items-center gap-2">
+                    <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[12px] bg-primary text-on-primary">
+                        <AutoProtectIcon className="h-[18px] w-[18px]" />
                     </span>
+                    <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-bold leading-tight">{t(state.level === "high" ? "enableHigh" : "enableLow")}</p>
+                        <p className="mt-0.5 font-mono text-[9px] text-on-surface-variant" dir="ltr">
+                            DNS {DNS[state.level === "low" ? "low" : "high"][0]}
+                        </p>
+                    </div>
                 </div>
-                <div key={step} className="ek-fade-in mt-[5px] min-h-[90px]">
+                <ol className="mt-3 grid grid-cols-2 gap-1.5" aria-label={`${t("step")} ${step} ${t("of")} 2`}>
+                    {steps.map((key, i) => (
+                        <li key={key} className="min-w-0">
+                            <span className={`block h-[4px] rounded-full transition-colors duration-300 ${i < step ? "bg-primary" : "bg-outline-variant"}`} />
+                            <span className={`mt-1 block text-[9.5px] font-semibold ${i + 1 === step ? "text-primary" : "text-on-surface-variant"}`}>
+                                {i + 1}. {t(key)}
+                            </span>
+                        </li>
+                    ))}
+                </ol>
+                <div key={step} className={`mt-3 min-h-[118px] ${step === 2 ? "ain-page-next" : "ain-page-prev"}`}>
                     {step === 1 ? (
                         <>
-                            <p className="mt-2.5 text-[11px] font-semibold">{t("youCanAlso")}</p>
-                            <Checkbox checked={state.uninstall} onChange={(uninstall) => set({ uninstall })} label={t("antiDeletion")} />
-                            <p className="text-[10px] leading-relaxed">{t("antiDeletionText")}</p>
+                            <p className="text-[11px] font-semibold">{t("youCanAlso")}</p>
+                            <button
+                                type="button"
+                                role="checkbox"
+                                aria-checked={state.uninstall}
+                                onClick={() => set({ uninstall: !state.uninstall })}
+                                className={`m3-state mt-1.5 flex w-full items-start gap-2 rounded-[14px] border p-2.5 text-start transition-colors duration-200 ${state.uninstall ? "border-primary bg-primary-container/25" : "border-outline-variant"}`}
+                            >
+                                <span className={`grid h-[28px] w-[28px] shrink-0 place-items-center rounded-full transition-colors ${state.uninstall ? "bg-primary text-on-primary" : "bg-surface-container-highest text-on-surface-variant"}`}>
+                                    <MdLock size={15} />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="flex flex-wrap items-center gap-1 text-[11.5px] font-bold">
+                                        {t("antiDeletion")}
+                                        <span className="rounded-full bg-primary/15 px-1.5 py-px text-[8.5px] font-semibold text-primary">{t("recommended")}</span>
+                                    </span>
+                                    <span className="mt-0.5 block text-[10px] leading-relaxed text-on-surface-variant">{t("antiDeletionText")}</span>
+                                </span>
+                                <span className={`mt-1 grid h-[15px] w-[15px] shrink-0 place-items-center rounded-[4px] border-[1.5px] border-primary transition-colors ${state.uninstall ? "bg-primary" : ""}`}>
+                                    {state.uninstall && <MdCheck size={11} className="ek-pop text-on-primary" />}
+                                </span>
+                            </button>
                         </>
                     ) : (
-                        <>
-                            <p className="text-[12px] leading-relaxed">{t(state.uninstall ? "uninstallTitle" : "confirmNoAdminTitle")}</p>
-                            <p className="mt-[5px] text-[10px] leading-relaxed">{t(state.uninstall ? "uninstallText" : "confirmNoAdminText")}</p>
-                        </>
+                        <div className="rounded-[14px] bg-surface-container-high p-2.5">
+                            <p className="flex items-center gap-1 text-[10px] font-semibold text-primary">
+                                <MdWarningAmber size={14} /> {t("readFirst")}
+                            </p>
+                            <p className="mt-1 text-[11.5px] font-bold leading-relaxed">{t(state.uninstall ? "uninstallTitle" : "confirmNoAdminTitle")}</p>
+                            <p className="mt-1 text-[10px] leading-relaxed text-on-surface-variant">{t(state.uninstall ? "uninstallText" : "confirmNoAdminText")}</p>
+                        </div>
                     )}
                 </div>
-                <div className="mt-8 flex flex-col items-end">
-                    {step === 2 && cooldown > 0 && (
-                        <span key={cooldown} className="ek-pop mb-1 text-[13px] font-bold text-outline-variant">
-                            {cooldown}
+                <div className="mt-4 flex gap-2">
+                    <button
+                        type="button"
+                        onClick={step === 2 ? () => setStep(1) : close}
+                        className="m3-state flex h-[34px] shrink-0 items-center gap-1 rounded-full border border-outline-variant px-3.5 text-[11px] font-medium text-primary"
+                    >
+                        {step === 2 && <MdArrowBack size={14} className="rtl:-scale-x-100" />}
+                        {t(step === 2 ? "previous" : "undo")}
+                    </button>
+                    <button
+                        type="button"
+                        disabled={step === 2 && !ready}
+                        onClick={step === 1 ? () => setStep(2) : startProtection}
+                        className={`m3-state relative flex h-[34px] flex-1 items-center justify-center gap-1 overflow-hidden rounded-full text-[11px] font-semibold transition-colors duration-300 ${step === 2 && !ready ? "bg-on-surface/10 text-on-surface/55" : "bg-primary text-on-primary shadow-sm"}`}
+                    >
+                        {step === 2 && !ready && <span key="fill" className="ain-fill absolute inset-0 bg-primary/25" aria-hidden />}
+                        <span className="relative flex items-center gap-1">
+                            {step === 2 ? (
+                                ready ? (
+                                    <>
+                                        <MdShield size={14} /> {t("startProtection")}
+                                    </>
+                                ) : (
+                                    t("waitToRead")
+                                )
+                            ) : (
+                                <>
+                                    {t("next")} <MdArrowForward size={14} className="rtl:-scale-x-100" />
+                                </>
+                            )}
                         </span>
-                    )}
-                    <div className="flex justify-end gap-2.5">
-                        <button type="button" onClick={step === 2 ? () => setStep(1) : close} className="m3-state rounded-[3px] bg-tertiary px-3.5 py-[7px] text-[11px] font-medium text-on-tertiary">
-                            {t(step === 2 ? "previous" : "undo")}
-                        </button>
-                        <button
-                            type="button"
-                            disabled={step === 2 && cooldown > 0}
-                            onClick={step === 1 ? () => setStep(2) : startProtection}
-                            className="m3-state rounded-[3px] bg-primary px-3.5 py-[7px] text-[11px] font-medium text-on-primary transition-opacity disabled:bg-on-surface/10 disabled:text-on-surface/40"
-                        >
-                            {t(step === 2 ? "startProtection" : "next")}
-                        </button>
-                    </div>
+                    </button>
                 </div>
             </div>
         </Sheet>

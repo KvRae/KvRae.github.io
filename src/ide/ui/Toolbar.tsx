@@ -53,7 +53,7 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
                         <AndroidHead className="h-4 w-4" />
                     </span>
                 </span>
-                <span className="hidden font-semibold text-white lg:inline">KvRae</span>
+                <span className="hidden font-semibold text-white lg:inline">KvRae Studio</span>
             </button>
 
             {/* Overview / IDE switch: always visible so non-developers can find the simple view */}

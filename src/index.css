@@ -309,23 +309,6 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     mix-blend-mode: overlay;
 }
 
-/* Dot grid: the wrapper holds the edge fade and the pointer shift; the dots drift with a GPU transform (no repaints) */
-.splash-grid {
-    -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 10%, transparent 70%);
-    mask-image: radial-gradient(ellipse at 50% 45%, #000 10%, transparent 70%);
-    transform: translate(calc(var(--px) * -18px), calc(var(--py) * -18px));
-    transition: transform 600ms cubic-bezier(0.2, 0, 0, 1);
-}
-.splash-grid-dots {
-    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1.6px);
-    background-size: 28px 28px;
-    will-change: transform;
-    animation: splash-grid 8s linear infinite;
-}
-@keyframes splash-grid {
-    from { transform: translate(-28px, -28px); }
-    to { transform: translate(0, 0); }
-}
 /* Particles canvas shifts slightly with the pointer */
 .splash-canvas {
     transform: translate(calc(var(--px) * -10px), calc(var(--py) * -10px));
@@ -343,9 +326,9 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .splash-grid-dots, .splash-shine, .splash-halo { animation: none; }
+    .splash-shine, .splash-halo { animation: none; }
     .splash-letter-out { display: none; }
-    .splash-tilt, .splash-parallax, .splash-grid, .splash-canvas { transform: none; }
+    .splash-tilt, .splash-parallax, .splash-canvas, .splash-bg-depth { transform: none; }
 }
 
 /* Wavy progress: the wave scrolls one wavelength per cycle */
@@ -428,6 +411,54 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     .intro-close { animation-duration: 1ms; }
 }
 /* Without @property support the mask never animates, but SplashScreen still unmounts after EXIT_MS */
+
+/* Background: M3 Expressive shapes drifting at the edges (filled, outlined, dotted), each on its own depth */
+.splash-bg-depth {
+    transform: translate(calc(var(--px) * var(--d) * -1px), calc(var(--py) * var(--d) * -1px));
+    transition: transform 800ms cubic-bezier(0.2, 0, 0, 1);
+}
+.splash-bg-drift { animation: splash-bg-drift var(--t, 14s) ease-in-out infinite alternate; animation-delay: var(--delay, 0s); }
+@keyframes splash-bg-drift {
+    from { transform: translate(0, 0) rotate(0deg) scale(1); }
+    to { transform: translate(var(--dx, 18px), var(--dy, -22px)) rotate(var(--rot, 40deg)) scale(1.06); }
+}
+.splash-bg-in { animation: splash-bg-in 1100ms cubic-bezier(0.34, 1.4, 0.64, 1) both; animation-delay: var(--in, 0ms); }
+@keyframes splash-bg-in { from { opacity: 0; transform: scale(0.4) rotate(-60deg); } }
+
+/* Launch, phase 1: the picked mode's shape grows from its card and fills the screen in the card's colour */
+.splash-fill {
+    transform: translate(-50%, -50%) scale(var(--fill-s)) rotate(0deg);
+    animation: splash-fill 620ms cubic-bezier(0.3, 0, 0, 1) both;
+}
+@keyframes splash-fill {
+    from { transform: translate(-50%, -50%) scale(0.05) rotate(-140deg); }
+}
+/* Tokens (code, or résumé icons) burst out from the card and drift away */
+.splash-burst {
+    opacity: 0;
+    animation: splash-burst 1500ms cubic-bezier(0.15, 0.7, 0.2, 1) both;
+    animation-delay: var(--delay, 0ms);
+}
+@keyframes splash-burst {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(0deg); }
+    18% { opacity: 1; }
+    75% { opacity: 0.9; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(1) rotate(var(--br, 0deg)); }
+}
+/* Typed terminal line: characters appear one after another (opacity only) */
+.splash-type { opacity: 0; animation: splash-type 1ms both; animation-delay: var(--delay); }
+@keyframes splash-type { to { opacity: 1; } }
+.splash-caret { animation: splash-caret 0.8s steps(1) infinite; }
+@keyframes splash-caret { 50% { opacity: 0; } }
+/* The centre piece (terminal or résumé card) pops in on a spring */
+.splash-center-in { animation: splash-center-in 600ms cubic-bezier(0.34, 1.5, 0.64, 1) both; animation-delay: var(--delay, 0ms); }
+@keyframes splash-center-in { from { opacity: 0; transform: translateY(24px) scale(0.85); } }
+.splash-line-in { transform-origin: left; animation: splash-line-in 500ms cubic-bezier(0.2, 0, 0, 1) both; animation-delay: var(--delay, 0ms); }
+@keyframes splash-line-in { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+    .splash-bg-drift, .splash-burst { animation: none; }
+    .splash-burst { opacity: 0; }
+}
 
 /* Launch button: a static glow, plus a ring that pulses outward (transform + opacity: compositor only) */
 .splash-launch {
@@ -1253,6 +1284,16 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 .ain-page-prev { animation: ek-slide-right 380ms cubic-bezier(0.2, 0, 0, 1) both; }
 [dir="rtl"] .ain-page-next { animation-name: ek-slide-right; }
 [dir="rtl"] .ain-page-prev { animation-name: ek-slide-left; }
+/* Ainan: the read-first timer filling the start button, a wrong code shaking, support's reply dropping in */
+.ain-fill { transform-origin: left; animation: ain-fill 5s linear both; }
+[dir="rtl"] .ain-fill { transform-origin: right; }
+@keyframes ain-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.ain-shake { animation: ain-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+@keyframes ain-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.ain-banner { animation: ain-banner 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes ain-banner { from { transform: translateY(-120%); opacity: 0; } }
+.ain-ring { animation: ain-ring 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes ain-ring { from { transform: scale(0.85); opacity: 0.7; } to { transform: scale(1.5); opacity: 0; } }
 /* MINE: splash ping, route dots popping in, the position's pulse, a new floor rising in */
 .mine-splash { animation: slk-splash 1100ms cubic-bezier(0.2, 0, 0, 1) both; }
 .mine-ping { animation: mine-ping 1600ms cubic-bezier(0, 0, 0.2, 1) infinite; }
@@ -1272,7 +1313,7 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 @keyframes mine-march { to { stroke-dashoffset: -16; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .ek-shimmer, .ek-splash-logo, .ek-slide-left, .ek-slide-right, .ek-bob, .ek-float, .ek-fade-in, .ek-rise, .ek-back-in, .ek-scale-in, .ek-pop, .ek-scrim, .ek-drawer, .ek-sheet, .ek-dialog, .ek-fab, .ain-drawer, .ain-page-next, .ain-page-prev, .slk-splash, .slk-steam, .slk-drift, .slk-seat, .slk-heart, .slk-confetti, .slk-sway, .mine-splash, .mine-ping, .mine-dot, .mine-pulse, .mine-floor-in, .mine-float, .mine-bounce, .mine-march { animation: none; }
+    .ek-shimmer, .ek-splash-logo, .ek-slide-left, .ek-slide-right, .ek-bob, .ek-float, .ek-fade-in, .ek-rise, .ek-back-in, .ek-scale-in, .ek-pop, .ek-scrim, .ek-drawer, .ek-sheet, .ek-dialog, .ek-fab, .ain-drawer, .ain-page-next, .ain-page-prev, .ain-fill, .ain-shake, .ain-banner, .ain-ring, .slk-splash, .slk-steam, .slk-drift, .slk-seat, .slk-heart, .slk-confetti, .slk-sway, .mine-splash, .mine-ping, .mine-dot, .mine-pulse, .mine-floor-in, .mine-float, .mine-bounce, .mine-march { animation: none; }
 }
 
 /* ---------- Overview (recruiter page) motion ---------- */

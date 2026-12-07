@@ -1,14 +1,14 @@
-import { type ReactNode, useEffect, useState } from "react";
-import { MdApps, MdArrowBack, MdArrowForward, MdCheck, MdDns, MdLock, MdShield, MdVisibility } from "react-icons/md";
-import { FilledBtn } from "./components.tsx";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { MdApps, MdArrowBack, MdArrowForward, MdCheck, MdDns, MdEmail, MdLock, MdMarkEmailRead, MdPowerSettingsNew, MdSend, MdShield, MdVisibility } from "react-icons/md";
+import { FilledBtn, Sheet } from "./components.tsx";
 import { AutoProtectIcon } from "./icons.tsx";
 import { LangButton } from "./screens.tsx";
 import { DNS, useAin } from "./state.ts";
 import type { StringKey } from "./strings.ts";
 
 /*
- * Two screens the real app doesn't have, added so a visitor understands it:
- * an onboarding that says what the app does, and a walkthrough of what happens when protection starts.
+ * Screens the real app doesn't have, added so a visitor understands it: an onboarding that says what the app
+ * does, a walkthrough of what happens when protection starts, and turning it off with a code from customer service.
  */
 
 /** Floating label around an onboarding illustration */
@@ -210,5 +210,241 @@ export function ActivatingScreen() {
                 })}
             </ol>
         </div>
+    );
+}
+
+/** A made-up device ID and code for this run: the mock only pretends to reach customer service */
+const randomDigits = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");
+const randomId = () => `AIN-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+/**
+ * Turning protection off (mock addition). There is no switch: you email customer service, they verify the
+ * request and reply with a one-time code, and only that code turns protection off. Nothing is sent from the
+ * mock; the reply arrives a few seconds later as a notification that can fill the code in.
+ */
+export function TurnOffSheet() {
+    const { t, set, turnOffProtection } = useAin();
+    const [step, setStep] = useState<"intro" | "email" | "code">("intro");
+    const [code, setCode] = useState("");
+    const [reply, setReply] = useState(false);
+    const [wrong, setWrong] = useState(0);
+    const deviceId = useMemo(randomId, []);
+    const [secret, setSecret] = useState(() => randomDigits(6));
+    const input = useRef<HTMLInputElement>(null);
+    const close = () => set({ sheet: null });
+
+    // Customer service "answers" a few seconds after the email is sent
+    useEffect(() => {
+        if (step !== "code") return;
+        setReply(false);
+        const timer = setTimeout(() => setReply(true), 2800);
+        return () => clearTimeout(timer);
+    }, [step, secret]);
+
+    const send = () => {
+        setCode("");
+        setStep("code");
+        setTimeout(() => input.current?.focus(), 400);
+    };
+    const resend = () => {
+        setSecret(randomDigits(6));
+        send();
+    };
+    const verify = () => {
+        if (code === secret) turnOffProtection();
+        else setWrong((w) => w + 1);
+    };
+    const steps: StringKey[] = ["turnOffStep1", "turnOffStep2", "turnOffStep3"];
+    const current = step === "intro" ? -1 : step === "email" ? 0 : reply ? 2 : 1;
+
+    return (
+        <>
+            <Sheet label={t("turnOff")} onDismiss={close}>
+                <div className="px-3 pb-4">
+                    <div className="flex items-center gap-2">
+                        <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[12px] bg-primary text-on-primary">
+                            <MdPowerSettingsNew size={18} />
+                        </span>
+                        <p className="flex-1 text-[13px] font-bold">{step === "code" ? t("emailSent") : t("turnOffTitle")}</p>
+                    </div>
+
+                    <div key={step} className="ain-page-next mt-3">
+                        {step === "intro" && (
+                            <>
+                                <p className="text-[10.5px] leading-relaxed text-on-surface-variant">{t("turnOffText")}</p>
+                                <ol className="mt-2.5 grid gap-1.5">
+                                    {steps.map((k, i) => (
+                                        <li
+                                            key={k}
+                                            className="ek-rise flex items-center gap-2 rounded-[12px] bg-surface-container-high px-2.5 py-2 text-[10.5px]"
+                                            style={{ animationDelay: `${i * 90}ms` }}
+                                        >
+                                            <span className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-primary text-[9.5px] font-bold text-on-primary">{i + 1}</span>
+                                            {t(k)}
+                                        </li>
+                                    ))}
+                                </ol>
+                                <button
+                                    type="button"
+                                    onClick={() => setStep("email")}
+                                    className="m3-state mt-4 flex h-[34px] w-full items-center justify-center gap-1.5 rounded-full bg-primary text-[11.5px] font-semibold text-on-primary shadow-sm"
+                                >
+                                    <MdEmail size={15} /> {t("emailSupport")}
+                                </button>
+                                <button type="button" onClick={close} className="m3-state mt-1 h-[30px] w-full rounded-full text-[11px] font-medium text-primary">
+                                    {t("keepProtection")}
+                                </button>
+                            </>
+                        )}
+
+                        {step === "email" && (
+                            <>
+                                <div className="overflow-hidden rounded-[14px] border border-outline-variant bg-surface">
+                                    <p className="bg-surface-container-high px-2.5 py-1.5 text-[10px] font-semibold">{t("newEmail")}</p>
+                                    <dl className="divide-y divide-outline-variant/60 text-[10px]">
+                                        <div className="flex gap-2 px-2.5 py-1.5">
+                                            <dt className="w-[52px] shrink-0 text-on-surface-variant">{t("to")}</dt>
+                                            <dd className="font-semibold">{t("customerService")}</dd>
+                                        </div>
+                                        <div className="flex gap-2 px-2.5 py-1.5">
+                                            <dt className="w-[52px] shrink-0 text-on-surface-variant">{t("subject")}</dt>
+                                            <dd className="font-semibold">{t("mailSubject")}</dd>
+                                        </div>
+                                    </dl>
+                                    <div className="border-t border-outline-variant/60 px-2.5 py-2 text-[10px] leading-relaxed">
+                                        <p>{t("mailBody")}</p>
+                                        <p className="mt-1.5 text-on-surface-variant">
+                                            {t("deviceId")}:{" "}
+                                            <span dir="ltr" className="font-mono font-semibold text-on-surface">
+                                                {deviceId}
+                                            </span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <p className="mt-2 text-center text-[9px] text-on-surface-variant">{t("demoNoSend")}</p>
+                                <div className="mt-3 flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setStep("intro")}
+                                        className="m3-state flex h-[34px] shrink-0 items-center gap-1 rounded-full border border-outline-variant px-3.5 text-[11px] font-medium text-primary"
+                                    >
+                                        <MdArrowBack size={14} className="rtl:-scale-x-100" /> {t("previous")}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={send}
+                                        className="m3-state flex h-[34px] flex-1 items-center justify-center gap-1.5 rounded-full bg-primary text-[11.5px] font-semibold text-on-primary shadow-sm"
+                                    >
+                                        <MdSend size={14} className="rtl:-scale-x-100" /> {t("sendEmail")}
+                                    </button>
+                                </div>
+                            </>
+                        )}
+
+                        {step === "code" && (
+                            <>
+                                <ol className="flex items-center gap-1" aria-hidden>
+                                    {steps.map((k, i) => (
+                                        <li key={k} className={`h-[4px] flex-1 rounded-full transition-colors duration-500 ${i <= current ? "bg-primary" : "bg-outline-variant"}`} />
+                                    ))}
+                                </ol>
+                                <p className="mt-2 text-[10.5px] leading-relaxed text-on-surface-variant">{t("enterCode")}</p>
+                                <label key={wrong} className={`relative mt-2.5 block ${wrong ? "ain-shake" : ""}`}>
+                                    <span className="sr-only">{t("codeLabel")}</span>
+                                    <input
+                                        ref={input}
+                                        value={code}
+                                        onChange={(e) => {
+                                            setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                                            setWrong(0);
+                                        }}
+                                        onKeyDown={(e) => e.key === "Enter" && code.length === 6 && verify()}
+                                        inputMode="numeric"
+                                        autoComplete="one-time-code"
+                                        maxLength={6}
+                                        dir="ltr"
+                                        className="peer absolute inset-0 z-10 w-full cursor-text opacity-0"
+                                    />
+                                    <span dir="ltr" className="flex justify-center gap-1.5">
+                                        {Array.from({ length: 6 }, (_, i) => {
+                                            const filled = i < code.length;
+                                            const focus = i === Math.min(code.length, 5);
+                                            return (
+                                                <span
+                                                    key={i}
+                                                    className={`grid h-[36px] w-[30px] place-items-center rounded-[10px] border-[1.5px] font-mono text-[15px] font-bold transition-colors ${
+                                                        wrong
+                                                            ? "border-error text-error"
+                                                            : filled
+                                                              ? "border-primary bg-primary-container/20"
+                                                              : focus
+                                                                ? "border-outline-variant peer-focus:border-primary"
+                                                                : "border-outline-variant"
+                                                    } ${i === 3 ? "ms-1.5" : ""}`}
+                                                >
+                                                    {filled && <span className="ek-pop">{code[i]}</span>}
+                                                </span>
+                                            );
+                                        })}
+                                    </span>
+                                </label>
+                                <p className={`mt-2 min-h-[14px] text-center text-[9.5px] ${wrong ? "text-error" : "text-on-surface-variant"}`} aria-live="polite">
+                                    {wrong ? (
+                                        t("wrongCode")
+                                    ) : reply ? (
+                                        ""
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className="h-[10px] w-[10px] animate-spin rounded-full border-2 border-primary/25 border-t-primary" />
+                                            {t("waitingReply")}
+                                        </span>
+                                    )}
+                                </p>
+                                <button
+                                    type="button"
+                                    disabled={code.length < 6}
+                                    onClick={verify}
+                                    className="m3-state mt-2 flex h-[34px] w-full items-center justify-center gap-1.5 rounded-full bg-primary text-[11.5px] font-semibold text-on-primary shadow-sm transition-colors disabled:bg-on-surface/10 disabled:text-on-surface/45 disabled:shadow-none"
+                                >
+                                    <MdPowerSettingsNew size={14} /> {t("confirmTurnOff")}
+                                </button>
+                                <div className="mt-1 flex gap-1">
+                                    <button type="button" onClick={close} className="m3-state h-[30px] flex-1 rounded-full text-[11px] font-medium text-primary">
+                                        {t("keepProtection")}
+                                    </button>
+                                    <button type="button" onClick={resend} className="m3-state h-[30px] flex-1 rounded-full text-[11px] font-medium text-on-surface-variant">
+                                        {t("resend")}
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            </Sheet>
+            {step === "code" && reply && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        setCode(secret);
+                        setWrong(0);
+                    }}
+                    className="ain-banner m3-state absolute inset-x-2 top-2 z-40 mx-auto max-w-[400px] flex items-center gap-2 rounded-[14px] bg-inverse-surface p-2 text-start text-inverse-on-surface shadow-xl"
+                >
+                    <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-primary text-on-primary">
+                        <MdMarkEmailRead size={14} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-[9px] opacity-80">{t("replyFrom")}</span>
+                        <span className="block text-[10.5px] font-semibold">
+                            {t("yourCode")}{" "}
+                            <span dir="ltr" className="font-mono tracking-[0.18em]">
+                                {secret.slice(0, 3)} {secret.slice(3)}
+                            </span>
+                        </span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-primary/20 px-2 py-0.5 text-[9px] font-semibold">{t("tapToFill")}</span>
+                </button>
+            )}
+        </>
     );
 }

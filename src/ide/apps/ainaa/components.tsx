@@ -65,22 +65,6 @@ export function Radio({ checked }: { checked: boolean }) {
     );
 }
 
-/** M3 Checkbox, checked and unchecked colors both primary */
-export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-    return (
-        <button type="button" role="checkbox" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center gap-2 py-1">
-            <span className={`grid h-[13px] w-[13px] place-items-center rounded-[2px] border-[1.5px] border-primary transition-colors ${checked ? "bg-primary" : ""}`}>
-                {checked && (
-                    <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-on-primary" fill="none" stroke="currentColor" strokeWidth="3.5">
-                        <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                )}
-            </span>
-            <span className="text-[12px] text-primary">{label}</span>
-        </button>
-    );
-}
-
 /** OutlinedTextField with a floating label (LabelledTextField) */
 export function TextField({ label, placeholder, value, onChange, error = false, multiline = false, type = "text", className = "" }: { label: string; placeholder: string; value: string; onChange: (v: string) => void; error?: boolean; multiline?: boolean; type?: string; className?: string }) {
     const [focused, setFocused] = useState(false);

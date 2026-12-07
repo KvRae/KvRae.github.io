@@ -18,7 +18,7 @@ import {
     SupportSheet,
     TopBar,
 } from "./screens.tsx";
-import { ActivatingScreen, OnboardingScreen } from "./flow.tsx";
+import { ActivatingScreen, OnboardingScreen, TurnOffSheet } from "./flow.tsx";
 import { translate } from "./strings.ts";
 import { type Ain, AinContext, type AinState, INITIAL_STATE, PERMISSION_ORDER } from "./state.ts";
 
@@ -42,8 +42,8 @@ export default function AinaaApp({ device, launchKey }: { device: Device; launch
         saved = state;
     }, [state]);
 
-    // Each Run installs it fresh: splash, then the first-run notice. Protection can't be turned off in the
-    // app, so starting over is the only way back to the setup flow.
+    // Each Run installs it fresh: splash, then the first-run notice. Protection only turns off with a code
+    // from customer service (the mock's turn-off sheet), so a Run is the quick way back to the setup flow.
     useEffect(() => {
         if (!launchKey || launchKey === lastLaunch) return;
         lastLaunch = launchKey;
@@ -90,6 +90,20 @@ export default function AinaaApp({ device, launchKey }: { device: Device; launch
         [],
     );
 
+    const turnOffProtection = useCallback(
+        () =>
+            setState((s) => ({
+                ...s,
+                screen: "enable",
+                level: "none",
+                uninstall: false,
+                blocked: [],
+                sheet: null,
+                snack: { text: translate(s.lang)("protectionOff"), toast: true, key: Date.now() },
+            })),
+        [],
+    );
+
     const toggleLang = useCallback(
         () =>
             setState((s) => {
@@ -102,8 +116,8 @@ export default function AinaaApp({ device, launchKey }: { device: Device; launch
 
     const wide = device.rail;
     const ain = useMemo<Ain>(
-        () => ({ state, t, wide, update, set, showSnack, enableProtection, startProtection, finishActivation, toggleLang }),
-        [state, t, wide, update, set, showSnack, enableProtection, startProtection, finishActivation, toggleLang],
+        () => ({ state, t, wide, update, set, showSnack, enableProtection, startProtection, finishActivation, turnOffProtection, toggleLang }),
+        [state, t, wide, update, set, showSnack, enableProtection, startProtection, finishActivation, turnOffProtection, toggleLang],
     );
     const fullScreen = state.screen === "onboarding" || state.screen === "activating";
     const dialog = state.dialog;
@@ -141,6 +155,7 @@ export default function AinaaApp({ device, launchKey }: { device: Device; launch
                     </main>
                     {state.sheet === "support" && <SupportSheet />}
                     {state.sheet === "protect" && <ProtectSheet />}
+                    {state.sheet === "off" && <TurnOffSheet />}
                     {state.drawer && <Drawer />}
                     {dialog?.kind === "first" && <FirstTimeDialog />}
                     {dialog?.kind === "permission" && <PermissionDialog key={dialog.permission} permission={dialog.permission} />}
