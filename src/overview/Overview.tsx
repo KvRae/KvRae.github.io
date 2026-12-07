@@ -56,6 +56,7 @@ import { OutlinedTextField } from "../ide/phone/m3.tsx";
 import { Shape, ShapeDefs, ShapeIcon, VerifiedBadge } from "../ide/phone/shapes.tsx";
 import { clipTo, type Tone, TONE_CLASS, TONES } from "../ide/phone/tones.ts";
 import { SHAPE_NAMES, type ShapeName } from "../utils/shapes.ts";
+import { coverRadius, shapeKeyframes } from "../utils/shapeReveal.ts";
 
 interface OverviewProps {
     /** Switch to the IDE with a given file open */
@@ -739,18 +740,22 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
             return next;
         });
 
-    // The new theme spreads as a circle from the toggle (View Transitions); plain swap where unsupported
+    // The new theme spreads from the toggle (View Transitions); plain swap where unsupported
     const toggleTheme = (e: MouseEvent<HTMLElement>) => {
         if (!document.startViewTransition || prefersReducedMotion()) return applyTheme();
         const r = e.currentTarget.getBoundingClientRect();
         const x = r.left + r.width / 2;
         const y = r.top + r.height / 2;
         const html = document.documentElement;
-        html.style.setProperty("--vt-x", `${x}px`);
-        html.style.setProperty("--vt-y", `${y}px`);
-        html.style.setProperty("--vt-r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
         html.dataset.themeSwap = "";
         const vt = document.startViewTransition(() => flushSync(applyTheme));
+        // The new theme grows from the toggle as a turning sunny shape (M3 Expressive) rather than a circle
+        vt.ready.then(() =>
+            html.animate(
+                shapeKeyframes({ shape: "sunny", x, y, from: 0, to: coverRadius("sunny", x, y), turn: 90 }),
+                { duration: 750, easing: "cubic-bezier(0.2, 0, 0, 1)", pseudoElement: "::view-transition-new(root)" }
+            )
+        );
         vt.finished.finally(() => delete html.dataset.themeSwap);
     };
 

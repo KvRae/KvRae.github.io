@@ -1,10 +1,11 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiChevronRight, FiCode, FiColumns, FiImage, FiX } from "react-icons/fi";
 import { FILE_BY_ID, type IdeFile, type PreviewContext } from "../files.tsx";
 import { TOKEN_CLASS } from "../tokens.ts";
 import FileIcon from "./FileIcon.tsx";
 import PhoneShell from "../phone/PhoneShell.tsx";
-import type { Device } from "../devices.ts";
+import { type Device, foldedForm } from "../devices.ts";
+import { MdDevicesFold } from "react-icons/md";
 import type { AppId } from "../apps.ts";
 import EasyKitchenApp from "../apps/easykitchen/EasyKitchenApp.tsx";
 import AinaaApp from "../apps/ainaa/AinaaApp.tsx";
@@ -113,6 +114,51 @@ function FitDevice({ children }: { children: ReactNode }) {
     );
 }
 
+const FOLD_KEY = "kvrae-folded";
+const FOLD_CLOSE_MS = 620;
+const FOLD_WAKE_MS = 480;
+const FOLD_OPEN_MS = 760;
+
+/**
+ * Folding the foldable: folded, the emulator shows its narrow cover screen (phone layout); unfolded, the big inner
+ * screen. The fold plays in steps (foldPhase): the right half swings closed, then the cover screen wakes; unfolding
+ * swings it open while the frame grows. Kept in localStorage, like the device.
+ */
+function useFold(device: Device) {
+    const [folded, setFolded] = useState(() => localStorage.getItem(FOLD_KEY) === "1");
+    const [phase, setPhase] = useState<Device["foldPhase"]>();
+    const timers = useRef<number[]>([]);
+    useEffect(() => () => timers.current.forEach(clearTimeout), []);
+    const canFold = !!device.cover;
+
+    const toggle = () => {
+        if (!canFold || phase) return;
+        const next = !folded;
+        localStorage.setItem(FOLD_KEY, next ? "1" : "0");
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setFolded(next);
+        if (next) {
+            setPhase("folding");
+            timers.current = [
+                window.setTimeout(() => {
+                    setFolded(true);
+                    setPhase("waking");
+                }, FOLD_CLOSE_MS),
+                window.setTimeout(() => setPhase(undefined), FOLD_CLOSE_MS + FOLD_WAKE_MS),
+            ];
+        } else {
+            setFolded(false);
+            setPhase("unfolding");
+            timers.current = [window.setTimeout(() => setPhase(undefined), FOLD_OPEN_MS)];
+        }
+    };
+
+    const shown = useMemo(() => {
+        const form = canFold && folded ? foldedForm(device) : device;
+        return phase ? { ...form, foldPhase: phase } : form;
+    }, [device, canFold, folded, phase]);
+    return { shown, canFold, folded, busy: !!phase, toggle };
+}
+
 interface PreviewPaneProps {
     file: IdeFile;
     ctx: PreviewContext;
@@ -122,9 +168,11 @@ interface PreviewPaneProps {
     onRunApp: (id: AppId) => void;
 }
 
-function PreviewPane({ file, ctx, launchKey, device, runningApp, onRunApp }: PreviewPaneProps) {
+function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, onRunApp }: PreviewPaneProps) {
     // README is a document; every other preview is the emulator, showing whichever app was run last
     const otherApp = !file.previewIsDocument && runningApp !== "kvrae";
+    const fold = useFold(chosen);
+    const device = fold.shown;
     return (
         <div className="flex h-full flex-col bg-ide-preview">
             <div className="flex h-8 shrink-0 items-center gap-2 border-b border-ide-border px-3 font-mono text-[12.5px] text-ide-muted">
@@ -144,6 +192,18 @@ function PreviewPane({ file, ctx, launchKey, device, runningApp, onRunApp }: Pre
                     </>
                 ) : (
                     file.previewName
+                )}
+                {fold.canFold && !file.previewIsDocument && (
+                    <button
+                        type="button"
+                        onClick={fold.toggle}
+                        disabled={fold.busy}
+                        aria-pressed={fold.folded}
+                        className={`${otherApp ? "" : "ml-auto"} inline-flex shrink-0 items-center gap-1.5 rounded border border-ide-border px-2 py-0.5 font-sans text-[12px] text-ide-text hover:bg-ide-hover disabled:opacity-60`}
+                        title={fold.folded ? "Open the foldable to its big inner screen" : "Fold the device to its cover screen"}
+                    >
+                        <MdDevicesFold size={14} className={fold.folded ? "" : "text-primary"} /> {fold.folded ? "Unfold" : "Fold"}
+                    </button>
                 )}
             </div>
             {file.previewIsDocument ? (

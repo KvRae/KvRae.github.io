@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Toolbar from "./ide/ui/Toolbar.tsx";
 import { APP_BY_ID, APP_KEY, type AppId, DEFAULT_APP, type RunApp } from "./ide/apps.ts";
 import ProjectTree from "./ide/ui/ProjectTree.tsx";
@@ -11,6 +11,8 @@ import BottomPanel, { type BottomTab, type BuildRequest } from "./ide/ui/BottomP
 import StatusBar from "./ide/ui/StatusBar.tsx";
 import SplashScreen, { EXIT_MS, LaunchFill, REVEAL_AT, type SplashChoice, SPLASH_BG } from "./ide/ui/SplashScreen.tsx";
 import TipsDialog from "./ide/ui/TipsDialog.tsx";
+import RewindClock from "./ide/ui/RewindClock.tsx";
+import { coverRadius, revealHole, shapeKeyframes } from "./utils/shapeReveal.ts";
 import SearchEverywhere from "./ide/ui/SearchEverywhere.tsx";
 import { FILE_BY_ID, FILES } from "./ide/files.tsx";
 import Overview from "./overview/Overview.tsx";
@@ -154,6 +156,12 @@ export default function App() {
         return () => window.removeEventListener("pointerdown", onDown, true);
     }, []);
     const [viewSwap, setViewSwap] = useState<{ view: ViewChoice; x: number; y: number; reveal: boolean } | null>(null);
+    // Then a hole in the mode's shape opens from the centre onto the new view
+    const swapRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!viewSwap?.reveal || !swapRef.current) return;
+        revealHole(swapRef.current, viewSwap.view === "ide" ? "cookie9" : "flower", innerWidth / 2, innerHeight / 2, EXIT_MS);
+    }, [viewSwap?.reveal, viewSwap?.view]);
     const swapTimers = useRef<number[]>([]);
     useEffect(() => () => swapTimers.current.forEach(clearTimeout), []);
     const changeView = useCallback((next: ViewChoice) => {
@@ -202,13 +210,45 @@ export default function App() {
         },
         [booting, closing]
     );
-    const startReplay = () => {
+    // After the page has closed, the clock rewinds to the visitor's arrival, then the splash plays again
+    const [rewinding, setRewinding] = useState(false);
+    const afterClose = () => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return startReplay();
+        setRewinding(true);
+    };
+    // The page closes into a turning cookie shape on the clicked control (the launch reveal, backwards)
+    const closeRef = useRef<HTMLDivElement>(null);
+    const afterCloseRef = useRef(afterClose);
+    useEffect(() => {
+        afterCloseRef.current = afterClose;
+    });
+    useLayoutEffect(() => {
+        const el = closeRef.current;
+        if (!closing || !el) return;
+        const w = innerWidth;
+        const h = innerHeight;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const anim = el.animate(
+            shapeKeyframes({ shape: "cookie9", x: closing.x, y: closing.y, from: coverRadius("cookie9", closing.x, closing.y, w, h), to: 0, turn: -120, hole: { w, h } }),
+            { duration: reduced ? 1 : 750, easing: "cubic-bezier(0.6, 0, 0.4, 1)", fill: "forwards" }
+        );
+        let done = false;
+        anim.finished.then(() => {
+            if (!done) afterCloseRef.current();
+        }, () => {});
+        return () => {
+            done = true;
+        };
+    }, [closing]);
+
+    const startReplay = useCallback(() => {
+        setRewinding(false);
         setCovered(true);
         setSplashChoices(FULL_CHOICES);
         setIntroKey((k) => k + 1);
         setBooting(true);
         setClosing(null);
-    };
+    }, []);
 
     const launchFromSplash = useCallback(
         (next: ViewChoice) => {
@@ -541,15 +581,7 @@ export default function App() {
             )}
             {/* Profile ↔ IDE: the mode's launch fill, then the circle opens onto the new view */}
             {viewSwap && (
-                <div
-                    className={`fixed inset-0 z-[90] ${viewSwap.reveal ? "splash-reveal pointer-events-none" : ""}`}
-                    style={
-                        viewSwap.reveal
-                            ? ({ "--reveal-x": "50%", "--reveal-y": "50%", "--reveal-max": `${Math.hypot(innerWidth, innerHeight) / 2}px` } as CSSProperties)
-                            : undefined
-                    }
-                    aria-hidden
-                >
+                <div ref={swapRef} className={`fixed inset-0 z-[90] ${viewSwap.reveal ? "pointer-events-none" : ""}`} aria-hidden>
                     <LaunchFill view={viewSwap.view} x={viewSwap.x} y={viewSwap.y} />
                 </div>
             )}
@@ -557,12 +589,13 @@ export default function App() {
             {booting && <SplashScreen key={introKey} {...splashChoices} onLaunch={launchFromSplash} onDone={finishBoot} />}
             {closing && (
                 <div
+                    ref={closeRef}
                     className="intro-close fixed inset-0 z-[61]"
-                    style={{ backgroundColor: SPLASH_BG, "--reveal-x": `${closing.x}px`, "--reveal-y": `${closing.y}px`, "--reveal-max": `${closing.r}px` } as CSSProperties}
-                    onAnimationEnd={startReplay}
+                    style={{ backgroundColor: SPLASH_BG }}
                     aria-hidden
                 />
             )}
+            {rewinding && <RewindClock onDone={startReplay} />}
         </div>
     );
 }

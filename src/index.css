@@ -8,7 +8,7 @@
     font-display: swap;
 }
 
-/* Phone screens narrower than 240px (Small Phone): tighter navigation, stacked buttons, smaller indents */
+/* Phone screens narrower than 240px (the foldable's cover screen): tighter navigation, stacked buttons, smaller indents */
 @custom-variant compact {
     @container phone (width < 240px) {
         @slot;
@@ -272,6 +272,54 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     to { opacity: 0; transform: translateY(-16px) scale(0.92); filter: blur(8px); }
 }
 
+/* KvRae glitch: every few seconds the word skews and colour-split slices (static clip-paths) jump sideways for a
+   moment. Only transform and opacity animate; steps() makes the jumps crisp. */
+.splash-glitch-host { animation: splash-glitch-host 3.4s 1.4s steps(1, end) infinite; }
+.splash-glitch {
+    opacity: 0;
+    text-shadow: none;
+    animation: splash-glitch-a 3.4s 1.4s steps(1, end) infinite;
+}
+.splash-glitch-a { color: #ff2d6f; clip-path: inset(20% 0 64% 0); }
+.splash-glitch-b { color: #00e5ff; clip-path: inset(62% 0 20% 0); animation-name: splash-glitch-b; }
+.splash-glitch-c { color: #fff; clip-path: inset(45% 0 47% 0); animation-name: splash-glitch-c; }
+@keyframes splash-glitch-host {
+    0% { transform: none; }
+    1% { transform: translateX(1px) skewX(-5deg); }
+    3% { transform: translateX(-2px) skewX(3deg); }
+    5% { transform: none; }
+    7% { transform: translateX(1px) skewX(-2deg); }
+    8%, 100% { transform: none; }
+}
+@keyframes splash-glitch-a {
+    0% { opacity: 0; transform: none; }
+    1% { opacity: 0.75; transform: translate(-4px, 0); }
+    3% { transform: translate(3px, 0); }
+    5% { opacity: 0.75; transform: translate(-2px, 0); }
+    7% { transform: translate(4px, 0); }
+    8%, 100% { opacity: 0; transform: none; }
+}
+@keyframes splash-glitch-b {
+    0% { opacity: 0; transform: none; }
+    1% { opacity: 0.75; transform: translate(4px, 0); }
+    3% { transform: translate(-4px, 0); }
+    5% { opacity: 0.75; transform: translate(2px, 0); }
+    7% { transform: translate(-3px, 0); }
+    8%, 100% { opacity: 0; transform: none; }
+}
+@keyframes splash-glitch-c {
+    0%, 2% { opacity: 0; transform: none; }
+    3% { opacity: 0.9; transform: translateX(7px); }
+    4% { transform: translateX(-5px); }
+    6%, 100% { opacity: 0; transform: none; }
+}
+/* Decrypting into the other name: scrambled letters show in the mono font and the logo's gold */
+.splash-decrypt[data-scramble] { font-family: var(--font-mono); font-weight: 600; color: #f4ce14; }
+@media (prefers-reduced-motion: reduce) {
+    .splash-glitch-host { animation: none; }
+    .splash-glitch { display: none; }
+}
+
 /* A band of the current logo's color sweeps across the name every few seconds */
 .splash-shine {
     color: transparent;
@@ -373,43 +421,41 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     transition: opacity 200ms ease-out;
     opacity: 0 !important;
 }
-/* Background wash: the new logo's tint grows as a circle from the icon */
-.splash-wash {
-    clip-path: circle(0px at var(--wx) var(--wy));
-    animation: splash-wash 1100ms cubic-bezier(0.2, 0, 0, 1) forwards;
-}
-@keyframes splash-wash {
-    to { clip-path: circle(150vmax at var(--wx) var(--wy)); }
-}
+/* Background wash: the new logo's tint grows from the icon in the logo's shape (Web Animations, utils/shapeReveal) */
+.splash-wash { clip-path: inset(50%); }
 
-/* Launch: a circle opens from the Launch button and reveals the IDE underneath */
-@property --reveal-r {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
+/* Launch reveal and Replay intro close: a hole in an M3 Expressive shape (cookie, flower) that opens or closes while
+   turning, as clip-path keyframes from utils/shapeReveal.ts (Web Animations) */
+/* Replay intro, phase 2 (RewindClock): a clock winds back to when the visitor arrived, then implodes into the splash */
+.rewind-ring {
+    opacity: 0;
+    animation: rewind-ring 1100ms cubic-bezier(0.5, 0, 0.9, 0.4) both;
+    animation-delay: var(--delay, 0ms);
 }
-.splash-reveal {
-    -webkit-mask-image: radial-gradient(circle at var(--reveal-x, 50%) var(--reveal-y, 50%), transparent var(--reveal-r), #000 calc(var(--reveal-r) + 1px));
-    mask-image: radial-gradient(circle at var(--reveal-x, 50%) var(--reveal-y, 50%), transparent var(--reveal-r), #000 calc(var(--reveal-r) + 1px));
-    animation: splash-reveal 850ms cubic-bezier(0.55, 0, 0.2, 1) forwards;
+@keyframes rewind-ring {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+    35% { opacity: 1; }
+    to { opacity: 0; transform: translate(-50%, -50%) scale(0.15); }
 }
-@keyframes splash-reveal {
-    to { --reveal-r: var(--reveal-max, 150vmax); }
+.rewind-pop { animation: rewind-pop 550ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes rewind-pop { from { opacity: 0; transform: scale(0.3) rotate(90deg); } }
+.rewind-seal { animation: rewind-seal 1650ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes rewind-seal { to { transform: rotate(-200deg); } }
+.rewind-hand {
+    transform: rotate(var(--a));
+    animation: rewind-hand 1650ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
-/* Replay intro: the reverse of the launch, the IDE closes into a circle on the button that was clicked */
-.intro-close {
-    --reveal-r: var(--reveal-max, 150vmax);
-    -webkit-mask-image: radial-gradient(circle at var(--reveal-x, 50%) var(--reveal-y, 50%), transparent var(--reveal-r), #000 calc(var(--reveal-r) + 1px));
-    mask-image: radial-gradient(circle at var(--reveal-x, 50%) var(--reveal-y, 50%), transparent var(--reveal-r), #000 calc(var(--reveal-r) + 1px));
-    animation: intro-close 750ms cubic-bezier(0.6, 0, 0.4, 1) forwards;
+@keyframes rewind-hand {
+    from { transform: rotate(var(--a)); }
+    to { transform: rotate(var(--to)); }
 }
-@keyframes intro-close {
-    from { --reveal-r: var(--reveal-max, 150vmax); }
-    to { --reveal-r: 0px; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .intro-close { animation-duration: 1ms; }
-}
+.rewind-label { animation: rewind-label 500ms 200ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes rewind-label { from { opacity: 0; transform: translateY(12px); } }
+.rewind-arrows { animation: rewind-arrows 550ms ease-in-out infinite; }
+@keyframes rewind-arrows { 50% { opacity: 0.55; transform: translateX(-5px); } }
+.rewind-out { animation: rewind-out 400ms 1900ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+@keyframes rewind-out { to { opacity: 0; transform: scale(0.2) rotate(-60deg); } }
+
 /* Without @property support the mask never animates, but SplashScreen still unmounts after EXIT_MS */
 
 /* Background: M3 Expressive shapes drifting at the edges (filled, outlined, dotted), each on its own depth */
@@ -1503,19 +1549,13 @@ button.ov-press.rounded-full:active { border-radius: 12px; }
 .ov-nudge-arrow { transition: translate 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .ov-nudge:hover .ov-nudge-arrow { translate: 5px 0; }
 
-/* Theme change: the new scheme spreads as a circle from the toggle (View Transitions API) */
+/* Theme change: the new scheme spreads from the toggle as a turning sunny shape (View Transitions + utils/shapeReveal) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
 }
-::view-transition-new(root) {
-    animation: ov-theme-reveal 700ms cubic-bezier(0.2, 0, 0, 1);
-}
-@keyframes ov-theme-reveal {
-    from { clip-path: circle(0 at var(--vt-x) var(--vt-y)); }
-    to { clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y)); }
-}
+
 html[data-theme-swap] * { transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1616,6 +1656,90 @@ html[data-theme-swap] * { transition: none !important; }
     transition: width 550ms cubic-bezier(0.2, 0, 0, 1), height 550ms cubic-bezier(0.2, 0, 0, 1), border-radius 550ms cubic-bezier(0.2, 0, 0, 1),
         padding 550ms cubic-bezier(0.2, 0, 0, 1), background-color 300ms;
 }
+/* Foldable: the right half swings closed over the hinge (or open again) in 3D. The frame hides its own right half
+   meanwhile (clip-path), so only the flap is seen there; the flap's two faces are the switched-off inner screen
+   and the back of the device with its cover screen. */
+.device-frame.is-folding { clip-path: inset(-120px 50% -120px -120px); }
+.device-frame.is-unfolding { animation: fold-unclip 760ms steps(1, end) both; }
+@keyframes fold-unclip {
+    from { clip-path: inset(-120px 50% -120px -120px); }
+    to { clip-path: none; }
+}
+/* The closing device stays centred: as the right half folds over, the whole device slides by a quarter */
+.device-fold.is-folding { animation: fold-center 620ms cubic-bezier(0.55, 0, 0.35, 1) both; }
+@keyframes fold-center { to { transform: translateX(25%); } }
+.device-fold.is-unfolding { animation: fold-uncenter 760ms cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes fold-uncenter {
+    from { transform: translateX(25%); }
+    85%, to { transform: none; }
+}
+/* The size changes at once while folding (the flap and the wake-up hide it), not with the device-switch animation */
+.device-frame.is-waking, .device-frame.is-unfolding,
+.device-frame.is-waking .device-screen, .device-frame.is-unfolding .device-screen { transition: none; }
+.fold-flap {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 50%;
+    z-index: 5;
+    pointer-events: none;
+    transform-origin: 0 50%;
+    transform-style: preserve-3d;
+}
+.fold-flap.is-closing { animation: fold-close 620ms cubic-bezier(0.55, 0, 0.35, 1) both; }
+.fold-flap.is-opening { animation: fold-open 760ms cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes fold-close {
+    from { transform: perspective(1300px) rotateY(0deg); }
+    to { transform: perspective(1300px) rotateY(-180deg); }
+}
+@keyframes fold-open {
+    from { transform: perspective(1300px) rotateY(-180deg); opacity: 1; }
+    85% { transform: perspective(1300px) rotateY(0deg); opacity: 1; }
+    to { transform: perspective(1300px) rotateY(0deg); opacity: 0; }
+}
+.fold-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    background: #0a0a0b;
+    border: 1px solid #3a3a3c;
+}
+.fold-front { border-left: 0; border-radius: 0 2.2rem 2.2rem 0; padding: 10px 10px 10px 0; }
+.fold-glass {
+    display: block;
+    height: 100%;
+    border-radius: 0 1.75rem 1.75rem 0;
+    background: linear-gradient(90deg, #020203, #0d0d10 70%, #16161a);
+}
+.fold-back { transform: rotateY(180deg); border-right: 0; border-radius: 2.2rem 0 0 2.2rem; padding: 8px 0 8px 8px; }
+.fold-cover {
+    display: block;
+    height: 100%;
+    border-radius: 1.9rem 0 0 1.9rem;
+    background: linear-gradient(120deg, #1a1a1f, #08080a 55%, #121216);
+}
+/* The face turning away from the light darkens as it goes */
+.fold-flap.is-closing .fold-front::after,
+.fold-flap.is-opening .fold-back::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #000;
+    animation: fold-dim 620ms cubic-bezier(0.55, 0, 0.35, 1) both;
+}
+@keyframes fold-dim { from { opacity: 0; } to { opacity: 0.7; } }
+.fold-shade { animation: fold-shade 620ms cubic-bezier(0.55, 0, 0.35, 1) both; }
+@keyframes fold-shade { from { opacity: 0; } to { opacity: 0.6; } }
+.fold-wake { animation: fold-wake 480ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes fold-wake { from { opacity: 0.85; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .fold-flap, .fold-shade, .fold-wake { display: none; }
+    .device-fold.is-folding, .device-fold.is-unfolding { animation: none; }
+    .device-frame.is-folding, .device-frame.is-unfolding { clip-path: none; animation: none; }
+}
+
 .device-menu {
     animation: device-menu-in 160ms cubic-bezier(0.2, 0, 0, 1) both;
 }

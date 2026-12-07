@@ -9,6 +9,7 @@ import SplashParticles from "./SplashParticles.tsx";
 import { about, profile } from "../../utils/content.ts";
 import { FILES } from "../files.tsx";
 import { type ShapeName, shapePath } from "../../utils/shapes.ts";
+import { coverRadius, revealHole, shapeKeyframes } from "../../utils/shapeReveal.ts";
 import type { ViewChoice } from "../../overview/WelcomeDialog.tsx";
 
 const kotlinCount = FILES.filter((f) => f.lang === "kotlin").length;
@@ -103,6 +104,85 @@ export const EXIT_MS = 850;
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Kotlin mark (the language's gradient "K" square), used to show the stack while loading */
+/** The K title's two names: the alias, then the first name it decrypts into after each glitch */
+const K_NAMES = [FACE_TITLE.k, about.fullName.trim().split(/\s+/)[0]];
+const DECRYPT_GLYPHS = "0101010110#$%&@<>/\\*+=?";
+const DECRYPT_START = 280; // the glitch burst is over
+const DECRYPT_TICK = 55;
+const DECRYPT_SETTLE = 220; // the first letter locks in, then one more every DECRYPT_STEP
+const DECRYPT_STEP = 110;
+
+/**
+ * The KvRae title: glitches every few seconds (CSS, `splash-glitch-*`), and right after each glitch decrypts into the
+ * other name (KvRae → Karam → KvRae…). Letters flicker through binary and symbols in the mono font, then lock in from
+ * left to right. The glitch animation's own start/iteration events drive it, so the two stay in step; the scramble
+ * frames are written straight to the letters, so the component re-renders only once per name.
+ */
+function GlitchName({ names, rgb, letterDelay }: { names: string[]; rgb: string; letterDelay: (i: number) => number }) {
+    const [index, setIndex] = useState(0);
+    const letters = useRef<(HTMLSpanElement | null)[]>([]);
+    const timer = useRef(0);
+    useEffect(() => () => clearTimeout(timer.current), []);
+    const shown = names[index];
+
+    const decrypt = () => {
+        const next = (index + 1) % names.length;
+        const target = names[next];
+        if (target.length !== shown.length) return setIndex(next); // the scramble swaps letters in place
+        clearTimeout(timer.current);
+        const begin = performance.now() + DECRYPT_START;
+        const frame = () => {
+            const t = performance.now() - begin;
+            let done = true;
+            target.split("").forEach((ch, i) => {
+                const el = letters.current[i];
+                if (!el) return;
+                if (t >= DECRYPT_SETTLE + i * DECRYPT_STEP) {
+                    el.textContent = ch;
+                    el.removeAttribute("data-scramble");
+                } else {
+                    done = false;
+                    el.textContent = DECRYPT_GLYPHS[Math.floor(Math.random() * DECRYPT_GLYPHS.length)];
+                    el.setAttribute("data-scramble", "");
+                }
+            });
+            if (done) setIndex(next);
+            else timer.current = window.setTimeout(frame, DECRYPT_TICK);
+        };
+        timer.current = window.setTimeout(frame, DECRYPT_START);
+    };
+    const onGlitch = (e: { animationName: string }) => {
+        if (e.animationName === "splash-glitch-host") decrypt();
+    };
+
+    return (
+        <span className="splash-glitch-host relative flex" aria-hidden onAnimationStart={onGlitch} onAnimationIteration={onGlitch}>
+            {shown.split("").map((ch, i) => (
+                <span
+                    key={i}
+                    ref={(el) => {
+                        letters.current[i] = el;
+                    }}
+                    className="splash-rise splash-letter splash-decrypt inline-block"
+                    style={{ animationDelay: `${letterDelay(i)}ms` }}
+                >
+                    {ch}
+                </span>
+            ))}
+            {/* Colour-split slices that jump sideways during the glitch (transform/opacity only) */}
+            {(["a", "b", "c"] as const).map((layer) => (
+                <span key={layer} className={`splash-glitch splash-glitch-${layer} pointer-events-none absolute inset-0`}>
+                    {shown}
+                </span>
+            ))}
+            {/* A band of the logo's color sweeps across the word */}
+            <span className="splash-shine pointer-events-none absolute inset-0" style={{ "--shine": `rgba(${rgb},0.95)` } as CSSProperties}>
+                {shown}
+            </span>
+        </span>
+    );
+}
+
 function KotlinMark({ className }: { className: string }) {
     return (
         <svg viewBox="0 0 24 24" className={className} aria-hidden>
@@ -396,7 +476,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
         e.currentTarget.parentElement?.style.setProperty("--my", "0px");
     };
     // Color washes: each logo change grows a circle of its tint from the icon over the previous one
-    const [washes, setWashes] = useState<{ id: number; color: string; x: number; y: number }[]>([]);
+    const [washes, setWashes] = useState<{ id: number; color: string; x: number; y: number; shape: ShapeName }[]>([]);
     const barRef = useRef<SVGSVGElement>(null);
     const ready = step >= STEPS.length;
 
@@ -454,6 +534,13 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
         return () => clearTimeout(id);
     }, [exit, reduced, onDone]);
 
+    // The reveal: a hole in the mode's shape (cookie for the IDE, flower for the profile) opens from the centre,
+    // where the terminal or résumé card sits, turning as it grows until the splash is gone
+    useEffect(() => {
+        if (!exit?.reveal || reduced || !rootRef.current) return;
+        revealHole(rootRef.current, exit.view === "ide" ? "cookie9" : "flower", window.innerWidth / 2, window.innerHeight / 2, EXIT_MS);
+    }, [exit?.reveal, exit?.view, reduced]);
+
     const launch = (view: ViewChoice) => (e: MouseEvent<HTMLElement>) => {
         e.stopPropagation();
         const r = e.currentTarget.getBoundingClientRect();
@@ -477,7 +564,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
         const x = r ? r.left + r.width / 2 : window.innerWidth / 2;
         const y = r ? r.top + r.height / 2 : window.innerHeight * 0.42;
         // Keep the last two: the newest grows over the previous one, older ones are fully covered
-        setWashes((w) => [...w.slice(-1), { id: performance.now(), color: FACE_BG[face], x, y }]);
+        setWashes((w) => [...w.slice(-1), { id: performance.now(), color: FACE_BG[face], x, y, shape: FACE_SHAPE[face] }]);
         if (reduced) return;
         // The progress bar glows once in the new color (the particle burst lives in SplashParticles)
         barRef.current?.animate(
@@ -499,14 +586,8 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
         <div
             ref={rootRef}
             onPointerMove={onPointerMove}
-            className={`splash-root fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden ${ready ? "" : "cursor-pointer"} ${
-                exit?.reveal ? "splash-reveal" : ""
-            }`}
-            style={{
-                backgroundColor: FACE_BG.k,
-                // The circle opens from the centre, where the terminal or résumé card sits, and just reaches the corners
-                ...(exit?.reveal ? ({ "--reveal-x": "50%", "--reveal-y": "50%", "--reveal-max": `${Math.hypot(window.innerWidth, window.innerHeight) / 2}px` } as CSSProperties) : {}),
-            }}
+            className={`splash-root fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden ${ready ? "" : "cursor-pointer"}`}
+            style={{ backgroundColor: FACE_BG.k }}
             onClick={ready ? undefined : skip}
             role="status"
             aria-live="polite"
@@ -515,8 +596,18 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
             {washes.map((w) => (
                 <div
                     key={w.id}
+                    ref={(el) => {
+                        // The new tint grows from the icon in the logo's own M3 Expressive shape, turning as it goes
+                        if (!el || el.dataset.washed) return;
+                        el.dataset.washed = "";
+                        el.animate(shapeKeyframes({ shape: w.shape, x: w.x, y: w.y, from: 0, to: coverRadius(w.shape, w.x, w.y), turn: 100 }), {
+                            duration: 1100,
+                            easing: "cubic-bezier(0.2, 0, 0, 1)",
+                            fill: "forwards",
+                        });
+                    }}
                     className="splash-wash pointer-events-none absolute inset-0"
-                    style={{ backgroundColor: w.color, "--wx": `${w.x}px`, "--wy": `${w.y}px` } as CSSProperties}
+                    style={{ backgroundColor: w.color }}
                     aria-hidden
                 />
             ))}
@@ -589,21 +680,21 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                             ))}
                         </span>
                     )}
-                    <span key={face} className="relative flex" aria-hidden>
-                        {FACE_TITLE[face].split("").map((ch, i) => (
-                            <span
-                                key={i}
-                                className="splash-rise splash-letter inline-block"
-                                style={{ animationDelay: `${step < 1 ? 500 + i * 70 : 220 + i * 45}ms` }}
-                            >
-                                {ch}
+                    {face === "k" ? (
+                        <GlitchName key={face} names={K_NAMES} rgb={rgb} letterDelay={(i) => (step < 1 ? 500 + i * 70 : 220 + i * 45)} />
+                    ) : (
+                        <span key={face} className="relative flex" aria-hidden>
+                            {FACE_TITLE[face].split("").map((ch, i) => (
+                                <span key={i} className="splash-rise splash-letter inline-block" style={{ animationDelay: `${step < 1 ? 500 + i * 70 : 220 + i * 45}ms` }}>
+                                    {ch}
+                                </span>
+                            ))}
+                            {/* A band of the logo's color sweeps across the word */}
+                            <span className="splash-shine pointer-events-none absolute inset-0" style={{ "--shine": `rgba(${rgb},0.95)` } as CSSProperties}>
+                                {FACE_TITLE[face]}
                             </span>
-                        ))}
-                        {/* A band of the logo's color sweeps across the word */}
-                        <span className="splash-shine pointer-events-none absolute inset-0" style={{ "--shine": `rgba(${rgb},0.95)` } as CSSProperties}>
-                            {FACE_TITLE[face]}
                         </span>
-                    </span>
+                    )}
                 </h1>
                 <div className="splash-rise relative mt-3 h-14 w-[min(28rem,100vw)] overflow-hidden px-6 sm:w-[38rem]" style={{ animationDelay: "850ms" }}>
                     {prevCaption && prevCaption.face !== face && (

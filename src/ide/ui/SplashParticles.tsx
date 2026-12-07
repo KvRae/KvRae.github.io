@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { SHAPE_NAMES, shapePath } from "../../utils/shapes.ts";
 
 export type ParticleFace = "k" | "android" | "kotlin" | "java" | "kmp";
 
@@ -31,11 +30,11 @@ interface Particle {
     fade: number;
     dying: boolean;
     burst: boolean;
-    /** M3 Expressive form: which shape, filled or outlined, and how it turns */
-    shape: number;
-    outline: boolean;
+    /** Binary digit (0 or 1), bright or faint; it sways a little and flips now and then */
+    bit: number;
+    faint: boolean;
     rot: number;
-    rotSpeed: number;
+    nextFlip: number;
 }
 
 const FADE_IN = 0.7; // seconds
@@ -44,35 +43,28 @@ const BURST_COUNT = 24;
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
 const SPRITE = 64;
-const SHAPE_PATHS = SHAPE_NAMES.map((name) => shapePath(name));
+const BIT_FONT = '600 40px "Fira Code", ui-monospace, monospace';
 
 /**
- * An M3 Expressive shape (cookie, flower, sunny, squircle…) with a soft glow, filled or outlined, drawn once per
- * colour and stamped with drawImage (much cheaper than drawing paths with shadowBlur every frame)
+ * A binary digit with a soft glow, bright or faint, drawn once per colour and stamped with drawImage (much cheaper
+ * than drawing text with shadowBlur every frame)
  */
-function makeShapeSprite(rgb: string, path: string, outline: boolean) {
+function makeBitSprite(rgb: string, bit: number, faint: boolean) {
     const c = document.createElement("canvas");
     c.width = c.height = SPRITE;
     const g = c.getContext("2d")!;
-    const inner = SPRITE * 0.62;
-    g.translate((SPRITE - inner) / 2, (SPRITE - inner) / 2);
-    g.scale(inner / 200, inner / 200);
+    g.font = BIT_FONT;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
     g.shadowColor = `rgba(${rgb},0.9)`;
-    g.shadowBlur = 9;
-    const shape = new Path2D(path);
-    if (outline) {
-        g.strokeStyle = `rgba(${rgb},0.95)`;
-        g.lineWidth = 16;
-        g.stroke(shape);
-    } else {
-        g.fillStyle = `rgba(${rgb},0.95)`;
-        g.fill(shape);
-    }
+    g.shadowBlur = faint ? 6 : 10;
+    g.fillStyle = `rgba(${rgb},${faint ? 0.55 : 0.95})`;
+    g.fillText(String(bit), SPRITE / 2, SPRITE / 2 + 2);
     return c;
 }
 
 /**
- * Splash background particles on one canvas, as small turning M3 Expressive shapes. Each logo has its own motion:
+ * Splash background particles on one canvas, as floating binary digits (0 and 1) that flip now and then. Each logo has its own motion:
  * K sparks rise, Android particles orbit the icon, Kotlin streaks flow diagonally, Java steam curls upward.
  * When the logo changes the old particles fade out, the new pattern fades in and a burst leaves the icon.
  */
@@ -89,10 +81,16 @@ export default function SplashParticles({ face, getOrigin }: { face: ParticleFac
         const ctx = canvas?.getContext("2d");
         if (!canvas || !ctx) return;
 
-        // sprites[face][shape][outline ? 1 : 0]
-        const sprites = Object.fromEntries(
-            (Object.keys(COLORS) as ParticleFace[]).map((f) => [f, SHAPE_PATHS.map((path) => [makeShapeSprite(COLORS[f], path, false), makeShapeSprite(COLORS[f], path, true)])])
-        ) as Record<ParticleFace, HTMLCanvasElement[][]>;
+        // sprites[face][bit][faint ? 1 : 0]; drawn again once the mono font has loaded
+        const makeSprites = () =>
+            Object.fromEntries(
+                (Object.keys(COLORS) as ParticleFace[]).map((f) => [f, [0, 1].map((bit) => [makeBitSprite(COLORS[f], bit, false), makeBitSprite(COLORS[f], bit, true)])])
+            ) as Record<ParticleFace, HTMLCanvasElement[][]>;
+        let sprites = makeSprites();
+        let disposed = false;
+        document.fonts?.load(BIT_FONT).then(() => {
+            if (!disposed) sprites = makeSprites();
+        });
         let w = 0;
         let h = 0;
         let origin = { x: 0, y: 0 };
@@ -117,7 +115,7 @@ export default function SplashParticles({ face, getOrigin }: { face: ParticleFac
         const make = (mode: ParticleFace, initial: boolean): Particle => {
             const p: Particle = {
                 mode, x: 0, y: 0, vx: 0, vy: 0, size: rand(1.5, 3.2), age: initial ? rand(0, 2) : 0, life: Infinity, seed: rand(0, 1000), angle: 0, radius: 0, spin: 0, fade: 1, dying: false, burst: false,
-                shape: Math.floor(rand(0, SHAPE_PATHS.length)), outline: Math.random() < 0.35, rot: rand(0, Math.PI * 2), rotSpeed: rand(-1.4, 1.4),
+                bit: Math.random() < 0.5 ? 0 : 1, faint: Math.random() < 0.35, rot: 0, nextFlip: rand(0.6, 3),
             };
             switch (mode) {
                 case "k": // sparks rising from below
@@ -262,14 +260,18 @@ export default function SplashParticles({ face, getOrigin }: { face: ParticleFac
                     continue;
                 }
 
+                if (p.age > p.nextFlip) {
+                    p.bit = 1 - p.bit;
+                    p.nextFlip = p.age + rand(0.8, 3.5);
+                }
                 if (alpha > 0.01) {
-                    const s = size * 6; // the sprite includes the glow around the shape
-                    p.rot += p.rotSpeed * dt;
+                    const s = size * 8; // the sprite includes the glow around the digit
+                    p.rot = Math.sin(p.age * 0.9 + p.seed) * 0.16; // a gentle sway: the digits float upright
                     ctx.globalAlpha = Math.min(alpha, 1);
                     ctx.save();
                     ctx.translate(p.x, p.y);
                     ctx.rotate(p.rot);
-                    ctx.drawImage(sprites[p.mode][p.shape][p.outline ? 1 : 0], -s / 2, -s / 2, s, s);
+                    ctx.drawImage(sprites[p.mode][p.bit][p.faint ? 1 : 0], -s / 2, -s / 2, s, s);
                     ctx.restore();
                 }
                 alive.push(p);
@@ -291,6 +293,7 @@ export default function SplashParticles({ face, getOrigin }: { face: ParticleFac
         window.addEventListener("resize", resize);
         document.addEventListener("visibilitychange", onVisibility);
         return () => {
+            disposed = true;
             cancelAnimationFrame(frame);
             window.removeEventListener("resize", resize);
             document.removeEventListener("visibilitychange", onVisibility);

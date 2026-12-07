@@ -53,10 +53,14 @@ export default function PhoneMockup({
     const time = useTunisClock();
     const tablet = device.id === "tablet";
 
+    const phase = device.foldPhase;
+
     return (
+        // The wrapper always renders (so the screen never remounts); the fold flap swings over it
+        <div className={`device-fold relative shrink-0 ${phase ? `is-${phase}` : ""}`}>
         <div
             data-tour="phone"
-            className={`device-frame relative shrink-0 border border-[#3a3a3c] bg-[#0a0a0b] shadow-[0_30px_80px_-20px_rgba(244,206,20,0.25)] ${device.frame} ${className}`}
+            className={`device-frame relative shrink-0 border border-[#3a3a3c] bg-[#0a0a0b] shadow-[0_30px_80px_-20px_rgba(244,206,20,0.25)] ${device.frame} ${phase ? `is-${phase}` : ""} ${className}`}
         >
             {/* Tablets keep the camera in the bezel */}
             {tablet && <span className="absolute left-1/2 top-[5px] h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#1c1c1f] ring-1 ring-white/10" />}
@@ -92,7 +96,24 @@ export default function PhoneMockup({
                 {/* Foldable hinge crease */}
                 {device.fold && <span className="pointer-events-none absolute inset-y-0 left-1/2 w-6 -translate-x-1/2 bg-gradient-to-r from-transparent via-black/15 to-transparent" aria-hidden />}
                 {overlay}
+                {/* Folding: the half that stays dims as the other closes over it; waking: the cover screen turns on */}
+                {phase === "folding" && <span className="fold-shade pointer-events-none absolute inset-0 z-50 bg-black" aria-hidden />}
+                {phase === "waking" && <span className="fold-wake pointer-events-none absolute inset-0 z-50 bg-black" aria-hidden />}
             </div>
+        </div>
+        {(phase === "folding" || phase === "unfolding") && (
+            <span className={`fold-flap ${phase === "folding" ? "is-closing" : "is-opening"}`} aria-hidden>
+                {/* Inner side: the right half of the big screen, switched off */}
+                <span className="fold-face fold-front">
+                    <span className="fold-glass" />
+                </span>
+                {/* Outer side: the back of the device with its cover screen */}
+                <span className="fold-face fold-back">
+                    <span className="fold-cover" />
+                    <span className="absolute left-1/2 top-3 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-black ring-1 ring-white/10" />
+                </span>
+            </span>
+        )}
         </div>
     );
 }
