@@ -6,7 +6,8 @@ import { MdLaptop, MdPhoneAndroid, MdPhoneIphone } from "react-icons/md";
 import { K_PATH } from "../../components/logoPath.ts";
 import AndroidHead from "../../components/AndroidHead.tsx";
 import SplashParticles from "./SplashParticles.tsx";
-import { about, profile } from "../../utils/content.ts";
+import ModeMini from "./ModePreview.tsx";
+import { about, currentRole, profile } from "../../utils/content.ts";
 import { FILES } from "../files.tsx";
 import { type ShapeName, shapePath } from "../../utils/shapes.ts";
 import { coverRadius, revealHole, shapeKeyframes } from "../../utils/shapeReveal.ts";
@@ -79,9 +80,23 @@ function LoadingIndicator({ color }: { color: string }) {
 }
 
 /** The two ways in, presented as modes: who each one is for and what it shows */
-const MODES: Record<ViewChoice, { icon: IconType; text: string; tag: string; shape: ShapeName }> = {
-    ide: { icon: FiCode, text: "My profile as an Android project: code, live phone previews, a terminal and a career log.", tag: "for developers", shape: "cookie9" },
-    overview: { icon: FiBriefcase, text: "The plain version: who I am, my apps, experience and how to reach me. No code, no jargon.", tag: "for everyone, keep it simple", shape: "flower" },
+const MODES: Record<ViewChoice, { icon: IconType; text: string; tag: string; shape: ShapeName; preview: string; previewText: string }> = {
+    ide: {
+        icon: FiCode,
+        text: "My profile as an Android project: code, live phone previews, a terminal and a career log.",
+        tag: "for developers",
+        shape: "cookie9",
+        preview: "An IDE",
+        previewText: "Code, a live phone emulator and my career log",
+    },
+    overview: {
+        icon: FiBriefcase,
+        text: "The plain version: who I am, my apps, experience and how to reach me. No code, no jargon.",
+        tag: "for everyone, keep it simple",
+        shape: "flower",
+        preview: "A one-page profile",
+        previewText: "About me, my apps, experience and contact",
+    },
 };
 
 /** The splash's starting background: the Replay intro close fades into it */
@@ -98,6 +113,7 @@ const FACE_BG: Record<Face, string> = {
 
 const ENTRANCE_MS = 1100; // icon spring + K draw before the steps start
 const STEP_MS = 1900; // long enough to read each logo's caption
+const K_EXTRA_MS = 700; // the K step also holds KvRae → Karam and its job title, so the real one can be read
 export const REVEAL_AT = 1250; // the mode's colour fills the screen and plays its moment, then the view opens
 export const EXIT_MS = 850;
 
@@ -457,6 +473,10 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
     const [prevCaption, setPrevCaption] = useState<{ face: Face; id: number } | null>(null);
     // Which K name is showing (0: KvRae, 1: Karam), for the caption under it
     const [kName, setKName] = useState(0);
+    const kCaption = kName === 0 ? about.aliasRole : (currentRole?.role ?? about.role);
+    // What leaves when the logo changes is what was on screen (for K: the name and title it had got to)
+    const outTitle = (f: Face) => (f === "k" ? K_NAMES[kName] : FACE_TITLE[f]);
+    const outCaption = (f: Face) => (f === "k" ? kCaption : FACE_CAPTION[f].text);
 
     // Pointer parallax: --px/--py in [-1, 1] drive the tilt, glare, grid and glow (no re-render)
     const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -488,7 +508,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
 
     useEffect(() => {
         if (ready) return;
-        const delay = step === -1 ? (reduced ? 100 : ENTRANCE_MS) : reduced ? 150 : STEP_MS;
+        const delay = step === -1 ? (reduced ? 100 : ENTRANCE_MS) : reduced ? 150 : STEP_MS + (step === 0 ? K_EXTRA_MS : 0);
         const id = setTimeout(() => setStep((s) => s + 1), delay);
         return () => clearTimeout(id);
     }, [step, ready, reduced]);
@@ -544,6 +564,14 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
         if (!exit?.reveal || reduced || !rootRef.current) return;
         revealHole(rootRef.current, exit.view === "ide" ? "cookie9" : "flower", window.innerWidth / 2, window.innerHeight / 2, EXIT_MS);
     }, [exit?.reveal, exit?.view, reduced]);
+
+    // Hovering a mode card swaps its text for a miniature of the screen it opens (fade); each hover replays it
+    const [hovered, setHovered] = useState<{ view: ViewChoice | null; id: number }>({ view: null, id: 0 });
+    const showPreview = (view: ViewChoice) => (e: PointerEvent<HTMLElement>) => {
+        if (e.pointerType !== "mouse" || launchedRef.current) return;
+        setHovered((h) => (h.view === view ? h : { view, id: h.id + 1 }));
+    };
+    const hidePreview = () => setHovered((h) => (h.view ? { ...h, view: null } : h));
 
     const launch = (view: ViewChoice) => (e: MouseEvent<HTMLElement>) => {
         e.stopPropagation();
@@ -603,12 +631,20 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                     ref={(el) => {
                         // The new tint grows from the icon in the logo's own M3 Expressive shape, turning as it goes
                         if (!el || el.dataset.washed) return;
-                        el.dataset.washed = "";
-                        el.animate(shapeKeyframes({ shape: w.shape, x: w.x, y: w.y, from: 0, to: coverRadius(w.shape, w.x, w.y), turn: 100 }), {
+                        el.dataset.washed = "1"; // non-empty: the ref runs again on every render
+                        const anim = el.animate(shapeKeyframes({ shape: w.shape, x: w.x, y: w.y, from: 0, to: coverRadius(w.shape, w.x, w.y), turn: 100 }), {
                             duration: 1100,
                             easing: "cubic-bezier(0.2, 0, 0, 1)",
                             fill: "forwards",
                         });
+                        // Once it covers the screen it becomes a plain layer and the washes under it go: a finished
+                        // clip-path animation left filling can be redrawn mid-way by Chrome (e.g. when the caption
+                        // blurs), which flashed the previous logo's tint (KMP purple) on the final screen
+                        anim.onfinish = () => {
+                            el.style.clipPath = "none";
+                            anim.cancel();
+                            setWashes((ws) => ws.filter((x) => x.id >= w.id));
+                        };
                     }}
                     className="splash-wash pointer-events-none absolute inset-0"
                     style={{ backgroundColor: w.color }}
@@ -677,7 +713,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                 >
                     {prevCaption && prevCaption.face !== face && (
                         <span key={`out-${prevCaption.id}`} className="absolute inset-0 flex items-center justify-center" aria-hidden>
-                            {FACE_TITLE[prevCaption.face].split("").map((ch, i) => (
+                            {outTitle(prevCaption.face).split("").map((ch, i) => (
                                 <span key={i} className="splash-letter-out inline-block" style={{ animationDelay: `${i * 22}ms` }}>
                                     {ch}
                                 </span>
@@ -708,7 +744,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                             style={{ color: FACE_CAPTION[prevCaption.face].color }}
                             aria-hidden
                         >
-                            {FACE_CAPTION[prevCaption.face].text}
+                            {outCaption(prevCaption.face)}
                         </p>
                     )}
                     <p
@@ -718,10 +754,10 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                         aria-live="polite"
                     >
                         {face === "k" ? (
-                            // KvRae gets the joke job title, Karam the real tagline; they cross-fade like the names
+                            // KvRae gets the joke job title, Karam the real one; they cross-fade like the names
                             <span className="avatar-name">
                                 <span data-on={kName === 0} aria-hidden={kName !== 0}>{about.aliasRole}</span>
-                                <span data-on={kName !== 0} aria-hidden={kName === 0}>{FACE_CAPTION.k.text}</span>
+                                <span data-on={kName !== 0} aria-hidden={kName === 0}>{currentRole?.role ?? about.role}</span>
                             </span>
                         ) : (
                             FACE_CAPTION[face].text
@@ -744,25 +780,49 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                                             type="button"
                                             onClick={launch(choice.view)}
                                             onPointerMove={magnet}
-                                            onPointerLeave={unmagnet}
-                                            className={`splash-mode m3x-press group relative flex w-[min(19rem,calc(100vw-3rem))] items-center gap-4 overflow-hidden rounded-[32px] p-4 pr-5 text-left outline-none hover:scale-[1.03] active:rounded-[22px] focus-visible:ring-4 focus-visible:ring-primary/40 sm:flex-col sm:items-start sm:p-5 ${
+                                            onPointerEnter={showPreview(choice.view)}
+                                            onPointerLeave={(e) => {
+                                                unmagnet(e);
+                                                hidePreview();
+                                            }}
+                                            className={`splash-mode m3x-press group relative flex w-[min(19rem,calc(100vw-3rem))] overflow-hidden rounded-[32px] p-4 pr-5 text-left outline-none hover:scale-[1.03] active:rounded-[22px] focus-visible:ring-4 focus-visible:ring-primary/40 sm:p-5 ${
                                                 main ? "splash-launch bg-primary text-on-primary" : "bg-white/[0.07] text-white ring-1 ring-white/10 hover:bg-white/[0.11]"
                                             }`}
                                         >
-                                            <span className="relative grid h-14 w-14 shrink-0 place-items-center">
-                                                <svg viewBox="0 0 200 200" className={`m3x-wiggle absolute inset-0 h-full w-full ${main ? "fill-on-primary/15" : "fill-white/10"}`} aria-hidden>
-                                                    <path d={shapePath(mode.shape)} />
-                                                </svg>
-                                                <mode.icon size={24} className="relative" />
-                                            </span>
-                                            <span className="min-w-0 flex-1">
-                                                <span className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
-                                                    {choice.label}
-                                                    <FiArrowRight className="transition-transform duration-300 group-hover:translate-x-1" />
+                                            {/* The whole card, or on hover a mini preview of the screen it opens with a line saying what
+                                                it is, in the same spot (cross-fade) */}
+                                            <span className="mode-swap grid w-full">
+                                                <span className="mode-swap-text flex items-center gap-4 sm:flex-col sm:items-start" data-on={hovered.view !== choice.view}>
+                                                    <span className="relative grid h-14 w-14 shrink-0 place-items-center">
+                                                        <svg viewBox="0 0 200 200" className={`m3x-wiggle absolute inset-0 h-full w-full ${main ? "fill-on-primary/15" : "fill-white/10"}`} aria-hidden>
+                                                            <path d={shapePath(mode.shape)} />
+                                                        </svg>
+                                                        <mode.icon size={24} className="relative" />
+                                                    </span>
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+                                                            {choice.label}
+                                                            <FiArrowRight className="transition-transform duration-300 group-hover:translate-x-1" />
+                                                        </span>
+                                                        <span className={`mt-1 block text-sm leading-5 ${main ? "text-on-primary/80" : "text-ide-muted"}`}>{mode.text}</span>
+                                                        <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[11.5px] ${main ? "bg-on-primary/10" : "bg-white/[0.06] text-ide-muted"}`}>
+                                                            {mode.tag}
+                                                        </span>
+                                                    </span>
                                                 </span>
-                                                <span className={`mt-1 block text-sm leading-5 ${main ? "text-on-primary/80" : "text-ide-muted"}`}>{mode.text}</span>
-                                                <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[11.5px] ${main ? "bg-on-primary/10" : "bg-white/[0.06] text-ide-muted"}`}>
-                                                    {mode.tag}
+                                                <span className="mode-swap-mini hidden flex-col gap-2.5 sm:[@media(hover:hover)]:flex" data-on={hovered.view === choice.view} aria-hidden>
+                                                    <span className="relative aspect-[2/1] w-full shrink-0 overflow-hidden rounded-[18px]">
+                                                        <span className="absolute inset-0">
+                                                            {hovered.view === choice.view && <ModeMini view={choice.view} playKey={hovered.id} />}
+                                                        </span>
+                                                    </span>
+                                                    <span className="block shrink-0 px-1 pb-1">
+                                                        <span className="flex items-center gap-1.5 text-[15px] font-extrabold leading-5 tracking-tight">
+                                                            <mode.icon size={14} />
+                                                            {mode.preview}
+                                                        </span>
+                                                        <span className={`block text-[12.5px] leading-4 ${main ? "text-on-primary/75" : "text-ide-muted"}`}>{mode.previewText}</span>
+                                                    </span>
                                                 </span>
                                             </span>
                                         </button>

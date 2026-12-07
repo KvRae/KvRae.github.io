@@ -272,13 +272,28 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     to { opacity: 0; transform: translateY(-16px) scale(0.92); filter: blur(8px); }
 }
 
+/* Mode cards: on hover the text fades out and a mini preview of the screen (ModePreview) fades in, same spot */
+.mode-swap > * { grid-area: 1 / 1; transition: opacity 260ms ease-out, transform 360ms cubic-bezier(0.2, 0, 0, 1), filter 260ms ease-out; }
+.mode-swap-text[data-on="false"] { opacity: 0; transform: translateY(-6px); filter: blur(4px); }
+.mode-swap-mini { min-height: 0; }
+.mode-swap-mini[data-on="false"] { opacity: 0; transform: scale(0.96); }
+.mode-swap-mini[data-on="true"] { transition-delay: 60ms; }
+.splash-mini-in { animation: splash-mini-in 420ms cubic-bezier(0.34, 1.4, 0.64, 1) both; animation-delay: calc(var(--i, 0) * 45ms + 80ms); }
+@keyframes splash-mini-in { from { opacity: 0; transform: translateY(6px) scale(0.9); } }
+.splash-mini-type { transform-origin: left; animation: splash-mini-type 240ms cubic-bezier(0.2, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
+@keyframes splash-mini-type { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+    .mode-swap > * { transition: opacity 150ms; transform: none !important; filter: none !important; }
+    .splash-mini-in, .splash-mini-type { animation: none; }
+}
+
 /* KvRae glitch: every few seconds the word skews and colour-split slices (static clip-paths) jump sideways for a
    moment. Only transform and opacity animate; steps() makes the jumps crisp. */
-.splash-glitch-host { animation: splash-glitch-host 3.4s 1.4s steps(1, end) infinite; }
+.splash-glitch-host { animation: splash-glitch-host 3.4s 1.15s steps(1, end) infinite; }
 .splash-glitch {
     opacity: 0;
     text-shadow: none;
-    animation: splash-glitch-a 3.4s 1.4s steps(1, end) infinite;
+    animation: splash-glitch-a 3.4s 1.15s steps(1, end) infinite;
 }
 .splash-glitch-a { color: #ff2d6f; clip-path: inset(20% 0 64% 0); }
 .splash-glitch-b { color: #00e5ff; clip-path: inset(62% 0 20% 0); animation-name: splash-glitch-b; }
