@@ -21,7 +21,11 @@
       "LiveKit",
       "MapLibre",
       "Node.js",
-      "PostgreSQL"
+      "PostgreSQL",
+      "Android Profiler",
+      "Fastlane",
+      "GitHub Actions",
+      "Firebase App Distribution"
     ]
   },
   {
@@ -45,7 +49,9 @@
       "Jetpack Compose",
       "Hilt",
       "MVVM",
-      "Clean Architecture"
+      "Clean Architecture",
+      "Android Profiler",
+      "Fastlane"
     ]
   },
   {
