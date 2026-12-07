@@ -31,7 +31,6 @@ export const SEARCH_INDEX: SearchItem[] = [
     ...projects.map((p) => item("Project", p.name, p.stack.join(", "), `project-${pascal(p.name)}`, p.description)),
     ...profile.skills.flatMap((group) => group.items.map((skill) => item("Skill", skill, group.group, "gradle"))),
     item("Skill", profile.education.degree, profile.education.school, "education", profile.education.note),
-    ...profile.certifications.map((c) => item("Skill", c, "Certification", "education")),
     ...profile.languages.map((l) => item("Skill", l.language, l.level, "education")),
     ...testimonials.map((t) => item("Testimonial", t.name, t.message, "strings")),
     item("Contact", "Send me a message", about.contactEmail, "manifest", "email contact hire linkedin github medium"),

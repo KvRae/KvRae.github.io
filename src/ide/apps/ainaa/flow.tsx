@@ -326,7 +326,7 @@ export function TurnOffSheet() {
                                     <button
                                         type="button"
                                         onClick={() => setStep("intro")}
-                                        className="m3-state flex h-[34px] shrink-0 items-center gap-1 rounded-full border border-outline-variant px-3.5 text-[11px] font-medium text-primary"
+                                        className="m3-state flex h-[34px] shrink-0 items-center gap-1 rounded-full border border-outline px-3.5 text-[11px] font-medium text-primary"
                                     >
                                         <MdArrowBack size={14} className="rtl:-scale-x-100" /> {t("previous")}
                                     </button>

@@ -21,13 +21,6 @@ const stringList = (level: number, name: string, items: string[]): Line[] => [
     [indent(level), t.p("),")],
 ];
 
-/** Top-level `val name = listOf(...)` */
-const topList = (name: string, items: string[]): Line[] => [
-    [t.kw("val "), t.prop(name), t.p(" = "), t.fn("listOf"), t.p("(")],
-    ...items.map((item): Line => [indent(1), t.str(item), t.p(",")]),
-    [t.p(")")],
-];
-
 const preview = (name: string, body: Line[]): Line[] => [
     [],
     [t.ann("@Preview"), t.p("("), t.prop("showBackground"), t.p(" = "), t.num(true), t.p(")")],
@@ -147,8 +140,6 @@ export function educationCode(): Line[] {
         arg(1, "honors", t.num(/honors/i.test(e.note))),
         [t.p(")")],
         [],
-        ...topList("certifications", profile.certifications),
-        ...topList("awards", profile.awards),
         [t.kw("val "), t.prop("languages"), t.p(" = "), t.fn("mapOf"), t.p("(")],
         ...profile.languages.map((l): Line => [indent(1), t.str(l.language), t.p(" "), t.kw("to"), t.p(" "), t.str(l.level), t.p(",")]),
         [t.p(")")],

@@ -1,10 +1,12 @@
 import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useAvatarSwap } from "../utils/useAvatarSwap.ts";
 import { cookiePath } from "../utils/shapes.ts";
 import {
     MdApps,
     MdArrowForward,
     MdCode,
+    MdPlayArrow,
     MdDarkMode,
     MdDownload,
     MdExpandMore,
@@ -28,13 +30,14 @@ import {
     MdChevronLeft,
     MdChevronRight,
     MdCheck,
-    MdEmojiEvents,
     MdTranslate,
-    MdWorkspacePremium,
     MdPalette,
     MdSync,
     MdAutoAwesome,
     MdBugReport,
+    MdDescription,
+    MdRule,
+    MdScience,
     MdCloudQueue,
     MdGroups,
     MdOutlineArchitecture,
@@ -46,6 +49,7 @@ import { AppIcon } from "../components/ui.tsx";
 import { about, asset, companyCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
 import { isAndroidProject, PLATFORM_LABELS, projects, storeLabel } from "../utils/projects.ts";
 import { pascal } from "../ide/tokens.ts";
+import { APPS, type AppId } from "../ide/apps.ts";
 import useContactForm from "../utils/useContactForm.ts";
 import { spawnRipple } from "../utils/ripple.ts";
 import { OutlinedTextField } from "../ide/phone/m3.tsx";
@@ -56,12 +60,16 @@ import { SHAPE_NAMES, type ShapeName } from "../utils/shapes.ts";
 interface OverviewProps {
     /** Switch to the IDE with a given file open */
     onOpenInIde: (fileId: string) => void;
+    /** Switch to the IDE and launch an app's live demo on the virtual phone */
+    onTryApp: (id: AppId) => void;
     onFeedback: () => void;
 }
 
 const THEME_KEY = "kvrae-overview-theme";
 const androidApps = projects.filter(isAndroidProject);
 const otherProjects = projects.filter((p) => !isAndroidProject(p));
+/** The app's live demo on the virtual phone, if it has one */
+const demoFor = (name: string) => APPS.find((a) => a.id !== "kvrae" && a.launchFile === `project-${pascal(name)}`);
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type SectionId = "about" | "skills" | "apps" | "experience" | "education" | "reviews" | "contact";
@@ -90,6 +98,9 @@ const shapeAt = (i: number): ShapeName => SHAPE_NAMES[i % SHAPE_NAMES.length];
 const toneAt = (i: number): Tone => TONES[i % TONES.length];
 
 const SKILL_ICONS: [RegExp, IconType][] = [
+    [/test/i, MdScience],
+    [/doc/i, MdDescription],
+    [/lint|quality/i, MdRule],
     [/language|platform/i, MdCode],
     [/debug|profil/i, MdBugReport],
     [/architecture/i, MdOutlineArchitecture],
@@ -289,10 +300,14 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
         { to: projects.filter((p) => p.playstore).length, label: "Apps live on stores" },
         { to: companyCount, label: "Companies & clients" },
     ];
+    // Pixel avatar ("KvRae") or photo ("Karam Mannai"); the photo turns the card Android green
+    const { real, bind } = useAvatarSwap();
 
     return (
         <section id="about" data-section="about" className="scroll-mt-6">
-            <div className="ov-hero relative overflow-hidden rounded-[36px] bg-primary-container px-6 pb-7 pt-6 text-on-primary-container sm:px-10 sm:pb-10 sm:pt-8">
+            <div
+                className={`ov-hero relative overflow-hidden rounded-[36px] bg-primary-container px-6 pb-7 pt-6 text-on-primary-container avatar-tint sm:px-10 sm:pb-10 sm:pt-8 ${real ? "android-tint" : ""}`}
+            >
                 {/* Decorative shapes */}
                 <svg viewBox="0 0 200 200" className="ov-spin-slow ov-parallax pointer-events-none absolute -right-16 -top-20 h-72 w-72 opacity-25" style={{ "--depth": 0.35 } as CSSProperties} aria-hidden>
                     <path d={COOKIE_4} className="fill-on-primary-container/30" />
@@ -316,16 +331,26 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                 </div>
 
                 <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
-                    <div className="ov-pop relative grid h-36 w-36 shrink-0 place-items-center">
+                    <button
+                        type="button"
+                        {...bind}
+                        aria-label={real ? "Show my avatar" : "Show my photo"}
+                        className="ov-pop relative grid h-36 w-36 shrink-0 cursor-pointer place-items-center rounded-full outline-none focus-visible:ring-4 focus-visible:ring-on-primary-container/40"
+                    >
                         <svg viewBox="0 0 200 200" className="ov-spin absolute inset-0 h-full w-full" aria-hidden>
                             <MorphPath shapes={[COOKIE_9, FLOWER_6, SUNNY_12, SQUIRCLE_4]} dur={14} className="fill-primary" />
                         </svg>
-                        <img src={asset(about.avatar)} alt={about.fullName.trim()} className="relative h-28 w-28 bg-surface object-cover" style={clipTo("cookie9")} />
-                    </div>
+                        <img src={asset(about.avatar)} alt={about.alias} data-on={!real} className="avatar-swap absolute h-28 w-28 bg-surface object-cover" style={clipTo("cookie9")} />
+                        <img src={asset(about.photo)} alt={about.fullName.trim()} data-on={real} className="avatar-swap absolute h-28 w-28 bg-primary-container object-cover" style={clipTo("cookie9")} />
+                    </button>
                     <div className="min-w-0">
                         <p className="ov-rise text-sm font-medium tracking-wide opacity-80" style={{ animationDelay: "80ms" }}>Hi, I'm</p>
-                        <h1 className="ov-rise text-[40px] font-extrabold leading-[46px] tracking-[-0.03em] sm:text-[58px] sm:leading-[64px]" style={{ animationDelay: "140ms" }}>
-                            {about.fullName.trim()}
+                        <h1 className="ov-rise text-[40px] font-extrabold leading-[46px] tracking-[-0.03em] sm:text-[58px] sm:leading-[64px]" style={{ animationDelay: "140ms" }} aria-live="polite">
+                            {/* Both names share one spot and cross-fade, so the line never jumps */}
+                            <span className="avatar-name">
+                                <span data-on={!real} aria-hidden={real}>{about.alias}</span>
+                                <span data-on={real} aria-hidden={!real}>{about.fullName.trim()}</span>
+                            </span>
                         </h1>
                         <p className="ov-rise mt-1 text-[22px] font-semibold leading-7" style={{ animationDelay: "200ms" }}>{currentRole?.role ?? about.role}</p>
                         <p className="ov-rise mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm opacity-85" style={{ animationDelay: "260ms" }}>
@@ -430,11 +455,13 @@ function Skills() {
     );
 }
 
-function Apps({ onOpenInIde }: Pick<OverviewProps, "onOpenInIde">) {
+function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "onTryApp">) {
     return (
-        <Section id="apps" title="Android apps I've built" subtitle="Published apps and Android projects, with links to try them.">
+        <Section id="apps" title="Android apps I've built" subtitle="Published apps and Android projects. Most can be tried right here, on a virtual phone in your browser.">
             <ul className="grid gap-4 sm:grid-cols-2">
-                {androidApps.map((app, i) => (
+                {androidApps.map((app, i) => {
+                    const demo = demoFor(app.name);
+                    return (
                     <li
                         key={app.name}
                         style={{ "--i": i } as CSSProperties}
@@ -459,10 +486,30 @@ function Apps({ onOpenInIde }: Pick<OverviewProps, "onOpenInIde">) {
                         <div className="mt-5 flex flex-wrap items-center gap-2">
                             {app.playstore && <M3Button icon={MdShop} href={app.playstore}>{storeLabel(app.playstore).replace(/^Get it on /, "")}</M3Button>}
                             {app.link && <M3Button variant="tonal" icon={MdOpenInNew} href={app.link}>Website</M3Button>}
-                            <M3Button variant="text" icon={MdCode} onClick={() => onOpenInIde(`project-${pascal(app.name)}`)}>See it in the IDE</M3Button>
+                            {!demo && (
+                                <M3Button variant="outlined" icon={MdCode} onClick={() => onOpenInIde(`project-${pascal(app.name)}`)}>See how it's built</M3Button>
+                            )}
                         </div>
+                        {demo && (
+                            <button
+                                type="button"
+                                onClick={() => onTryApp(demo.id)}
+                                className="m3-state ov-press ov-nudge group/try mt-4 flex w-full items-center gap-3 rounded-[24px] bg-primary-container p-3 pr-4 text-left text-on-primary-container"
+                            >
+                                <span className="relative grid h-12 w-12 shrink-0 place-items-center text-on-primary">
+                                    <Shape name="cookie4" className="absolute inset-0 h-full w-full fill-primary transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover/try:rotate-45" />
+                                    <MdPlayArrow size={26} className="relative" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-base font-bold leading-6">Try it live</span>
+                                    <span className="block text-sm leading-5 opacity-85">Use the app on a virtual phone, right in your browser. Nothing to install.</span>
+                                </span>
+                                <MdArrowForward size={22} className="ov-nudge-arrow shrink-0" />
+                            </button>
+                        )}
                     </li>
-                ))}
+                    );
+                })}
             </ul>
             {otherProjects.length > 0 && (
                 <div className="mt-6">
@@ -570,25 +617,15 @@ function Education() {
                     </div>
                 </div>
             </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div className="mt-3">
                 <div className="ov-item ov-lift group rounded-[28px] bg-surface-container-low p-5 sm:p-6" style={{ "--i": 1 } as CSSProperties}>
-                    <ShapeIcon icon={MdWorkspacePremium} shape={shapeAt(1)} tone={toneAt(1)} size={44} />
-                    <h3 className="mt-3 text-xs font-bold uppercase tracking-[0.08em] text-on-surface-variant">Certification</h3>
-                    {profile.certifications.map((c) => <p key={c} className="mt-1 text-base">{c}</p>)}
-                </div>
-                <div className="ov-item ov-lift group rounded-[28px] bg-surface-container-low p-5 sm:p-6" style={{ "--i": 2 } as CSSProperties}>
-                    <ShapeIcon icon={MdTranslate} shape={shapeAt(2)} tone={toneAt(2)} size={44} />
+                    <ShapeIcon icon={MdTranslate} shape={shapeAt(1)} tone={toneAt(1)} size={44} />
                     <h3 className="mt-3 text-xs font-bold uppercase tracking-[0.08em] text-on-surface-variant">Languages</h3>
                     <ul className="mt-1 space-y-0.5">
                         {profile.languages.map((l) => (
                             <li key={l.language} className="text-base">{l.language} <span className="text-sm text-on-surface-variant">· {l.level}</span></li>
                         ))}
                     </ul>
-                </div>
-                <div className="ov-item ov-lift group rounded-[28px] bg-surface-container-low p-5 sm:p-6" style={{ "--i": 3 } as CSSProperties}>
-                    <ShapeIcon icon={MdEmojiEvents} shape={shapeAt(3)} tone={toneAt(3)} size={44} />
-                    <h3 className="mt-3 text-xs font-bold uppercase tracking-[0.08em] text-on-surface-variant">Awards</h3>
-                    {profile.awards.map((a) => <p key={a} className="mt-1 text-base">{a}</p>)}
                 </div>
             </div>
         </Section>
@@ -688,7 +725,7 @@ function Contact({ onSnack }: { onSnack: (message: string) => void }) {
 /* ---------- Page ---------- */
 
 /** Plain-language, one-page summary for non-technical visitors in Material 3: no code, no IDE concepts. */
-export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
+export default function Overview({ onOpenInIde, onTryApp, onFeedback }: OverviewProps) {
     const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
     const [active, setActive] = useState<SectionId>("about");
     const [scrolled, setScrolled] = useState(false);
@@ -780,7 +817,7 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                 <div className="mx-auto max-w-5xl space-y-16 px-5 pb-24 pt-5 sm:pt-8 lg:pb-16">
                     <Hero theme={theme} onToggleTheme={toggleTheme} />
                     <Skills />
-                    <Apps onOpenInIde={onOpenInIde} />
+                    <Apps onOpenInIde={onOpenInIde} onTryApp={onTryApp} />
                     <Experience />
                     <Education />
                     <Reviews onFeedback={onFeedback} />
@@ -790,10 +827,12 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                         <svg viewBox="0 0 200 200" className="ov-spin-slow pointer-events-none absolute -left-10 -top-10 h-40 w-40 opacity-30" aria-hidden>
                             <path d={COOKIE_9} className="fill-tertiary-container" />
                         </svg>
-                        <p className="relative text-[26px] font-bold leading-8 tracking-tight">Curious how a developer works?</p>
-                        <p className="relative mt-2 text-on-surface-variant">The same profile, presented as an Android project with code and live phone previews.</p>
-                        <M3Button variant="tonal" className="ov-nudge relative mt-5" onClick={() => onOpenInIde("readme")}>
-                            Explore the IDE view <MdArrowForward size={18} className="ov-nudge-arrow" />
+                        <p className="relative text-[26px] font-bold leading-8 tracking-tight">Want to see more?</p>
+                        <p className="relative mx-auto mt-2 max-w-xl text-on-surface-variant">
+                            Developer mode shows this same profile the way I work every day: my apps running on a virtual phone, with the code behind them. You can click around freely, nothing can break.
+                        </p>
+                        <M3Button className="ov-nudge relative mt-5 !h-12 !text-base" onClick={() => onOpenInIde("readme")}>
+                            Open Developer mode <MdArrowForward size={18} className="ov-nudge-arrow" />
                         </M3Button>
                     </footer>
                 </div>

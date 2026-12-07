@@ -417,7 +417,7 @@ export default function App() {
 
             {view === "overview" ? (
                 <main className="min-h-0 flex-1">
-                    <Overview onOpenInIde={openInIde} onFeedback={openFeedback} />
+                    <Overview onOpenInIde={openInIde} onTryApp={(id) => { changeView("ide"); changeApp(APP_BY_ID[id]); }} onFeedback={openFeedback} />
                 </main>
             ) : (
             <>

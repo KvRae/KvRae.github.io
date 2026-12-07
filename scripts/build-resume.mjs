@@ -80,7 +80,7 @@ const html = `<!DOCTYPE html>
 <style>
     @page { size: A4; margin: 10mm 14mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Lato, Calibri, Arial, Helvetica, sans-serif; font-size: 9.3pt; line-height: 1.27; color: #111; }
+    body { font-family: Lato, Calibri, Arial, Helvetica, sans-serif; font-size: 9.3pt; line-height: 1.25; color: #111; }
     a { color: inherit; text-decoration: none; }
     header { text-align: center; padding-bottom: 6px; }
     h1 { font-size: 21pt; font-weight: 700; letter-spacing: 0.01em; }
@@ -133,10 +133,8 @@ const html = `<!DOCTYPE html>
     </section>
 
     <section>
-        <h2>Certifications, Awards and Languages</h2>
-        <p><strong>Certifications:</strong> ${profile.certifications.map(esc).join(", ")}</p>
-        <p><strong>Awards:</strong> ${profile.awards.map(esc).join(", ")}</p>
-        <p><strong>Languages:</strong> ${profile.languages.map((l) => `${esc(l.language)} (${esc(l.level)})`).join(", ")}</p>
+        <h2>Languages</h2>
+        <p>${profile.languages.map((l) => `${esc(l.language)} (${esc(l.level)})`).join(", ")}</p>
     </section>
 </body>
 </html>`;

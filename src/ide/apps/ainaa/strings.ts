@@ -21,6 +21,14 @@ const T = {
     language: ["English", "العربية"],
     languageHint: ["اللغة", "Language"],
     close: ["إغلاق", "Close"],
+    // Drawer actions (mock: the app's drawer items have no action yet)
+    aboutText: [
+        "عينا سلسبيلا تطبيق من مفازة يساعدك على الابتعاد عن المحتوى الضار على هاتفك.",
+        "Ainan Salsabila is an app by Mafaza that helps you stay away from harmful content on your phone.",
+    ],
+    serviceText: ["كيف يمكننا مساعدتك؟", "How can we help?"],
+    servicePage: ["صفحة خدمة العملاء", "Customer service page"],
+    opensSite: ["يفتح في المتصفح", "Opens in the browser"],
 
     // Onboarding (mock)
     skip: ["تخطي", "Skip"],

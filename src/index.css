@@ -488,6 +488,61 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     }
 }
 
+/* Avatar swap (pixel avatar <-> photo): pictures and names sit in the same place and cross-fade with a slight
+   turn and blur, so nothing jumps; the colour roles below are registered so the scheme itself fades */
+.avatar-swap {
+    transition: opacity 650ms cubic-bezier(0.2, 0, 0, 1), transform 800ms cubic-bezier(0.2, 0, 0, 1), filter 650ms cubic-bezier(0.2, 0, 0, 1);
+}
+.avatar-swap[data-on="false"] { opacity: 0; transform: rotate(-10deg) scale(0.86); filter: blur(4px); }
+.avatar-name { display: inline-grid; }
+.avatar-name > span {
+    grid-area: 1 / 1;
+    transition: opacity 500ms cubic-bezier(0.2, 0, 0, 1), transform 650ms cubic-bezier(0.2, 0, 0, 1), filter 500ms cubic-bezier(0.2, 0, 0, 1);
+}
+.avatar-name > span[data-on="false"] { opacity: 0; transform: translateY(30%); filter: blur(6px); }
+.avatar-name > span[data-on="true"] { transition-delay: 120ms; }
+
+/* Registered colours interpolate, so every surface, text, button and shape using these roles fades together */
+@property --color-primary { syntax: "<color>"; inherits: true; initial-value: #f4ce14; }
+@property --color-on-primary { syntax: "<color>"; inherits: true; initial-value: #3a3000; }
+@property --color-primary-container { syntax: "<color>"; inherits: true; initial-value: #554500; }
+@property --color-on-primary-container { syntax: "<color>"; inherits: true; initial-value: #ffe170; }
+@property --color-secondary-container { syntax: "<color>"; inherits: true; initial-value: #4f4628; }
+@property --color-on-secondary-container { syntax: "<color>"; inherits: true; initial-value: #f0e2bb; }
+@property --color-tertiary-container { syntax: "<color>"; inherits: true; initial-value: #2f4f3a; }
+@property --color-on-tertiary-container { syntax: "<color>"; inherits: true; initial-value: #c9ecd3; }
+.avatar-tint {
+    transition: --color-primary 800ms cubic-bezier(0.2, 0, 0, 1), --color-on-primary 800ms cubic-bezier(0.2, 0, 0, 1),
+        --color-primary-container 800ms cubic-bezier(0.2, 0, 0, 1), --color-on-primary-container 800ms cubic-bezier(0.2, 0, 0, 1),
+        --color-secondary-container 800ms cubic-bezier(0.2, 0, 0, 1), --color-on-secondary-container 800ms cubic-bezier(0.2, 0, 0, 1),
+        --color-tertiary-container 800ms cubic-bezier(0.2, 0, 0, 1), --color-on-tertiary-container 800ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* While the photo shows, the hero takes an Android-green scheme (M3 tonal palette from #3DDC84). Light uses a soft
+   mint, not a neon one; secondary and tertiary are tinted too so tonal buttons and shapes don't stay gold */
+.m3-light .android-tint {
+    --color-primary: #1c6b40;
+    --color-on-primary: #ffffff;
+    --color-primary-container: #c4ecd0;
+    --color-on-primary-container: #00210f;
+    --color-secondary-container: #d3e8d9;
+    --color-on-secondary-container: #0e1f15;
+    --color-tertiary-container: #bfe9ee;
+    --color-on-tertiary-container: #001f23;
+}
+.m3-dark .android-tint {
+    --color-primary: #85d7a2;
+    --color-on-primary: #00391c;
+    --color-primary-container: #0b5130;
+    --color-on-primary-container: #a1f3bd;
+    --color-secondary-container: #374b3e;
+    --color-on-secondary-container: #d3e8d9;
+    --color-tertiary-container: #1e4d52;
+    --color-on-tertiary-container: #bcebf1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .avatar-swap, .avatar-name > span { transform: none !important; filter: none !important; }
+}
+
 /* ---------- Material 3 phone app ---------- */
 
 /* Color schemes generated from the KvRae gold seed (#F4CE14). Tailwind v4 color utilities read
@@ -1284,6 +1339,11 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 .ain-page-prev { animation: ek-slide-right 380ms cubic-bezier(0.2, 0, 0, 1) both; }
 [dir="rtl"] .ain-page-next { animation-name: ek-slide-right; }
 [dir="rtl"] .ain-page-prev { animation-name: ek-slide-left; }
+/* Ainan: a disabled filled button keeps the app's grey on light, and is a quiet tonal slab on dark; the red
+   wordmark and logo are lifted on dark so they read against the dark surface */
+.ain-light .ain-btn-off { background-color: var(--color-inverse-surface); }
+.ain-dark .ain-btn-off { background-color: rgb(236 224 222 / 0.14); color: rgb(236 224 222 / 0.72); }
+.ain-dark .ain-wordmark { filter: brightness(1.55) saturate(0.85); }
 /* Ainan: the read-first timer filling the start button, a wrong code shaking, support's reply dropping in */
 .ain-fill { transform-origin: left; animation: ain-fill 5s linear both; }
 [dir="rtl"] .ain-fill { transform-origin: right; }

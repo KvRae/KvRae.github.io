@@ -10,7 +10,7 @@ import { CloseIcon } from "./icons.tsx";
 /** CustomOutlinedButton: OutlinedButton, 4% corners, bodySmall */
 export function OutlinedBtn({ children, onClick, className = "" }: { children: ReactNode; onClick?: () => void; className?: string }) {
     return (
-        <button type="button" onClick={onClick} className={`m3-state shrink-0 rounded-[3px] border border-outline-variant px-3 py-1.5 text-[10px] font-medium text-primary ${className}`}>
+        <button type="button" onClick={onClick} className={`m3-state shrink-0 rounded-[3px] border border-outline px-3 py-1.5 text-[10px] font-medium text-primary ${className}`}>
             {children}
         </button>
     );
@@ -23,7 +23,7 @@ export function FilledBtn({ children, onClick, enabled = true, disabled = false,
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className={`m3-state flex h-[30px] w-full items-center justify-center gap-1 rounded-[3px] text-[11px] font-semibold text-on-primary transition-colors duration-300 disabled:opacity-60 ${enabled ? "bg-primary" : "bg-inverse-surface"} ${className}`}
+            className={`m3-state flex h-[30px] w-full items-center justify-center gap-1 rounded-[3px] text-[11px] font-semibold text-on-primary transition-colors duration-300 disabled:opacity-60 ${enabled ? "bg-primary" : "ain-btn-off"} ${className}`}
         >
             {children}
             {icon}
@@ -35,7 +35,7 @@ export function FilledBtn({ children, onClick, enabled = true, disabled = false,
 export function PillBtn({ children, onClick, tone = "filled", disabled = false }: { children: ReactNode; onClick?: () => void; tone?: "filled" | "outlined" | "text" | "tertiary"; disabled?: boolean }) {
     const tones = {
         filled: "bg-primary text-on-primary",
-        outlined: "border border-outline-variant text-primary",
+        outlined: "border border-outline text-primary",
         text: "text-primary",
         tertiary: "bg-tertiary text-on-tertiary",
     };
@@ -80,7 +80,7 @@ export function TextField({ label, placeholder, value, onChange, error = false, 
     };
     return (
         <label className={`relative block rounded-[4px] border ${border} ${className}`}>
-            <span className={`pointer-events-none absolute start-2 bg-surface px-1 transition-all duration-150 ${floated ? "-top-[7px] text-[9px]" : "top-[9px] text-[11px]"} ${error ? "text-error" : focused ? "text-primary" : "text-on-surface-variant"}`}>{label}</span>
+            <span className={`pointer-events-none absolute start-2 bg-[var(--field-bg,var(--color-surface))] px-1 transition-all duration-150 ${floated ? "-top-[7px] text-[9px]" : "top-[9px] text-[11px]"} ${error ? "text-error" : focused ? "text-primary" : "text-on-surface-variant"}`}>{label}</span>
             {multiline ? (
                 <textarea {...common} rows={4} onChange={(e) => onChange(e.target.value)} className={`${common.className} block h-[65px] py-2.5`} />
             ) : (
@@ -94,7 +94,7 @@ export function TextField({ label, placeholder, value, onChange, error = false, 
 export function Dialog({ children, onDismiss, label, className = "" }: { children: ReactNode; onDismiss: () => void; label: string; className?: string }) {
     return (
         <div className="ek-scrim absolute inset-0 z-40 grid place-items-center bg-black/45 p-[5%]" onClick={onDismiss}>
-            <div role="dialog" aria-label={label} className={`ek-dialog w-full max-w-[320px] rounded-[10px] bg-surface text-on-surface shadow-xl ${className}`} onClick={(e) => e.stopPropagation()}>
+            <div role="dialog" aria-label={label} className={`ek-dialog w-full max-w-[320px] rounded-[10px] bg-surface-container-high text-on-surface shadow-xl [--field-bg:var(--color-surface-container-high)] ${className}`} onClick={(e) => e.stopPropagation()}>
                 {children}
             </div>
         </div>
@@ -114,7 +114,7 @@ export function CloseBtn({ onClick, label = "إغلاق" }: { onClick: () => voi
 export function Sheet({ children, onDismiss, label }: { children: ReactNode; onDismiss: () => void; label: string }) {
     return (
         <div className="ek-scrim absolute inset-0 z-30 flex items-end justify-center bg-black/35" onClick={onDismiss}>
-            <div role="dialog" aria-label={label} className="ek-sheet max-h-[88%] w-full max-w-[420px] overflow-y-auto rounded-t-[18px] bg-surface-container-low text-on-surface shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div role="dialog" aria-label={label} className="ek-sheet max-h-[88%] w-full max-w-[420px] overflow-y-auto rounded-t-[18px] bg-surface-container-low text-on-surface shadow-2xl [--field-bg:var(--color-surface-container-low)]" onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-center py-2.5">
                     <span className="h-[3px] w-[22px] rounded-full bg-on-surface-variant/40" />
                 </div>

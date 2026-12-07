@@ -18,13 +18,6 @@
     "location": "Ariana, Tunisia",
     "note": "Graduated with honors"
   },
-  "certifications": [
-    "Android Developer with Kotlin"
-  ],
-  "awards": [
-    "Certificate of Participation",
-    "Completionist Certificate"
-  ],
   "languages": [
     {
       "language": "Arabic",
@@ -44,6 +37,9 @@
     { "group": "Architecture", "items": ["MVVM", "Clean Architecture", "Hilt", "Coroutines & Flow", "UML"] },
     { "group": "UI/UX & Tools", "items": ["Jetpack Compose", "Material Design 3", "Material 3 Expressive", "Figma", "Claude Design"] },
     { "group": "Profiling & Debugging", "items": ["LeakCanary", "Android Profiler (CPU, memory, network, energy)", "Layout Inspector", "Database & App Inspection", "Logcat", "Breakpoint debugging", "Firebase Crashlytics"] },
+    { "group": "Testing", "items": ["JUnit", "MockK", "Coroutines Test", "Compose UI Test", "Roborazzi (screenshot tests)", "Kover (coverage)"] },
+    { "group": "Linting & Code Quality", "items": ["Detekt", "ktlint", "Android Lint", "Static analysis & code smells"] },
+    { "group": "Documentation", "items": ["Markdown", "MkDocs", "Zensical"] },
     { "group": "Offline, Realtime & Location", "items": ["PowerSync", "SQLCipher", "LiveKit", "MapLibre", "Valhalla", "Photon", "SceneView", "BLE"] },
     { "group": "AI Tools", "items": ["Claude Code (CLI)", "Cursor", "Codex"] },
     { "group": "Backend & DevOps", "items": ["Node.js", "REST APIs", "Spring Boot", "MongoDB", "PostgreSQL", "Docker", "GitHub Actions", "Fastlane", "Firebase App Distribution", "CI/CD"] },

@@ -23,7 +23,10 @@ export type AinDialog =
     | { kind: "permission"; permission: Permission }
     | { kind: "block"; confirm?: string }
     | { kind: "report" }
-    | { kind: "how" };
+    | { kind: "how" }
+    /** Drawer: who we are, and customer service (mock: the app leaves both empty) */
+    | { kind: "about" }
+    | { kind: "service" };
 
 export interface AinState {
     screen: AinScreen;

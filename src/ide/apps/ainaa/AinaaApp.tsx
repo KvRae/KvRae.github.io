@@ -4,7 +4,9 @@ import { startDragScroll } from "../../../utils/dragScroll.ts";
 import { spawnRipple } from "../../../utils/ripple.ts";
 import type { Device } from "../../devices.ts";
 import {
+    AboutDialog,
     BlockAppDialog,
+    CustomerServiceDialog,
     Drawer,
     EnableProtectionScreen,
     FirstTimeDialog,
@@ -162,6 +164,8 @@ export default function AinaaApp({ device, launchKey }: { device: Device; launch
                     {dialog?.kind === "block" && <BlockAppDialog confirm={dialog.confirm} />}
                     {dialog?.kind === "report" && <ReportProblemDialog />}
                     {dialog?.kind === "how" && <HowItWorksDialog />}
+                    {dialog?.kind === "about" && <AboutDialog />}
+                    {dialog?.kind === "service" && <CustomerServiceDialog />}
                     <Snack />
                 </div>
             </PhoneMockup>

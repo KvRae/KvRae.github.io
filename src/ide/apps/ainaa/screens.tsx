@@ -3,6 +3,11 @@ import type { IconType } from "react-icons";
 import {
     MdAccessibilityNew,
     MdAdminPanelSettings,
+    MdApps,
+    MdDns,
+    MdHelpOutline,
+    MdLanguage,
+    MdReportProblem,
     MdArrowBack,
     MdArrowForward,
     MdCheck,
@@ -57,7 +62,7 @@ export function TopBar() {
             <button type="button" aria-label={t("menu")} onClick={() => set({ drawer: true })} className="m3-state grid h-8 w-8 shrink-0 place-items-center rounded-full text-on-surface">
                 <MenuIcon className="h-[16px] w-[16px]" />
             </button>
-            <img src={asset("img/ainan-salsabila/wordmark.webp")} alt="عينا سلسبيلا" draggable={false} className="mx-2.5 w-[24%] min-w-0 max-w-[110px] object-contain" />
+            <img src={asset("img/ainan-salsabila/wordmark.webp")} alt="عينا سلسبيلا" draggable={false} className="ain-wordmark mx-2.5 w-[24%] min-w-0 max-w-[110px] object-contain" />
             <span className="flex-1" />
             <LangButton compact className="me-0.5 px-1.5" />
             <OutlinedBtn onClick={() => set({ dialog: { kind: "block" } })}>{t("blockApps")}</OutlinedBtn>
@@ -67,11 +72,15 @@ export function TopBar() {
 
 /* ---------- Drawer (ui/common/Drawer.kt), opening from the start edge ---------- */
 
+/** The app leaves these empty; the mock opens the support sheet, a customer service dialog and the join page */
 const NAV_ITEMS = [
     { label: "supportUs", Icon: SupportIcon, action: "support" },
-    { label: "customerService", Icon: CustomerServiceIcon, action: null },
-    { label: "joinUs", Icon: JoinIcon, action: null },
+    { label: "customerService", Icon: CustomerServiceIcon, action: "service" },
+    { label: "joinUs", Icon: JoinIcon, action: "join" },
 ] as const;
+/** Constants.kt */
+const JOIN_URL = "https://www.mafazaa.com/join";
+const SUPPORT_CONTACT_URL = "https://ainaa.mafazaa.com/support";
 
 const SOCIAL = [
     { label: "facebook", Icon: FacebookIcon, url: "https://www.facebook.com" },
@@ -86,16 +95,24 @@ export function Drawer() {
         <div className="ek-scrim absolute inset-0 z-30 bg-black/35" onClick={() => set({ drawer: false })}>
             <nav aria-label={t("menu")} className={`${state.lang === "ar" ? "ain-drawer" : "ek-drawer"} flex h-full w-[80%] max-w-[260px] flex-col rounded-e-[18px] bg-surface p-2 shadow-2xl`} onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center px-1.5">
-                    <img src={asset("img/ainan-salsabila/logo.webp")} alt="عينا سلسبيلا" draggable={false} className="h-[52px] w-[52px] object-contain" />
+                    <img src={asset("img/ainan-salsabila/logo.webp")} alt="عينا سلسبيلا" draggable={false} className="ain-wordmark h-[34px] w-auto min-w-0 max-w-[55%] object-contain" />
                     <span className="flex-1" />
-                    <OutlinedBtn>{t("whoWeAre")}</OutlinedBtn>
+                    <OutlinedBtn onClick={() => set({ drawer: false, dialog: { kind: "about" } })}>{t("whoWeAre")}</OutlinedBtn>
                 </div>
                 <div className="mt-2">
                     {NAV_ITEMS.map(({ label, Icon, action }) => (
-                        <button key={label} type="button" className={item} onClick={() => (action === "support" ? set({ drawer: false, sheet: "support" }) : undefined)}>
-                            <Icon className="h-[15px] w-[15px] text-on-surface" />
-                            {t(label)}
-                        </button>
+                        action === "join" ? (
+                            <a key={label} href={JOIN_URL} target="_blank" rel="noreferrer" className={item}>
+                                <Icon className="h-[15px] w-[15px] text-on-surface" />
+                                <span className="flex-1">{t(label)}</span>
+                                <ExternalLinkIcon className="h-[11px] w-[11px]" />
+                            </a>
+                        ) : (
+                            <button key={label} type="button" className={item} onClick={() => set(action === "support" ? { drawer: false, sheet: "support" } : { drawer: false, dialog: { kind: "service" } })}>
+                                <Icon className="h-[15px] w-[15px] text-on-surface" />
+                                {t(label)}
+                            </button>
+                        )
                     ))}
                     <button type="button" className={item} onClick={toggleLang}>
                         <MdTranslate size={15} className="text-on-surface" />
@@ -247,7 +264,7 @@ export function ProtectionActivatedScreen() {
     return (
         <div className="h-full overflow-y-auto pt-[15px]">
             <div className="flex items-center gap-2 bg-primary-container px-2.5 py-2 text-on-primary-container">
-                <AutoProtectIcon className="ek-pop h-[16px] w-[16px] shrink-0 text-primary" />
+                <AutoProtectIcon className="ek-pop h-[16px] w-[16px] shrink-0 text-on-primary-container" />
                 <h1 className="text-[13px] font-bold">{t("activatedTitle")}</h1>
             </div>
             <div className="mx-auto grid max-w-[620px] gap-2.5 px-2.5 py-[5px] medium:grid-cols-2 medium:items-start medium:gap-x-4 medium:pt-3">
@@ -269,7 +286,7 @@ export function ProtectionActivatedScreen() {
                         </span>
                         <p className="min-w-0 flex-1 text-[10px] leading-relaxed text-on-surface-variant">{t("turnOffCard")}</p>
                     </div>
-                    <button type="button" onClick={() => set({ sheet: "off" })} className="m3-state mt-2 h-[30px] w-full rounded-full border border-outline-variant text-[11px] font-medium text-primary">
+                    <button type="button" onClick={() => set({ sheet: "off" })} className="m3-state mt-2 h-[30px] w-full rounded-full border border-outline text-[11px] font-medium text-primary">
                         {t("turnOff")}
                     </button>
                 </section>
@@ -353,7 +370,7 @@ export function PermissionDialog({ permission }: { permission: Permission }) {
                 </p>
                 <p className="mt-0.5 text-[13px] font-bold">{t(title)}</p>
                 <p className="mt-1 text-[11px] leading-relaxed text-on-surface-variant">{t(text)}</p>
-                <div className="ek-rise mt-2.5 rounded-[12px] bg-surface-container-high p-2.5 text-start">
+                <div className="ek-rise mt-2.5 rounded-[12px] bg-surface-container-highest p-2.5 text-start">
                     <p className="flex items-center gap-1 text-[10px] font-semibold text-primary">
                         <MdInfoOutline size={13} /> {t("behindScenes")}
                     </p>
@@ -499,6 +516,89 @@ export function HowItWorksDialog() {
     );
 }
 
+/** "من نحن" (mock: the app's button has no action): what the app is, with the onboarding's three points */
+export function AboutDialog() {
+    const { t, set } = useAin();
+    const close = () => set({ dialog: null });
+    const points: [IconType, StringKey, StringKey][] = [
+        [MdDns, "ob1Title", "ob1Sub"],
+        [MdApps, "ob2Title", "ob2Sub"],
+        [MdShield, "ob3Title", "ob3Sub"],
+    ];
+    return (
+        <Dialog label={t("whoWeAre")} onDismiss={close} className="overflow-hidden rounded-[20px]!">
+            <div className="flex flex-col items-center bg-gradient-to-b from-primary-container/30 to-transparent px-3 pt-4 pb-2 text-center">
+                <img src={asset("img/ainan-salsabila/icon.webp")} alt="" draggable={false} className="ek-pop h-[54px] w-[54px] rounded-full object-cover shadow-md" />
+                <p className="mt-2 text-[13px] font-bold">{t("whoWeAre")}</p>
+                <p className="mt-1 text-[10.5px] leading-relaxed text-on-surface-variant">{t("aboutText")}</p>
+            </div>
+            <ul className="grid gap-1.5 px-3 pb-2">
+                {points.map(([Icon, title, sub], i) => (
+                    <li key={title} className="ek-rise flex items-center gap-2 rounded-[12px] bg-surface-container-highest p-2" style={{ animationDelay: `${i * 80}ms` }}>
+                        <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-full bg-primary text-on-primary">
+                            <Icon size={15} />
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block text-[10.5px] font-semibold">{t(title)}</span>
+                            <span className="block text-[9.5px] text-on-surface-variant">{t(sub)}</span>
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            <div className="flex justify-end px-3 pb-3">
+                <PillBtn onClick={close}>{t("okay")}</PillBtn>
+            </div>
+        </Dialog>
+    );
+}
+
+/** "خدمة العملاء" (mock: the app's item has no action): report a problem, check protection, or the support page */
+export function CustomerServiceDialog() {
+    const { t, set } = useAin();
+    const row = "m3-state flex w-full items-center gap-2.5 rounded-[12px] bg-surface-container-highest p-2.5 text-start text-[11px] font-medium";
+    const badge = "grid h-[28px] w-[28px] shrink-0 place-items-center rounded-full bg-primary text-on-primary";
+    return (
+        <Dialog label={t("customerService")} onDismiss={() => set({ dialog: null })} className="p-3">
+            <div className="flex items-center gap-2">
+                <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[12px] bg-primary text-on-primary">
+                    <CustomerServiceIcon className="h-[18px] w-[18px]" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-bold">{t("customerService")}</p>
+                    <p className="text-[10px] text-on-surface-variant">{t("serviceText")}</p>
+                </div>
+                <CloseBtn onClick={() => set({ dialog: null })} label={t("close")} />
+            </div>
+            <div className="mt-3 grid gap-1.5">
+                <button type="button" className={row} onClick={() => set({ dialog: { kind: "report" } })}>
+                    <span className={badge}>
+                        <MdReportProblem size={15} />
+                    </span>
+                    <span className="flex-1">{t("reportTitle")}</span>
+                    <MdArrowForward size={14} className="text-on-surface-variant rtl:-scale-x-100" />
+                </button>
+                <button type="button" className={row} onClick={() => set({ dialog: { kind: "how" } })}>
+                    <span className={badge}>
+                        <MdHelpOutline size={15} />
+                    </span>
+                    <span className="flex-1">{t("howToKnow")}</span>
+                    <MdArrowForward size={14} className="text-on-surface-variant rtl:-scale-x-100" />
+                </button>
+                <a href={SUPPORT_CONTACT_URL} target="_blank" rel="noreferrer" className={row}>
+                    <span className={badge}>
+                        <MdLanguage size={15} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block">{t("servicePage")}</span>
+                        <span className="block text-[9px] font-normal text-on-surface-variant">{t("opensSite")}</span>
+                    </span>
+                    <ExternalLinkIcon className="h-[11px] w-[11px] text-on-surface-variant" />
+                </a>
+            </div>
+        </Dialog>
+    );
+}
+
 /* ---------- Bottom sheets ---------- */
 
 /** SupportUsBottomSheet: amount, payment method and the expandable note */
@@ -629,7 +729,7 @@ export function ProtectSheet() {
                     <button
                         type="button"
                         onClick={step === 2 ? () => setStep(1) : close}
-                        className="m3-state flex h-[34px] shrink-0 items-center gap-1 rounded-full border border-outline-variant px-3.5 text-[11px] font-medium text-primary"
+                        className="m3-state flex h-[34px] shrink-0 items-center gap-1 rounded-full border border-outline px-3.5 text-[11px] font-medium text-primary"
                     >
                         {step === 2 && <MdArrowBack size={14} className="rtl:-scale-x-100" />}
                         {t(step === 2 ? "previous" : "undo")}

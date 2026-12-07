@@ -20,18 +20,21 @@ import {
     MdSend,
     MdShop,
     MdWorkspacePremium,
-    MdEmojiEvents,
     MdTranslate,
     MdPalette,
     MdSync,
     MdAutoAwesome,
     MdBugReport,
+    MdDescription,
+    MdRule,
+    MdScience,
     MdCloudQueue,
     MdGroups,
 } from "react-icons/md";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import { AppIcon } from "../../components/ui.tsx";
 import { about, asset, companyCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../../utils/content.ts";
+import { useAvatarSwap } from "../../utils/useAvatarSwap.ts";
 import { isAndroidProject, PLATFORM_LABELS, type Project, projects, storeLabel } from "../../utils/projects.ts";
 import useContactForm from "../../utils/useContactForm.ts";
 import { pascal } from "../tokens.ts";
@@ -70,6 +73,9 @@ const shapeAt = (i: number): ShapeName => SHAPE_NAMES[i % SHAPE_NAMES.length];
 const toneAt = (i: number): Tone => TONES[i % TONES.length];
 
 const SKILL_ICONS: [RegExp, IconType][] = [
+    [/test/i, MdScience],
+    [/doc/i, MdDescription],
+    [/lint|quality/i, MdRule],
     [/language|platform/i, MdCode],
     [/debug|profil/i, MdBugReport],
     [/architecture/i, MdOutlineArchitecture],
@@ -96,21 +102,27 @@ export function HomeScreen() {
         [String(companyCount), "Companies"],
     ];
     const statShapes: ShapeName[] = ["cookie9", "flower", "sunny"];
+    // Pixel avatar ("KvRae") or photo ("Karam Mannai"); the photo turns the hero Android green
+    const { real, bind } = useAvatarSwap();
 
     return (
         <Screen title="KvRae" variant="center" actions={<ThemeToggle />} fab={{ icon: MdOutlineMail, label: "Contact me", onClick: () => open("manifest") }}>
-            <div className="relative flex flex-col items-center px-4 text-center">
+            <div className={`avatar-tint relative flex flex-col items-center px-4 text-center ${real ? "android-tint" : ""}`}>
                 {/* Shapes floating around the portrait */}
                 <Shape name="flower" className="m3x-float absolute left-5 top-4 h-7 w-7 fill-tertiary-container" style={at(0)} />
                 <Shape name="cookie4" className="m3x-float absolute right-6 top-16 h-5 w-5 fill-secondary-container" style={at(1)} />
                 <Shape name="sunny" className="m3x-float absolute left-9 top-[92px] h-4 w-4 fill-primary/50" style={at(2)} />
 
-                <div className="m3x-pop relative grid h-[108px] w-[108px] place-items-center">
+                <button type="button" {...bind} aria-label={real ? "Show my avatar" : "Show my photo"} className="m3x-pop relative grid h-[108px] w-[108px] place-items-center rounded-full outline-none">
                     <Shape name="sunny" className="m3x-spin absolute inset-0 h-full w-full fill-primary" />
-                    <img src={asset(about.avatar)} alt="" className="relative h-[88px] w-[88px] bg-primary-container object-cover" style={clipTo("cookie9")} />
-                </div>
-                <h2 className="m3x-headline m3x-item mt-2" style={at(1)}>
-                    {about.fullName.trim()}
+                    <img src={asset(about.avatar)} alt={about.alias} data-on={!real} className="avatar-swap absolute h-[88px] w-[88px] bg-primary-container object-cover" style={clipTo("cookie9")} />
+                    <img src={asset(about.photo)} alt={about.fullName.trim()} data-on={real} className="avatar-swap absolute h-[88px] w-[88px] bg-primary-container object-cover" style={clipTo("cookie9")} />
+                </button>
+                <h2 className="m3x-headline m3x-item mt-2" style={at(1)} aria-live="polite">
+                    <span className="avatar-name">
+                        <span data-on={!real} aria-hidden={real}>{about.alias}</span>
+                        <span data-on={real} aria-hidden={!real}>{about.fullName.trim()}</span>
+                    </span>
                 </h2>
                 <p className="m3x-item m3-title-sm text-primary" style={at(2)}>
                     {currentRole?.role ?? about.role}
@@ -516,9 +528,7 @@ export function EducationScreen() {
         [MdCalendarToday, "Period", e.period],
         [MdPlace, "Location", e.location],
         ...(e.note ? [[MdWorkspacePremium, "Distinction", e.note] as [IconType, string, string]] : []),
-        [MdWorkspacePremium, "Certification", profile.certifications.join(", ")],
         [MdTranslate, "Languages", profile.languages.map((l) => l.language).join(" · "), profile.languages.map((l) => `${l.language}: ${l.level.toLowerCase()}`).join(", ")],
-        [MdEmojiEvents, "Awards", profile.awards.join(", ")],
     ];
 
     return (
