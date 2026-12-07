@@ -1,4 +1,4 @@
-import { type PointerEvent, type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useState } from "react";
 import { MdBatteryFull, MdSignalCellularAlt, MdWifi } from "react-icons/md";
 import { DEFAULT_DEVICE, type Device } from "../ide/devices.ts";
 
@@ -26,6 +26,11 @@ interface PhoneMockupProps {
     onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
     /** Covers the whole screen, bars included (e.g. an app launch screen) */
     overlay?: ReactNode;
+    /**
+     * Edge to edge, like a fullscreen game: the content fills the whole screen and the status and gesture bars are
+     * drawn over it, transparent. Their heights are --phone-inset-top/--phone-inset-bottom, to keep content clear.
+     */
+    immersive?: boolean;
     className?: string;
 }
 
@@ -42,6 +47,7 @@ export default function PhoneMockup({
     fontClass = "font-phone",
     onPointerDown,
     overlay,
+    immersive = false,
     className = "",
 }: PhoneMockupProps) {
     const time = useTunisClock();
@@ -57,9 +63,10 @@ export default function PhoneMockup({
             <div
                 className={`${themeClass} @container/phone phone-screen device-screen relative flex flex-col overflow-hidden bg-surface ${fontClass} text-on-surface ${device.screen}`}
                 onPointerDown={onPointerDown}
+                style={immersive ? ({ "--phone-inset-top": "34px", "--phone-inset-bottom": "20px" } as CSSProperties) : undefined}
             >
                 {/* Status bar */}
-                <div className="flex shrink-0 items-center justify-between bg-surface px-6 pb-1 pt-3 text-[11px] font-medium text-on-surface transition-colors duration-300">
+                <div className={`flex shrink-0 items-center justify-between px-6 pb-1 pt-3 text-[11px] font-medium transition-colors duration-300 ${immersive ? "pointer-events-none absolute inset-x-0 top-0 z-40 text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.6)]" : "bg-surface text-on-surface"}`}>
                     <span>{time}</span>
                     {!tablet && <span className="absolute left-1/2 top-3 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-black ring-1 ring-white/10" />}
                     <span className="flex items-center gap-1">
@@ -74,11 +81,11 @@ export default function PhoneMockup({
                     <div className="relative min-w-0 flex-1">{children}</div>
                 </div>
 
-                <div className={bottomBar ? "bg-surface-container" : "bg-surface"}>
+                <div className={immersive ? "pointer-events-none absolute inset-x-0 bottom-0 z-40" : bottomBar ? "bg-surface-container" : "bg-surface"}>
                     {bottomBar}
                     {/* Gesture bar */}
                     <div className="flex justify-center pb-2 pt-1.5">
-                        <span className="h-1 w-24 rounded-full bg-on-surface/60" />
+                        <span className={`h-1 w-24 rounded-full ${immersive ? "bg-white/80 shadow-[0_0_2px_rgb(0_0_0/0.5)]" : "bg-on-surface/60"}`} />
                     </div>
                 </div>
 

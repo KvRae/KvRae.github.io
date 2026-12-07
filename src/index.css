@@ -860,9 +860,9 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
         radial-gradient(circle at 45% 35%, color-mix(in oklab, var(--bead) 65%, white) 0%, var(--bead) 50%, color-mix(in oklab, var(--bead) 70%, black) 100%);
     box-shadow: 0 3px 0 rgb(59 35 20 / 0.35);
 }
-/* Warm vignette over the wood */
 /* Reaches under the transparent status and gesture bars of an immersive PhoneMockup */
 .bl-bleed { top: calc(-1 * var(--phone-inset-top, 0px)); bottom: calc(-1 * var(--phone-inset-bottom, 0px)); }
+/* Warm vignette over the wood */
 .bl-vignette { background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgb(120 50 0 / 0.28) 100%); }
 /* Rays behind the result */
 .bl-rays {
