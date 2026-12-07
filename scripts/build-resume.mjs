@@ -23,7 +23,7 @@ const link = (url, text = bare(url)) => `<a href="${esc(url)}">${esc(text)}</a>`
 const name = about.fullName.trim();
 const current = experience.find((e) => /present/i.test(e.period));
 const title = current?.role ?? about.role;
-const isAndroid = (p) => p.platform !== "web" && p.stack.includes("Android");
+const isAndroid = (p) => p.platform !== "web";
 const storeName = (url) => (url.includes("play.google.com") ? "Google Play" : "AppGallery");
 
 const contact = [

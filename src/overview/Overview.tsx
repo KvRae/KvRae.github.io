@@ -34,6 +34,7 @@ import {
     MdPalette,
     MdSync,
     MdAutoAwesome,
+    MdBugReport,
     MdCloudQueue,
     MdGroups,
     MdOutlineArchitecture,
@@ -90,6 +91,7 @@ const toneAt = (i: number): Tone => TONES[i % TONES.length];
 
 const SKILL_ICONS: [RegExp, IconType][] = [
     [/language|platform/i, MdCode],
+    [/debug|profil/i, MdBugReport],
     [/architecture/i, MdOutlineArchitecture],
     [/ui|ux|tool/i, MdPalette],
     [/offline|realtime|location/i, MdSync],

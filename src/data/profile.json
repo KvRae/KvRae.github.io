@@ -40,12 +40,13 @@
     }
   ],
   "skills": [
-    { "group": "Languages & Platforms", "items": ["Kotlin", "Kotlin Multiplatform", "Android SDK", "Java", "Python"] },
+    { "group": "Languages & Platforms", "items": ["Kotlin", "Kotlin Multiplatform", "Android SDK", "Android CLI (adb, Gradle, sdkmanager)", "Java", "Python"] },
     { "group": "Architecture", "items": ["MVVM", "Clean Architecture", "Hilt", "Coroutines & Flow", "UML"] },
-    { "group": "UI/UX & Tools", "items": ["Jetpack Compose", "Material Design", "Figma", "FigJam"] },
+    { "group": "UI/UX & Tools", "items": ["Jetpack Compose", "Material Design 3", "Material 3 Expressive", "Figma", "FigJam"] },
+    { "group": "Profiling & Debugging", "items": ["LeakCanary", "Android Profiler (CPU, memory, network, energy)", "Layout Inspector", "Database & App Inspection", "Logcat", "Breakpoint debugging", "Firebase Crashlytics"] },
     { "group": "Offline, Realtime & Location", "items": ["PowerSync", "SQLCipher", "LiveKit", "MapLibre", "Valhalla", "Photon", "SceneView", "BLE"] },
-    { "group": "AI Tools", "items": ["Claude Code", "Cursor", "Codex"] },
-    { "group": "Backend & DevOps", "items": ["Node.js", "REST APIs", "Spring Boot", "MongoDB", "PostgreSQL", "Docker", "GitHub Actions", "Firebase App Distribution", "CI/CD"] },
+    { "group": "AI Tools", "items": ["Claude Code (CLI)", "Cursor", "Codex"] },
+    { "group": "Backend & DevOps", "items": ["Node.js", "REST APIs", "Spring Boot", "MongoDB", "PostgreSQL", "Docker", "GitHub Actions", "Fastlane", "Firebase App Distribution", "CI/CD"] },
     { "group": "Collaboration", "items": ["Communication", "Scrum", "Jira", "Slack"] }
   ]
 }

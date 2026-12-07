@@ -11,6 +11,10 @@
   ],
   "tools": [
     { "name": "LeakCanary", "lane": "debug", "use": "Catches memory leaks in debug builds, before they reach users.", "where": ["Everyday Android work"] },
+    { "name": "Android Profiler", "lane": "debug", "use": "Finds slow screens, memory spikes, heavy network calls and battery drain with the CPU, memory, network and energy profilers.", "where": ["Everyday Android work"] },
+    { "name": "Layout Inspector", "lane": "debug", "use": "Inspects the live UI tree and Compose recompositions to fix layout bugs and wasted redraws.", "where": ["Everyday Android work"] },
+    { "name": "Debugger & Logcat", "lane": "debug", "use": "Breakpoints, watches and filtered logs to trace a bug to its cause.", "where": ["Everyday Android work"] },
+    { "name": "Firebase Crashlytics", "lane": "debug", "use": "Crash reports from real devices, so issues are fixed before most users hit them.", "where": ["Mafaza"] },
     { "name": "Claude Code", "lane": "ai", "use": "AI pair programmer in the terminal: refactors, reviews and multi-file changes.", "where": ["Everyday development"] },
     { "name": "Cursor", "lane": "ai", "use": "AI-first code editor for fast in-editor edits and code questions.", "where": ["Everyday development"] },
     { "name": "Codex", "lane": "ai", "use": "AI coding agent for well-scoped tasks that run on their own.", "where": ["Everyday development"] },
@@ -28,6 +32,7 @@
     { "name": "SceneView & BLE", "lane": "realtime", "use": "Bluetooth indoor navigation with real-time 3D positioning.", "where": ["iot squared Tunisia"] },
     { "name": "GitHub Actions", "lane": "delivery", "use": "CI/CD, so every build reaches testers with no manual steps.", "where": ["Mafaza", "iot squared Tunisia"] },
     { "name": "Firebase App Distribution", "lane": "delivery", "use": "Shipping test builds to testers.", "where": ["Mafaza"] },
+    { "name": "Fastlane", "lane": "delivery", "use": "Automates builds, signing, screenshots and store uploads, so a release is one command.", "where": ["App releases"] },
     { "name": "Git", "lane": "delivery", "use": "Version control for every project.", "where": ["Everyday development"] },
     { "name": "Figma & FigJam", "lane": "team", "use": "Turning designs into Compose UIs, and planning together.", "where": ["iot squared Tunisia", "Plutopal.ai"] },
     { "name": "Jira & Slack", "lane": "team", "use": "Scrum sprints and day-to-day team communication.", "where": ["iot squared Tunisia"] }

@@ -27,7 +27,7 @@ export const PLATFORM_LABELS: Record<ProjectPlatform, string> = {
 
 // Featured Android apps: mobile apps that ship on Android (everything else goes to "Beyond Android")
 export const isAndroidProject = (project: Project) =>
-    project.platform !== "web" && project.stack.includes("Android");
+    project.platform !== "web";
 
 // The `playstore` field holds either a Google Play or a Huawei AppGallery URL
 export const storeLabel = (url: string) =>

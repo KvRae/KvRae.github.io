@@ -4,7 +4,7 @@
     "description": "Android Game",
     "icon": "img/beadsleads/icon.webp",
     "platform": "game",
-    "stack": ["C#", "Unity3D", "MS Azure PlayFab", "Android", "Web"],
+    "stack": ["Unity", "C#", "Android SDK", "Gradle", "PlayFab", "Huawei AppGallery"],
     "link": "https://kvrae.itch.io/beads-leads",
     "github": "https://github.com/KvRae/Beads-Leads",
     "playstore": "https://appgallery.huawei.com/#/app/C107602151"
@@ -14,7 +14,7 @@
     "description": "Food recipes mobile application",
     "icon": "img/easy-kitchen/icon-tile.webp",
     "platform": "cross-platform",
-    "stack": ["Android", "iOS", "Firebase", "Node.js", "Docker"],
+    "stack": ["Kotlin", "Jetpack Compose", "Material 3", "Koin", "Ktor", "Room", "Coroutines & Flow", "Gemini API"],
     "link": "https://kvrae.github.io/EasyKitchenWebsite/",
     "github": "https://github.com/KvRae/Easy-Kitchen",
     "playstore": "https://appgallery.huawei.com/#/app/C116762135"
@@ -24,7 +24,7 @@
     "description": "E-commerce mobile platform",
     "icon": "img/slikoo/icon.webp",
     "platform": "android",
-    "stack": ["Android", "Symfony"],
+    "stack": ["Kotlin", "Jetpack Compose", "Hilt (Dagger)", "Retrofit", "OkHttp", "Room", "Paging 3", "Coroutines"],
     "link": "https://www.slikoo.com",
     "github": "",
     "playstore": "https://play.google.com/store/apps/details?id=com.slikoo.slikoo&hl=en"
@@ -34,7 +34,7 @@
     "description": "Android Indoor Navigation Module",
     "icon": "img/mine/icon.webp",
     "platform": "android",
-    "stack": ["Kotlin", "Jetpack Compose", "Android", "Firebase", "CI/CD"],
+    "stack": ["Kotlin", "Jetpack Compose", "SceneView", "Filament", "Android library (Gradle / Maven)", "CI/CD"],
     "link": "https://kvrae.github.io/MINE-Docs/",
     "github": "https://github.com/KvRae/MINE-Docs"
   },
@@ -43,7 +43,7 @@
     "description": "Android parental-control app, built at Mafaza",
     "platform": "android",
     "icon": "img/ainan-salsabila/icon.webp",
-    "stack": ["Kotlin", "Android", "Material 3", "GitHub Actions", "Firebase App Distribution"],
+    "stack": ["Kotlin", "Jetpack Compose", "XML Views", "Koin", "Ktor", "WorkManager", "VpnService", "Accessibility Service", "Firebase Crashlytics"],
     "link": "https://aynaa.org/"
   }
 ]
