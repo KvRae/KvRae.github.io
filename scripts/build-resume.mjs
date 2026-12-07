@@ -26,53 +26,47 @@ const title = current?.role ?? about.role;
 const isAndroid = (p) => p.platform !== "web";
 const storeName = (url) => (url.includes("play.google.com") ? "Google Play" : "AppGallery");
 
+// ATS-friendly: one column, standard section names, real text separators (" | ", ", ") so nothing runs together
+// when the PDF is read as plain text, no logo, no icons, black text in a common font.
+const plain = (t = "") => String(t).replace(/\s*→\s*/g, " to ");
+const SEP = `<span class="sep"> | </span>`;
+
 const contact = [
     esc(about.location),
     link(`mailto:${about.contactEmail}`, about.contactEmail),
     link(about.socials.linkedin),
     link(about.socials.github),
-    homepage && link(homepage, `${bare(homepage)} (portfolio)`),
+    homepage && link(homepage),
 ].filter(Boolean);
 
 const jobs = experience
     .map(
         (job) => `
-        <article class="job">
-            <header>
-                <h3>${esc(job.role)} <span class="at">· ${esc(job.company)}</span></h3>
-                <span class="period">${esc(job.period)}${job.location ? ` · ${esc(job.location)}` : ""}</span>
-            </header>
-            ${job.summary ? `<p class="lead">${esc(job.summary)}</p>` : ""}
-            <ul>${job.description.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>
-            ${job.stack ? `<p class="stack">${job.stack.map(esc).join(" · ")}</p>` : ""}
+        <article class="entry">
+            <div class="row"><h3>${esc(job.role)}${SEP}${esc(job.company)}</h3><span class="date">${esc(job.period)}</span></div>
+            ${job.location ? `<p class="meta">${esc(job.location)}</p>` : ""}
+            ${job.summary ? `<p class="lead">${esc(plain(job.summary))}</p>` : ""}
+            <ul>${job.description.map((d) => `<li>${esc(plain(d))}</li>`).join("")}</ul>
+            ${job.stack ? `<p class="tech"><strong>Technologies:</strong> ${job.stack.map(esc).join(", ")}</p>` : ""}
         </article>`
     )
     .join("");
 
 const projectLinks = (p) =>
-    [p.playstore && link(p.playstore, storeName(p.playstore)), p.link && link(p.link, "Website"), p.github && link(p.github, "Code")]
+    [p.playstore && link(p.playstore, storeName(p.playstore)), p.link && link(p.link, "Website"), p.github && link(p.github, "Source code")]
         .filter(Boolean)
-        .join(" · ");
+        .join(SEP);
 
-const apps = projects
-    .filter(isAndroid)
-    .map(
-        (p) => `
-        <article class="project">
-            <header><h3>${esc(p.name)}</h3><span class="links">${projectLinks(p)}</span></header>
-            <p>${esc(p.description)} <span class="stack">${p.stack.map(esc).join(", ")}</span></p>
-        </article>`
-    )
-    .join("");
+const projectEntry = (p) => `
+        <article class="entry">
+            <div class="row"><h3>${esc(p.name)}${SEP}<span class="kind">${esc(p.description)}</span></h3>${projectLinks(p) ? `<span class="date">${projectLinks(p)}</span>` : ""}</div>
+            <p class="tech"><strong>Technologies:</strong> ${p.stack.map(esc).join(", ")}</p>
+        </article>`;
 
-const others = projects
-    .filter((p) => !isAndroid(p))
-    .map((p) => `<li><strong>${esc(p.name)}</strong>: ${esc(p.description)} <span class="stack">${p.stack.map(esc).join(", ")}</span>${projectLinks(p) ? ` · ${projectLinks(p)}` : ""}</li>`)
-    .join("");
+const apps = projects.filter(isAndroid).map(projectEntry).join("");
+const others = projects.filter((p) => !isAndroid(p)).map(projectEntry).join("");
 
-const skills = profile.skills
-    .map((g) => `<div class="skill"><span class="group">${esc(g.group)}</span><span>${g.items.map(esc).join(" · ")}</span></div>`)
-    .join("");
+const skills = profile.skills.map((g) => `<p class="skill"><strong>${esc(g.group)}:</strong> ${g.items.map(esc).join(", ")}</p>`).join("");
 
 const edu = profile.education;
 
@@ -80,85 +74,69 @@ const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${esc(name)} · Résumé</title>
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&display=swap" rel="stylesheet">
+<title>${esc(name)} - ${esc(title)} - Resume</title>
+<meta name="author" content="${esc(name)}">
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-    @page { size: A4; margin: 10mm 13mm; }
+    @page { size: A4; margin: 10mm 14mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: "Roboto Flex", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 9pt; line-height: 1.3; color: #1e1b13; }
+    body { font-family: Lato, Calibri, Arial, Helvetica, sans-serif; font-size: 9.3pt; line-height: 1.27; color: #111; }
     a { color: inherit; text-decoration: none; }
-    .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 10px; border-bottom: 3px solid #f4ce14; }
-    h1 { font-size: 25pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
-    .title { font-size: 12pt; color: #6d5e00; font-weight: 500; margin-top: 2px; }
-    .contact { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 8.6pt; color: #4b4739; }
-    .mark { width: 46px; height: 46px; flex-shrink: 0; }
-    section { margin-top: 8px; }
-    h2 { font-size: 9pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6d5e00; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
-    h2::after { content: ""; flex: 1; height: 1px; background: #e2dccb; }
-    .summary { font-size: 10pt; color: #2f2b20; }
-    .highlights { margin: 4px 0 4px 14px; columns: 2; column-gap: 18px; font-size: 9pt; }
-    .highlights li { break-inside: avoid; margin-bottom: 1px; }
-    .job .lead { font-style: italic; color: #4a4536; margin: 1px 0 2px; }
-    .job .stack { font-size: 8.4pt; color: #6d5e00; margin-top: 2px; }
-    .extras { margin-top: 5px; font-size: 9pt; }
-    .extras p { margin-top: 1px; }
-    .job, .project { break-inside: avoid; margin-bottom: 5px; }
-    .job header, .project header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-    h3 { font-size: 10.2pt; font-weight: 600; }
-    .at { font-weight: 400; color: #4b4739; }
-    .period { font-size: 8.6pt; color: #6b6555; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    ul { margin-top: 3px; padding-left: 13px; }
-    li { margin-top: 1px; }
-    li::marker { color: #c9a400; }
-    .links { font-size: 8.4pt; color: #6d5e00; white-space: nowrap; }
-    .project p { color: #2f2b20; }
-    .stack { color: #6b6555; font-size: 8.6pt; }
-    .others li { margin-top: 2px; }
-    .skill { display: grid; grid-template-columns: 185px 1fr; gap: 10px; padding: 2px 0; }
-    .group { font-weight: 600; }
-    .edu { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; break-inside: avoid; }
-    .note { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 99px; background: #fbefb0; color: #554500; font-size: 8.4pt; font-weight: 600; }
+    header { text-align: center; padding-bottom: 6px; }
+    h1 { font-size: 21pt; font-weight: 700; letter-spacing: 0.01em; }
+    .title { font-size: 11.5pt; margin-top: 1px; }
+    .contact { margin-top: 4px; font-size: 9pt; color: #222; }
+    .sep { color: #777; }
+    section { margin-top: 7px; }
+    h2 { font-size: 10.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #111; padding-bottom: 1px; margin-bottom: 5px; }
+    h3 { font-size: 10pt; font-weight: 700; }
+    .kind { font-weight: 400; }
+    .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .date { font-size: 9.2pt; white-space: nowrap; }
+    .meta { font-size: 9pt; color: #333; }
+    .lead { font-style: italic; color: #222; margin-top: 1px; }
+    .entry { break-inside: avoid; margin-bottom: 5px; }
+    /* Bullets as real text characters, so they survive in plain-text extraction */
+    ul { margin-top: 1px; list-style: none; }
+    li { margin-top: 1px; padding-left: 11px; text-indent: -8px; }
+    li::before { content: "• "; }
+    .tech { margin-top: 2px; font-size: 9.2pt; }
+    .skill { margin-top: 2px; }
+    .summary { margin-bottom: 2px; }
 </style>
 </head>
 <body>
-    <header class="top">
-        <div>
-            <h1>${esc(name)}</h1>
-            <p class="title">${esc(title)}</p>
-            <p class="contact">${contact.map((c) => `<span>${c}</span>`).join("")}</p>
-        </div>
-        <svg class="mark" viewBox="0 0 127 131" aria-hidden="true">
-            <rect x="3.5" y="3.5" width="119.896" height="123.48" rx="10.5" fill="#090905" stroke="#F4CE14" stroke-width="7"/>
-            <path d="${readFileSync(join(root, "src/components/logoPath.ts"), "utf8").match(/"(M[^"]+)"/)[1]}" fill="#F4CE14"/>
-        </svg>
+    <header>
+        <h1>${esc(name)}</h1>
+        <p class="title">${esc(title)}</p>
+        <p class="contact">${contact.join(SEP)}</p>
     </header>
 
     <section>
-        <h2>Profile</h2>
-        <p class="summary">${esc(profile.summary)}</p>
-        <ul class="highlights">${profile.highlights.map((h) => { const [label, rest] = h.split(/:\s(.+)/); return `<li>${rest ? `<strong>${esc(label)}:</strong> ${esc(rest)}` : esc(h)}</li>`; }).join("")}</ul>
-        <p class="summary">${esc(profile.openTo)}</p>
+        <h2>Summary</h2>
+        <p class="summary">${esc(plain(profile.summary))} ${esc(profile.openTo)}</p>
+        <ul>${profile.highlights.map((h) => { const [label, rest] = h.split(/:\s(.+)/); return `<li>${rest ? `<strong>${esc(label)}:</strong> ${esc(plain(rest))}` : esc(plain(h))}</li>`; }).join("")}</ul>
     </section>
 
-    <section><h2>Experience</h2>${jobs}</section>
+    <section><h2>Professional Experience</h2>${jobs}</section>
 
-    <section><h2>Android apps</h2>${apps}${others ? `<p style="margin-top:6px;font-weight:600">Other projects</p><ul class="others">${others}</ul>` : ""}</section>
+    <section><h2>Projects</h2>${apps}${others}</section>
 
     <section><h2>Skills</h2>${skills}</section>
 
     <section>
         <h2>Education</h2>
-        <div class="edu">
-            <div>
-                <h3>${esc(edu.degree)}</h3>
-                <p>${esc(edu.school)} · ${esc(edu.location)}${edu.note ? ` <span class="note">${esc(edu.note)}</span>` : ""}</p>
-            </div>
-            <span class="period">${esc(edu.period)}</span>
-        </div>
-        <div class="extras">
-            <p><strong>Certification:</strong> ${profile.certifications.map(esc).join(", ")} &nbsp;·&nbsp; <strong>Awards:</strong> ${profile.awards.map(esc).join(", ")}</p>
-            <p><strong>Languages:</strong> ${profile.languages.map((l) => `${esc(l.language)} (${esc(l.level.toLowerCase())})`).join(", ")}</p>
-        </div>
+        <article class="entry">
+            <div class="row"><h3>${esc(edu.degree)}</h3><span class="date">${esc(edu.period)}</span></div>
+            <p>${esc(edu.school)}${SEP}${esc(edu.location)}${edu.note ? `${SEP}${esc(edu.note)}` : ""}</p>
+        </article>
+    </section>
+
+    <section>
+        <h2>Certifications, Awards and Languages</h2>
+        <p><strong>Certifications:</strong> ${profile.certifications.map(esc).join(", ")}</p>
+        <p><strong>Awards:</strong> ${profile.awards.map(esc).join(", ")}</p>
+        <p><strong>Languages:</strong> ${profile.languages.map((l) => `${esc(l.language)} (${esc(l.level)})`).join(", ")}</p>
     </section>
 </body>
 </html>`;

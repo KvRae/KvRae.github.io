@@ -4,6 +4,7 @@ import { MdNavigation, MdPerson } from "react-icons/md";
 import { FLOORS, MAP_H, MAP_W, OUTDOOR, OUTLINES, POIS, type Poi, poiColor, poiIcon } from "./data.ts";
 import { dotsOn, type Pt } from "./route.ts";
 import { clampZoom } from "./state.ts";
+import { S } from "./strings.ts";
 
 /** The plan is drawn a little smaller in 3D, so its tilted corners fit */
 const BASE_3D = 0.95;
@@ -50,6 +51,10 @@ interface Props {
     offsetTop?: number;
     onPoi?: (id: string) => void;
     onBackground?: () => void;
+    /** A tap on your own marker */
+    onUser?: () => void;
+    /** The map was dragged by hand (it lets go of a focus) */
+    onPan?: () => void;
 }
 
 function doorLine(p: Poi) {
@@ -70,7 +75,7 @@ type Gesture =
  * Drag pans; pinch or scroll zooms; twist, Shift-drag or right-drag turns (and tilts in 3D); double-click zooms in.
  */
 export default function MapView(props: Props) {
-    const { floor, mode, camera, onCamera, selected, destination, path, progress = 0, user, navigating, recenter, focus, follow, offsetLeft = 0, offsetTop = 0, onPoi, onBackground } = props;
+    const { floor, mode, camera, onCamera, selected, destination, path, progress = 0, user, navigating, recenter, focus, follow, offsetLeft = 0, offsetTop = 0, onPoi, onBackground, onUser, onPan } = props;
     const is3d = mode === "3d";
     const tilt = is3d ? camera.tilt : 0;
     const scale = (is3d ? BASE_3D : BASE_2D) * camera.zoom;
@@ -166,6 +171,7 @@ export default function MapView(props: Props) {
         if (!moved.current) {
             e.currentTarget.setPointerCapture(e.pointerId);
             setGesturing(true);
+            if (g.kind === "pan") onPan?.();
         }
         moved.current = true;
         if (g.kind === "turn") onCamera({ bearing: g.bearing + dx * 0.5, ...(is3d ? { tilt: Math.max(15, Math.min(70, g.tilt - dy * 0.3)) } : {}) });
@@ -335,6 +341,18 @@ export default function MapView(props: Props) {
                                 className="pointer-events-none absolute size-0"
                                 style={{ ...pct(user.x, user.y), transformStyle: "preserve-3d", transform: `translateZ(${is3d ? 4 : 0}px) ${stand}`, transition: `${smooth}, left 120ms linear, top 120ms linear` }}
                             >
+                                {/* Your marker can be tapped to bring you to the middle */}
+                                {!navigating && (
+                                    <button
+                                        type="button"
+                                        aria-label={S.locate}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (!moved.current) onUser?.();
+                                        }}
+                                        className={`pointer-events-auto absolute left-0 z-10 size-[30px] -translate-x-1/2 rounded-full ${is3d ? "-bottom-[4px]" : "-bottom-[15px]"}`}
+                                    />
+                                )}
                                 {navigating ? (
                                     <span className={`absolute left-0 flex size-[26px] -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.45)] ${is3d ? "bottom-0" : "-bottom-[13px]"}`}>
                                         <MdNavigation className="text-[18px] text-[color:var(--mine-path)] transition-transform duration-300" style={{ transform: `rotate(${(user.heading ?? 0) + camera.bearing}deg)` }} />

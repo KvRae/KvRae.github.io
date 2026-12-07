@@ -41,6 +41,8 @@ export interface MineState {
     progress: number;
     /** Bumped to re-centre the map */
     recenter: number;
+    /** The locate button (or a tap on you) brings you to the middle; dragging the map lets go */
+    onMe: boolean;
     toast: { text: string; key: number } | null;
 }
 
@@ -70,6 +72,7 @@ export const INITIAL_STATE: MineState = {
     picking: null,
     progress: 0,
     recenter: 0,
+    onMe: false,
     toast: null,
 };
 

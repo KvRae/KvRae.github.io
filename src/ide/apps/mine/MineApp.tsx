@@ -104,7 +104,7 @@ export default function MineApp({ device, launchKey }: { device: Device; launchK
     const update = useCallback((fn: (s: MineState) => MineState) => setState(fn), []);
     const toast = useCallback((text: string) => setState((s) => ({ ...s, toast: { text, key: Date.now() } })), []);
     const openPoi = useCallback(
-        (id: string) => setState((s) => ({ ...s, view: "explore", floor: POI_BY_ID[id].floor, sheet: { kind: "poi", id }, searching: false, query: POI_BY_ID[id].name })),
+        (id: string) => setState((s) => ({ ...s, view: "explore", floor: POI_BY_ID[id].floor, sheet: { kind: "poi", id }, onMe: false, searching: false, query: POI_BY_ID[id].name })),
         [],
     );
     const directions = useCallback(
@@ -122,7 +122,8 @@ export default function MineApp({ device, launchKey }: { device: Device; launchK
     const mine = useMemo<Mine>(() => ({ state, wide: device.rail, set, update, toast, openPoi, directions }), [state, device.rail, set, update, toast, openPoi, directions]);
 
     const onLocate = () => {
-        if (state.perm === "granted") set({ floor: ME.floor, recenter: state.recenter + 1, view: state.view === "planner" ? "explore" : state.view });
+        // Bring you to the middle at the current zoom, turn and tilt (not just back to the plan's centre)
+        if (state.perm === "granted") set({ floor: ME.floor, recenter: state.recenter + 1, onMe: true, sheet: null, view: state.view === "planner" ? "explore" : state.view });
         else if (state.perm === "denied") set({ perm: "location" });
     };
 
@@ -170,11 +171,23 @@ export default function MineApp({ device, launchKey }: { device: Device; launchK
                             navigating={live}
                             recenter={state.recenter}
                             offsetLeft={sidePanel ? 300 : 0}
-                            focus={here ? (here.floor === state.floor ? [here.x, here.y] : null) : view === "explore" && sheet?.kind === "poi" ? center(POI_BY_ID[sheet.id]) : null}
+                            focus={
+                                here
+                                    ? here.floor === state.floor
+                                        ? [here.x, here.y]
+                                        : null
+                                    : view === "explore" && sheet?.kind === "poi"
+                                      ? center(POI_BY_ID[sheet.id])
+                                      : state.onMe && user
+                                        ? [user.x, user.y]
+                                        : null
+                            }
                             follow={view === "live"}
                             offsetTop={!device.rail && ((view === "explore" && sheet) || view === "preview" || view === "arrived") ? -120 : 0}
                             onPoi={(id) => view === "explore" && openPoi(id)}
                             onBackground={() => view === "explore" && set({ sheet: null, searching: false })}
+                            onUser={onLocate}
+                            onPan={() => state.onMe && set({ onMe: false })}
                         />
                         {view === "explore" && <SearchBar />}
                         {view === "preview" && <RouteBar />}
