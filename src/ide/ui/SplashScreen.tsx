@@ -97,8 +97,8 @@ const FACE_BG: Record<Face, string> = {
 
 const ENTRANCE_MS = 1100; // icon spring + K draw before the steps start
 const STEP_MS = 1900; // long enough to read each logo's caption
-const REVEAL_AT = 1250; // the mode's colour fills the screen and plays its moment, then the view opens
-const EXIT_MS = 850;
+export const REVEAL_AT = 1250; // the mode's colour fills the screen and plays its moment, then the view opens
+export const EXIT_MS = 850;
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -214,7 +214,7 @@ const COMMAND = "./gradlew :portfolio:launch";
  * screen in the card's colour. Developer mode is gold, with code bursting out and a build command typed in a
  * terminal; Simple mode is paper, with résumé icons bursting out and a résumé card rising in.
  */
-function LaunchFill({ view, x, y }: { view: ViewChoice; x: number; y: number }) {
+export function LaunchFill({ view, x, y }: { view: ViewChoice; x: number; y: number }) {
     const dev = view === "ide";
     // Big enough that the shape's inner edge clears the farthest corner
     const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));

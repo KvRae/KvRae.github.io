@@ -55,7 +55,7 @@ import {
     Snackbar,
 } from "./m3.tsx";
 import { usePhone } from "./nav.ts";
-import { Shape, ShapeIcon } from "./shapes.tsx";
+import { Shape, ShapeIcon, VerifiedBadge } from "./shapes.tsx";
 import { clipTo, type Tone, TONE_CLASS, TONES } from "./tones.ts";
 import { SHAPE_NAMES, type ShapeName } from "../../utils/shapes.ts";
 
@@ -120,8 +120,8 @@ export function HomeScreen() {
                 </button>
                 <h2 className="m3x-headline m3x-item mt-2" style={at(1)} aria-live="polite">
                     <span className="avatar-name">
-                        <span data-on={!real} aria-hidden={real}>{about.alias}</span>
-                        <span data-on={real} aria-hidden={!real}>{about.fullName.trim()}</span>
+                        <span data-on={!real} aria-hidden={real}>{about.alias}<VerifiedBadge /></span>
+                        <span data-on={real} aria-hidden={!real}>{about.fullName.trim()}<VerifiedBadge /></span>
                     </span>
                 </h2>
                 <p className="m3x-item m3-title-sm text-primary" style={at(2)}>

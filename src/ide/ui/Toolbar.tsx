@@ -56,10 +56,10 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
                 <span className="hidden font-semibold text-white lg:inline">KvRae Studio</span>
             </button>
 
-            {/* Overview / IDE switch: always visible so non-developers can find the simple view */}
+            {/* Profile / IDE switch: always visible so non-developers can find the simple view */}
             <div data-tour="view-toggle" className="ml-1 flex rounded-md border border-ide-border p-0.5" role="group" aria-label="Choose view">
                 {([
-                    { id: "overview", label: "Overview", icon: FiBriefcase },
+                    { id: "overview", label: "Profile", icon: FiBriefcase },
                     { id: "ide", label: "IDE", icon: FiCode },
                 ] as const).map(({ id, label, icon: Icon }) => (
                     <button

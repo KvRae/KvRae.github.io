@@ -38,7 +38,7 @@ export default function WelcomeDialog({ onChoose }: { onChoose: (view: ViewChoic
                     </button>
                 </div>
 
-                <p className="mt-5 text-center text-xs text-ide-gutter">You can switch anytime with the Overview / IDE toggle at the top.</p>
+                <p className="mt-5 text-center text-xs text-ide-gutter">You can switch anytime with the Profile / IDE toggle at the top.</p>
             </div>
         </div>
     );

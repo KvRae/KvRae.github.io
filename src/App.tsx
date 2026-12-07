@@ -9,7 +9,7 @@ import { VscGitCommit, VscSymbolStructure } from "react-icons/vsc";
 import Editor, { type ViewMode } from "./ide/ui/Editor.tsx";
 import BottomPanel, { type BottomTab, type BuildRequest } from "./ide/ui/BottomPanel.tsx";
 import StatusBar from "./ide/ui/StatusBar.tsx";
-import SplashScreen, { type SplashChoice, SPLASH_BG } from "./ide/ui/SplashScreen.tsx";
+import SplashScreen, { EXIT_MS, LaunchFill, REVEAL_AT, type SplashChoice, SPLASH_BG } from "./ide/ui/SplashScreen.tsx";
 import TipsDialog from "./ide/ui/TipsDialog.tsx";
 import SearchEverywhere from "./ide/ui/SearchEverywhere.tsx";
 import { FILE_BY_ID, FILES } from "./ide/files.tsx";
@@ -25,6 +25,7 @@ const FULL_CHOICES: { primary: SplashChoice; secondary?: SplashChoice } = {
 };
 const TIPS_SEEN_KEY = "kvrae-tips-seen"; // session: tips already shown
 const TIPS_DISMISSED_KEY = "kvrae-tips-dismissed"; // forever: "don't show tips on startup"
+const VIEW_SWAP_AT = 650; // the launch fill has covered the screen: the view changes underneath
 const WELCOMED_KEY = "kvrae-welcomed"; // forever: the visitor picked Overview or IDE once
 const VIEW_KEY = "kvrae-view"; // forever: last chosen view
 /** After a Run, how long the Build output stays up before the bottom panel collapses (ms) */
@@ -137,10 +138,43 @@ export default function App() {
         setOpenTabs(next);
     };
 
+    // Switching views plays the splash's launch for the mode being opened: its shape grows from where the visitor
+    // clicked and fills the screen (gold with a build for the IDE, paper with a résumé card for the profile), the view
+    // changes underneath, then a circle opens onto it. Not while the splash covers the page, nor with reduced motion.
+    const viewRef = useRef(view);
+    const bootingRef = useRef(booting);
+    useEffect(() => {
+        viewRef.current = view;
+        bootingRef.current = booting;
+    }, [view, booting]);
+    const lastPointer = useRef<{ x: number; y: number } | null>(null);
+    useEffect(() => {
+        const onDown = (e: PointerEvent) => (lastPointer.current = { x: e.clientX, y: e.clientY });
+        window.addEventListener("pointerdown", onDown, true);
+        return () => window.removeEventListener("pointerdown", onDown, true);
+    }, []);
+    const [viewSwap, setViewSwap] = useState<{ view: ViewChoice; x: number; y: number; reveal: boolean } | null>(null);
+    const swapTimers = useRef<number[]>([]);
+    useEffect(() => () => swapTimers.current.forEach(clearTimeout), []);
     const changeView = useCallback((next: ViewChoice) => {
         localStorage.setItem(VIEW_KEY, next);
-        setView(next);
         setSearchOpen(false);
+        const animate =
+            next !== viewRef.current && !bootingRef.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        viewRef.current = next;
+        swapTimers.current.forEach(clearTimeout);
+        if (!animate) {
+            setViewSwap(null);
+            return setView(next);
+        }
+        const { x, y } = lastPointer.current ?? { x: innerWidth / 2, y: innerHeight / 2 };
+        setViewSwap({ view: next, x, y, reveal: false });
+        swapTimers.current = [
+            // The fill covers the screen after ~620ms: change the view underneath it
+            window.setTimeout(() => setView(next), VIEW_SWAP_AT),
+            window.setTimeout(() => setViewSwap((v) => v && { ...v, reveal: true }), REVEAL_AT),
+            window.setTimeout(() => setViewSwap(null), REVEAL_AT + EXIT_MS),
+        ];
     }, []);
 
     // The splash ends with a Launch button: that choice replaces the welcome dialog
@@ -504,6 +538,20 @@ export default function App() {
                     theme={view === "overview" && localStorage.getItem("kvrae-overview-theme") === "light" ? "light" : "dark"}
                     onClose={() => setFeedbackOpen(false)}
                 />
+            )}
+            {/* Profile ↔ IDE: the mode's launch fill, then the circle opens onto the new view */}
+            {viewSwap && (
+                <div
+                    className={`fixed inset-0 z-[90] ${viewSwap.reveal ? "splash-reveal pointer-events-none" : ""}`}
+                    style={
+                        viewSwap.reveal
+                            ? ({ "--reveal-x": "50%", "--reveal-y": "50%", "--reveal-max": `${Math.hypot(innerWidth, innerHeight) / 2}px` } as CSSProperties)
+                            : undefined
+                    }
+                    aria-hidden
+                >
+                    <LaunchFill view={viewSwap.view} x={viewSwap.x} y={viewSwap.y} />
+                </div>
             )}
             {/* Splash overlays the already-mounted IDE so its exit animation reveals it */}
             {booting && <SplashScreen key={introKey} {...splashChoices} onLaunch={launchFromSplash} onDone={finishBoot} />}

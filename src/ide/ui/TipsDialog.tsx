@@ -65,9 +65,9 @@ const TIPS: Tip[] = [
     },
     {
         title: "Prefer a simple résumé?",
-        body: "Switch to Overview anytime for a plain one-page summary: experience, apps, skills and a contact form.",
+        body: "Switch to Profile anytime for a plain one-page summary: experience, apps, skills and a contact form.",
         targets: ["view-toggle"],
-        hints: { "view-toggle": "Click Overview" },
+        hints: { "view-toggle": "Click Profile" },
     },
 ];
 

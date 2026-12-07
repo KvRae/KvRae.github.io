@@ -41,3 +41,18 @@ export function ShapeIcon({ icon: Icon, shape = "cookie9", tone = "secondary", s
         </span>
     );
 }
+
+/**
+ * Verified badge: a scalloped M3 Expressive seal (sunny) in the primary colour with a check that draws in. Sized in
+ * em, so it follows the name it sits next to; the seal pops in once and turns on hover while the check stays upright.
+ */
+export function VerifiedBadge({ className = "" }: { className?: string }) {
+    return (
+        <span role="img" aria-label="Verified" title="Verified profile" className={`verified-badge relative inline-grid shrink-0 place-items-center text-on-primary ${className}`}>
+            <Shape name="sunny" className="verified-seal absolute inset-0 h-full w-full fill-primary" />
+            <svg viewBox="0 0 24 24" aria-hidden className="verified-check relative h-[56%] w-[56%]">
+                <path d="M5 12.5l4.3 4.3L19 7.2" pathLength={1} fill="none" stroke="currentColor" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        </span>
+    );
+}

@@ -53,7 +53,7 @@ import { APPS, type AppId } from "../ide/apps.ts";
 import useContactForm from "../utils/useContactForm.ts";
 import { spawnRipple } from "../utils/ripple.ts";
 import { OutlinedTextField } from "../ide/phone/m3.tsx";
-import { Shape, ShapeDefs, ShapeIcon } from "../ide/phone/shapes.tsx";
+import { Shape, ShapeDefs, ShapeIcon, VerifiedBadge } from "../ide/phone/shapes.tsx";
 import { clipTo, type Tone, TONE_CLASS, TONES } from "../ide/phone/tones.ts";
 import { SHAPE_NAMES, type ShapeName } from "../utils/shapes.ts";
 
@@ -348,8 +348,8 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                         <h1 className="ov-rise text-[40px] font-extrabold leading-[46px] tracking-[-0.03em] sm:text-[58px] sm:leading-[64px]" style={{ animationDelay: "140ms" }} aria-live="polite">
                             {/* Both names share one spot and cross-fade, so the line never jumps */}
                             <span className="avatar-name">
-                                <span data-on={!real} aria-hidden={real}>{about.alias}</span>
-                                <span data-on={real} aria-hidden={!real}>{about.fullName.trim()}</span>
+                                <span data-on={!real} aria-hidden={real}>{about.alias}<VerifiedBadge /></span>
+                                <span data-on={real} aria-hidden={!real}>{about.fullName.trim()}<VerifiedBadge /></span>
                             </span>
                         </h1>
                         <p className="ov-rise mt-1 text-[22px] font-semibold leading-7" style={{ animationDelay: "200ms" }}>{currentRole?.role ?? about.role}</p>
@@ -754,11 +754,24 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
         vt.finished.finally(() => delete html.dataset.themeSwap);
     };
 
-    // Scroll-linked motion without re-rendering: the hero parallax reads this variable
+    // Scroll-linked motion without re-rendering. --sy is set only on the few parallax shapes (setting it on
+    // the scroller made every scroll event restyle the whole page), once per frame and only while it changes.
+    // scrollTop is read in the frame too: reading it in the event forces a style update mid-event.
+    const parallax = useRef({ frame: 0, applied: -1 });
     const onScroll = (el: HTMLDivElement) => {
-        el.style.setProperty("--sy", String(Math.min(el.scrollTop, 900)));
-        setScrolled(el.scrollTop > 400);
+        const state = parallax.current;
+        if (state.frame) return;
+        state.frame = requestAnimationFrame(() => {
+            state.frame = 0;
+            const y = el.scrollTop;
+            setScrolled(y > 400);
+            const sy = Math.min(y, 900);
+            if (sy === state.applied) return;
+            state.applied = sy;
+            el.querySelectorAll<HTMLElement>(".ov-parallax").forEach((n) => n.style.setProperty("--sy", String(sy)));
+        });
     };
+    useEffect(() => () => cancelAnimationFrame(parallax.current.frame), []);
 
     // Scroll spy: the section crossing the upper third of the viewport is the active one
     useEffect(() => {
@@ -771,6 +784,20 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
             { root, rootMargin: "-30% 0px -65% 0px" }
         );
         root.querySelectorAll("[data-section]").forEach((el) => io.observe(el));
+        return () => io.disconnect();
+    }, []);
+
+    // The slowly turning decorations tick on the main thread every frame: pause them while they're off-screen
+    useEffect(() => {
+        const root = scroller.current;
+        if (!root) return;
+        const io = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) (entry.target as HTMLElement).style.animationPlayState = entry.isIntersecting ? "" : "paused";
+            },
+            { root, rootMargin: "200px 0px" }
+        );
+        root.querySelectorAll(".ov-spin, .ov-spin-slow, .ov-spin-rev").forEach((el) => io.observe(el));
         return () => io.disconnect();
     }, []);
 

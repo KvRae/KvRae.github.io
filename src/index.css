@@ -502,6 +502,21 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 .avatar-name > span[data-on="false"] { opacity: 0; transform: translateY(30%); filter: blur(6px); }
 .avatar-name > span[data-on="true"] { transition-delay: 120ms; }
 
+/* Verified badge next to the name: the seal springs in, the check draws, and the seal turns on hover */
+.verified-badge { width: 0.6em; height: 0.6em; margin-inline-start: 0.2em; vertical-align: 0.02em; }
+.verified-seal {
+    animation: verified-pop 700ms 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    transition: rotate 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.verified-badge:hover .verified-seal { rotate: 75deg; }
+.verified-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: verified-check 420ms 900ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+@keyframes verified-pop { from { opacity: 0; transform: scale(0.2) rotate(-140deg); } }
+@keyframes verified-check { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .verified-seal { animation: none; }
+    .verified-check path { animation: none; stroke-dashoffset: 0; }
+}
+
 /* Registered colours interpolate, so every surface, text, button and shape using these roles fades together */
 @property --color-primary { syntax: "<color>"; inherits: true; initial-value: #f4ce14; }
 @property --color-on-primary { syntax: "<color>"; inherits: true; initial-value: #3a3000; }
