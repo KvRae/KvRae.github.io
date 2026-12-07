@@ -125,7 +125,11 @@ export function HomeScreen() {
                     </span>
                 </h2>
                 <p className="m3x-item m3-title-sm text-primary" style={at(2)}>
-                    {currentRole?.role ?? about.role}
+                    {/* The alias gets a joke title; the real name, the real one */}
+                    <span className="avatar-name">
+                        <span data-on={!real} aria-hidden={real}>{about.aliasRole}</span>
+                        <span data-on={real} aria-hidden={!real}>{currentRole?.role ?? about.role}</span>
+                    </span>
                 </p>
                 <span className="m3x-item m3-label-md mt-2 inline-flex items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-1 text-on-surface-variant" style={at(3)}>
                     <MdPlace size={13} className="text-primary" /> {about.location}

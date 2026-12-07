@@ -118,8 +118,10 @@ const DECRYPT_STEP = 110;
  * left to right. The glitch animation's own start/iteration events drive it, so the two stay in step; the scramble
  * frames are written straight to the letters, so the component re-renders only once per name.
  */
-function GlitchName({ names, rgb, letterDelay }: { names: string[]; rgb: string; letterDelay: (i: number) => number }) {
+function GlitchName({ names, rgb, letterDelay, onName }: { names: string[]; rgb: string; letterDelay: (i: number) => number; onName: (index: number) => void }) {
     const [index, setIndex] = useState(0);
+    // The caption under the title follows the name shown (the alias gets its joke job title)
+    useEffect(() => onName(index), [index, onName]);
     const letters = useRef<(HTMLSpanElement | null)[]>([]);
     const timer = useRef(0);
     useEffect(() => () => clearTimeout(timer.current), []);
@@ -453,6 +455,8 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
     const rootRef = useRef<HTMLDivElement>(null);
     // Caption that just left: it slides out while the new one slides in
     const [prevCaption, setPrevCaption] = useState<{ face: Face; id: number } | null>(null);
+    // Which K name is showing (0: KvRae, 1: Karam), for the caption under it
+    const [kName, setKName] = useState(0);
 
     // Pointer parallax: --px/--py in [-1, 1] drive the tilt, glare, grid and glow (no re-render)
     const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -681,7 +685,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                         </span>
                     )}
                     {face === "k" ? (
-                        <GlitchName key={face} names={K_NAMES} rgb={rgb} letterDelay={(i) => (step < 1 ? 500 + i * 70 : 220 + i * 45)} />
+                        <GlitchName key={face} names={K_NAMES} rgb={rgb} letterDelay={(i) => (step < 1 ? 500 + i * 70 : 220 + i * 45)} onName={setKName} />
                     ) : (
                         <span key={face} className="relative flex" aria-hidden>
                             {FACE_TITLE[face].split("").map((ch, i) => (
@@ -713,7 +717,15 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                         style={{ color: FACE_CAPTION[face].color }}
                         aria-live="polite"
                     >
-                        {FACE_CAPTION[face].text}
+                        {face === "k" ? (
+                            // KvRae gets the joke job title, Karam the real tagline; they cross-fade like the names
+                            <span className="avatar-name">
+                                <span data-on={kName === 0} aria-hidden={kName !== 0}>{about.aliasRole}</span>
+                                <span data-on={kName !== 0} aria-hidden={kName === 0}>{FACE_CAPTION.k.text}</span>
+                            </span>
+                        ) : (
+                            FACE_CAPTION[face].text
+                        )}
                     </p>
                 </div>
 

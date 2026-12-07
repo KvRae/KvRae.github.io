@@ -353,7 +353,13 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                                 <span data-on={real} aria-hidden={!real}>{about.fullName.trim()}<VerifiedBadge /></span>
                             </span>
                         </h1>
-                        <p className="ov-rise mt-1 text-[22px] font-semibold leading-7" style={{ animationDelay: "200ms" }}>{currentRole?.role ?? about.role}</p>
+                        <p className="ov-rise mt-1 text-[22px] font-semibold leading-7" style={{ animationDelay: "200ms" }}>
+                            {/* The alias gets a joke title; the real name, the real one */}
+                            <span className="avatar-name">
+                                <span data-on={!real} aria-hidden={real}>{about.aliasRole}</span>
+                                <span data-on={real} aria-hidden={!real}>{currentRole?.role ?? about.role}</span>
+                            </span>
+                        </p>
                         <p className="ov-rise mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm opacity-85" style={{ animationDelay: "260ms" }}>
                             {currentRole && <span>at {currentRole.company}</span>}
                             <span className="inline-flex items-center gap-1"><MdPlace size={16} /> {about.location}</span>

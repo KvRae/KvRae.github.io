@@ -433,14 +433,15 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     animation-delay: var(--delay, 0ms);
 }
 @keyframes rewind-ring {
-    from { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+    from { opacity: 0; transform: translate(-50%, -50%) scale(1.6) rotate(0deg); }
     35% { opacity: 1; }
-    to { opacity: 0; transform: translate(-50%, -50%) scale(0.15); }
+    to { opacity: 0; transform: translate(-50%, -50%) scale(0.15) rotate(-120deg); }
 }
+.rewind-badge { animation: rewind-seal 1650ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both; }
 .rewind-pop { animation: rewind-pop 550ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 @keyframes rewind-pop { from { opacity: 0; transform: scale(0.3) rotate(90deg); } }
 .rewind-seal { animation: rewind-seal 1650ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both; }
-@keyframes rewind-seal { to { transform: rotate(-200deg); } }
+@keyframes rewind-seal { to { transform: rotate(-160deg); } }
 .rewind-hand {
     transform: rotate(var(--a));
     animation: rewind-hand 1650ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both;
