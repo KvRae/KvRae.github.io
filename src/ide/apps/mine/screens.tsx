@@ -22,7 +22,7 @@ import {
 import { Btn, IconBtn, PoiBadge } from "./components.tsx";
 import { FLOORS, PLACES, POI_BY_ID, poiColor, poiIcon } from "./data.ts";
 import { placeName } from "./route.ts";
-import { clampZoom, DEFAULT_TILT, legEnds, type Sheet, useMine, ZOOM_RANGE } from "./state.ts";
+import { clampZoom, legEnds, type Sheet, useMine, ZOOM_RANGE } from "./state.ts";
 import { S } from "./strings.ts";
 
 const BAR = "flex h-[46px] items-center gap-1 rounded-full bg-surface-container-high/95 px-1.5 text-on-surface shadow-[0_3px_10px_rgba(0,0,0,0.3)] backdrop-blur";
@@ -100,12 +100,20 @@ export function RouteBar() {
 
 const SMALL = "relative flex size-[34px] items-center justify-center overflow-hidden rounded-full bg-surface-container-high/95 text-on-surface shadow-[0_2px_8px_rgba(0,0,0,0.28)] backdrop-blur";
 
-/** View controls under the search bar, top right: compass (turns with the map; tap for north up) and 3D/2D */
+const COMPASS_STEP = 45;
+
+/**
+ * View controls under the search bar, top right: compass and 3D/2D. The compass turns with the map; each tap turns
+ * the map to the next 45° (north first when it's in between), always the same way round, and the map animates there.
+ */
 export function ViewControls({ top = "top-[64px]" }: { top?: string }) {
     const { state, set } = useMine();
+    // Bearing keeps adding up (no jump back from 315° to 0°), so the map never spins the long way round
+    const turn = () => set({ bearing: (Math.floor(state.bearing / COMPASS_STEP + 1e-6) + 1) * COMPASS_STEP });
+    const facing = S.headings[(((Math.round(-state.bearing / COMPASS_STEP) % 8) + 8) % 8)];
     return (
         <div className={`absolute right-3 ${top} z-10 flex flex-col gap-2`} onClick={(e) => e.stopPropagation()}>
-            <button type="button" aria-label={S.compass} title={S.compass} onClick={() => set({ bearing: 0, tilt: DEFAULT_TILT })} className={SMALL}>
+            <button type="button" aria-label={S.compass(facing)} title={S.compass(facing)} onClick={turn} className={SMALL}>
                 <svg viewBox="0 0 24 24" className="size-[20px] transition-transform duration-300" style={{ transform: `rotate(${state.bearing}deg)` }} aria-hidden>
                     <path d="M12 3 L15.5 12 H8.5 Z" style={{ fill: "var(--mine-poi)" }} />
                     <path d="M12 21 L8.5 12 H15.5 Z" className="fill-on-surface-variant" />

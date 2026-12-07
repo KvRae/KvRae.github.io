@@ -34,7 +34,8 @@
     { "name": "Firebase App Distribution", "lane": "delivery", "use": "Shipping test builds to testers.", "where": ["Mafaza", "MICLA Engineering & Design"] },
     { "name": "Fastlane", "lane": "delivery", "use": "Automates builds, signing, screenshots and store uploads, so a release is one command.", "where": ["Oxton Digital", "MICLA Engineering & Design"] },
     { "name": "Git", "lane": "delivery", "use": "Version control for every project.", "where": ["Everyday development"] },
-    { "name": "Figma & FigJam", "lane": "team", "use": "Turning designs into Compose UIs, and planning together.", "where": ["iot squared Tunisia", "Plutopal.ai"] },
+    { "name": "Figma", "lane": "team", "use": "Turning designs into Compose UIs.", "where": ["iot squared Tunisia", "Plutopal.ai"] },
+    { "name": "Claude Design", "lane": "team", "use": "Exploring and prototyping UI designs with AI before building them in Compose.", "where": ["Everyday development"] },
     { "name": "Jira & Slack", "lane": "team", "use": "Scrum sprints and day-to-day team communication.", "where": ["iot squared Tunisia"] }
   ]
 }

@@ -24,37 +24,51 @@ function parseDate(text: string): Date | null {
 
 const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-/** Career events from the content files, oldest first. */
-export function careerLog(): LogEntry[] {
-    const entries: { at: Date; entry: Omit<LogEntry, "date"> }[] = [];
+/** "6 months", "1 year", "1.5 years" */
+const span = (months: number) => (months < 12 ? `${months} months` : months === 12 ? "1 year" : `${months / 12} years`);
+
+/**
+ * Career events from the content files, oldest first. On the same day a job's wrap-up comes before the next one's
+ * start, and the current job adds a milestone every 6 months, so the log ends on where things stand now.
+ */
+export function careerLog(now = new Date()): LogEntry[] {
+    const entries: { at: Date; order: number; entry: Omit<LogEntry, "date"> }[] = [];
 
     for (const job of experience) {
         const [start, end] = job.period.split(/\s+[–-]\s+/);
         const startDate = parseDate(start ?? "");
         if (startDate) {
-            entries.push({ at: startDate, entry: { level: "I", tag: "Career", message: `Started ${job.role} @ ${job.company}` } });
+            entries.push({ at: startDate, order: 1, entry: { level: "I", tag: "Career", message: `Started ${job.role} @ ${job.company}` } });
             if (job.description[0]) {
-                entries.push({ at: startDate, entry: { level: "D", tag: job.company.split(" ")[0], message: job.description[0] } });
+                entries.push({ at: startDate, order: 2, entry: { level: "D", tag: job.company.split(" ")[0], message: job.description[0] } });
             }
         }
-        const endDate = end && !/present/i.test(end) ? parseDate(end) : null;
-        if (endDate) entries.push({ at: endDate, entry: { level: "V", tag: "Career", message: `Wrapped up at ${job.company}` } });
+        const current = !end || /present/i.test(end);
+        const endDate = current ? null : parseDate(end);
+        if (endDate) entries.push({ at: endDate, order: 0, entry: { level: "V", tag: "Career", message: `Wrapped up at ${job.company}` } });
+        if (current && startDate) {
+            for (let months = 6; ; months += 6) {
+                const at = new Date(startDate.getFullYear(), startDate.getMonth() + months, startDate.getDate());
+                if (at > now) break;
+                entries.push({ at, order: 3, entry: { level: "I", tag: "Milestone", message: `${span(months)} as ${job.role} @ ${job.company}` } });
+            }
+        }
     }
 
     const edu = profile.education;
     const [eduStart, eduEnd] = edu.period.split(/\s+[–-]\s+/);
     const eduStartDate = parseDate(eduStart ?? "");
     const eduEndDate = parseDate(eduEnd ?? "");
-    if (eduStartDate) entries.push({ at: eduStartDate, entry: { level: "I", tag: "Education", message: `Enrolled: ${edu.degree} @ ${edu.school}` } });
-    if (eduEndDate) entries.push({ at: eduEndDate, entry: { level: "I", tag: "Education", message: `${edu.note}: ${edu.degree}` } });
+    if (eduStartDate) entries.push({ at: eduStartDate, order: 1, entry: { level: "I", tag: "Education", message: `Enrolled: ${edu.degree} @ ${edu.school}` } });
+    if (eduEndDate) entries.push({ at: eduEndDate, order: 1, entry: { level: "I", tag: "Education", message: `${edu.note}: ${edu.degree}` } });
 
     for (const tm of testimonials) {
         const at = parseDate(tm.date);
-        if (at) entries.push({ at, entry: { level: "D", tag: "Feedback", message: `“${tm.message}” · ${tm.name}` } });
+        if (at) entries.push({ at, order: 2, entry: { level: "D", tag: "Feedback", message: `“${tm.message}” · ${tm.name}` } });
     }
 
     return entries
-        .sort((a, b) => a.at.getTime() - b.at.getTime())
+        .sort((a, b) => a.at.getTime() - b.at.getTime() || a.order - b.order)
         .map(({ at, entry }) => ({ ...entry, date: fmt(at) }));
 }
 

@@ -687,7 +687,7 @@ function Contact({ onSnack }: { onSnack: (message: string) => void }) {
 
 /* ---------- Page ---------- */
 
-/** Plain-language, one-page summary for recruiters in Material 3: no code, no IDE concepts. */
+/** Plain-language, one-page summary for non-technical visitors in Material 3: no code, no IDE concepts. */
 export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
     const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
     const [active, setActive] = useState<SectionId>("about");

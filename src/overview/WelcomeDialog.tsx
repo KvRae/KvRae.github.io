@@ -25,8 +25,8 @@ export default function WelcomeDialog({ onChoose }: { onChoose: (view: ViewChoic
                     >
                         <span className="absolute right-3 top-3 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-primary">Recommended</span>
                         <FiBriefcase size={24} className="text-primary" />
-                        <span className="mt-3 font-semibold text-white">Recruiter mode</span>
-                        <span className="mt-1 text-sm text-ide-muted">A simple one-page summary: experience, apps, skills and how to contact me. For recruiters and HR.</span>
+                        <span className="mt-3 font-semibold text-white">Simple mode</span>
+                        <span className="mt-1 text-sm text-ide-muted">A plain one-page summary of my experience, apps, skills and how to reach me. No tech background needed.</span>
                     </button>
                     <button
                         onClick={() => onChoose("ide")}

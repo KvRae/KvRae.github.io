@@ -18,9 +18,9 @@ type Face = "k" | "android" | "kotlin" | "java" | "kmp";
 /** Each loading step shows a logo on the icon; the glow and tile take that logo's color */
 const STEPS: { text: string; face: Face }[] = [
     { text: "Loading project", face: "k" },
-    { text: "Syncing Gradle dependencies", face: "android" },
     { text: `Compiling ${kotlinCount} Kotlin files`, face: "kotlin" },
     { text: "Linking Java libraries", face: "java" },
+    { text: "Building the native Android app", face: "android" },
     { text: "Sharing code across platforms", face: "kmp" },
 ];
 
@@ -80,7 +80,7 @@ function LoadingIndicator({ color }: { color: string }) {
 /** The two ways in, presented as modes: who each one is for and what it shows */
 const MODES: Record<ViewChoice, { icon: IconType; text: string; tag: string; shape: ShapeName }> = {
     ide: { icon: FiCode, text: "My profile as an Android project: code, live phone previews, a terminal and a career log.", tag: "for developers", shape: "cookie9" },
-    overview: { icon: FiBriefcase, text: "A plain one-page résumé: experience, apps, skills and how to reach me.", tag: "for recruiters & HR", shape: "flower" },
+    overview: { icon: FiBriefcase, text: "The plain version: who I am, my apps, experience and how to reach me. No code, no jargon.", tag: "for everyone, keep it simple", shape: "flower" },
 };
 
 /** The splash's starting background: the Replay intro close fades into it */
@@ -204,7 +204,7 @@ function BackgroundShapes({ rgb }: { rgb: string }) {
     );
 }
 
-/** What bursts out of each mode's card: code for developers, résumé icons for recruiters */
+/** What bursts out of each mode's card: code for developers, résumé icons for the simple view */
 const CODE_TOKENS = ["{ }", "</>", "fun", "val", "@Composable", "=>", "()", "suspend", "Flow<T>", "import", ";", "[ ]", "class", "it", "::", "?:", "launch", "remember"];
 const HR_ICONS: IconType[] = [FiBriefcase, FiFileText, FiAward, FiMail, FiStar, FiUsers, FiCheckCircle, FiMapPin];
 const COMMAND = "./gradlew :portfolio:launch";
@@ -212,7 +212,7 @@ const COMMAND = "./gradlew :portfolio:launch";
 /**
  * Launch transition, before the circle opens onto the view: the mode's shape grows from its card and fills the
  * screen in the card's colour. Developer mode is gold, with code bursting out and a build command typed in a
- * terminal; Recruiter mode is paper, with résumé icons bursting out and a résumé card rising in.
+ * terminal; Simple mode is paper, with résumé icons bursting out and a résumé card rising in.
  */
 function LaunchFill({ view, x, y }: { view: ViewChoice; x: number; y: number }) {
     const dev = view === "ide";
@@ -350,7 +350,7 @@ export interface SplashChoice {
 interface SplashScreenProps {
     /** The big Launch button at the end */
     primary: SplashChoice;
-    /** Optional quieter link under it (e.g. the recruiter overview) */
+    /** Optional quieter link under it (e.g. the simple overview) */
     secondary?: SplashChoice;
     /** Called as soon as a choice is made, so the right view is already underneath the reveal */
     onLaunch: (view: ViewChoice) => void;
@@ -359,7 +359,7 @@ interface SplashScreenProps {
 
 /**
  * Launch screen (M3 Expressive): the app icon springs in on a cookie shape and the K draws itself, then the icon
- * flips through the stack (Android, Kotlin, Java), changing shape with each logo, while a wavy progress bar fills. At the end a Launch button
+ * flips through the stack (Kotlin, Java, Android, KMP), changing shape with each logo, while a wavy progress bar fills. At the end a Launch button
  * opens a circular reveal onto the site. Clicking or pressing a key while loading jumps to the end.
  */
 export default function SplashScreen({ primary, secondary, onLaunch, onDone }: SplashScreenProps) {
