@@ -1,5 +1,15 @@
 [
   {
+    "name": "BeadsLeads",
+    "description": "Android Game",
+    "icon": "img/beadsleads/icon.webp",
+    "platform": "game",
+    "stack": ["C#", "Unity3D", "MS Azure PlayFab", "Android", "Web"],
+    "link": "https://kvrae.itch.io/beads-leads",
+    "github": "https://github.com/KvRae/Beads-Leads",
+    "playstore": "https://appgallery.huawei.com/#/app/C107602151"
+  },
+  {
     "name": "Easy Kitchen",
     "description": "Food recipes mobile application",
     "icon": "img/easy-kitchen/icon-tile.webp",
@@ -35,15 +45,5 @@
     "icon": "img/ainan-salsabila/icon.webp",
     "stack": ["Kotlin", "Android", "Material 3", "GitHub Actions", "Firebase App Distribution"],
     "link": "https://aynaa.org/"
-  },
-  {
-    "name": "BeadsLeads",
-    "description": "Android Game",
-    "icon": "img/beadsleads/icon.webp",
-    "platform": "game",
-    "stack": ["C#", "Unity3D", "MS Azure PlayFab", "Android", "Web"],
-    "link": "https://kvrae.itch.io/beads-leads",
-    "github": "https://github.com/KvRae/Beads-Leads",
-    "playstore": "https://appgallery.huawei.com/#/app/C107602151"
   }
 ]

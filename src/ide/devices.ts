@@ -10,7 +10,7 @@ export interface Device {
     icon: IconType;
     /** Outer frame: width, corner radius, bezel */
     frame: string;
-    /** Screen: height (fits the viewport), corner radius */
+    /** Screen: natural height and corner radius (the preview zooms the whole device to fit its space) */
     screen: string;
     /** Wide screens use a navigation rail instead of a bottom bar (M3 adaptive layout) */
     rail: boolean;
@@ -26,7 +26,7 @@ export const DEVICES: Device[] = [
         description: "Default · 6.4″ phone",
         icon: MdSmartphone,
         frame: "w-[280px] rounded-[2.75rem] p-2.5",
-        screen: "h-[clamp(470px,calc(100dvh-400px),620px)] rounded-[2.25rem]",
+        screen: "h-[600px] rounded-[2.25rem]",
         rail: false,
     },
     {
@@ -36,7 +36,7 @@ export const DEVICES: Device[] = [
         description: "Compact 5.4″ phone",
         icon: MdPhoneAndroid,
         frame: "w-[244px] rounded-[2.4rem] p-2",
-        screen: "h-[clamp(420px,calc(100dvh-440px),510px)] rounded-[2rem]",
+        screen: "h-[500px] rounded-[2rem]",
         rail: false,
     },
     {
@@ -46,7 +46,7 @@ export const DEVICES: Device[] = [
         description: "Unfolded 7.6″ inner screen",
         icon: MdDevicesFold,
         frame: "w-[440px] max-w-full rounded-[2.2rem] p-2.5",
-        screen: "h-[clamp(440px,calc(100dvh-420px),540px)] rounded-[1.75rem]",
+        screen: "h-[520px] rounded-[1.75rem]",
         rail: true,
         fold: true,
     },
@@ -57,7 +57,7 @@ export const DEVICES: Device[] = [
         description: "10″ tablet, landscape",
         icon: MdTabletAndroid,
         frame: "w-[620px] max-w-full rounded-[1.9rem] p-3",
-        screen: "h-[clamp(340px,calc(100dvh-470px),430px)] rounded-[1.1rem]",
+        screen: "h-[410px] rounded-[1.1rem]",
         rail: true,
     },
 ];

@@ -1,4 +1,5 @@
 import type { PointerEvent } from "react";
+import { screenScale } from "./screenScale.ts";
 
 const DRAG_THRESHOLD = 6; // px before a press becomes a drag (smaller moves stay clicks)
 const FRICTION = 0.94; // momentum decay per frame
@@ -33,6 +34,8 @@ export function startDragScroll(e: PointerEvent<HTMLElement>) {
     if (!parents.x && !parents.y) return;
     e.preventDefault(); // no text selection or image ghost-drag while dragging
 
+    // Scroll by the phone's own pixels when the emulator is zoomed to fit
+    const scale = screenScale(target);
     const startX = e.clientX;
     const startY = e.clientY;
     let axis: "x" | "y" | null = null;
@@ -43,7 +46,7 @@ export function startDragScroll(e: PointerEvent<HTMLElement>) {
     let lastTime = 0;
     let velocity = 0;
 
-    const position = (ev: globalThis.PointerEvent) => (axis === "x" ? ev.clientX : ev.clientY);
+    const position = (ev: globalThis.PointerEvent) => (axis === "x" ? ev.clientX : ev.clientY) / scale;
     const setScroll = (value: number) => {
         if (!el) return;
         if (axis === "x") el.scrollLeft = value;
@@ -71,7 +74,7 @@ export function startDragScroll(e: PointerEvent<HTMLElement>) {
             lastTime = ev.timeStamp;
         }
         const pos = position(ev);
-        const start = axis === "x" ? startX : startY;
+        const start = (axis === "x" ? startX : startY) / scale;
         setScroll(startScroll - (pos - start));
         const dt = ev.timeStamp - lastTime;
         if (dt > 0) velocity = 0.8 * ((lastPos - pos) / dt) + 0.2 * velocity;

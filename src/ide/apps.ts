@@ -2,7 +2,7 @@ import { projects } from "../utils/projects.ts";
 import { pascal } from "./tokens.ts";
 
 /** Run configurations: the apps the emulator can run, picked next to Run in the toolbar. */
-export type AppId = "kvrae" | "easykitchen" | "ainaa" | "slikoo" | "mine";
+export type AppId = "kvrae" | "easykitchen" | "ainaa" | "slikoo" | "mine" | "beadsleads";
 
 export interface RunApp {
     id: AppId;
@@ -37,6 +37,17 @@ export const APPS: RunApp[] = [
         description: "My portfolio, as an Android app",
         launchFile: "about",
         previewName: "MainActivity · dev.kvrae.portfolio",
+    },
+    {
+        id: "beadsleads",
+        name: "beads-leads",
+        module: "beads-leads",
+        pkg: "com.KVRLab.BeadsLeads",
+        activity: "com.unity3d.player.UnityPlayerActivity",
+        description: "BeadsLeads: my Unity board game, vs. CPU or a friend",
+        launchFile: projectFile("BeadsLeads"),
+        icon: "img/beadsleads/icon.webp",
+        previewName: "UnityPlayerActivity · com.KVRLab.BeadsLeads",
     },
     {
         id: "easykitchen",

@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import Toolbar from "./ide/ui/Toolbar.tsx";
 import { APP_BY_ID, APP_KEY, type AppId, DEFAULT_APP, type RunApp } from "./ide/apps.ts";
 import ProjectTree from "./ide/ui/ProjectTree.tsx";
@@ -27,6 +27,8 @@ const TIPS_SEEN_KEY = "kvrae-tips-seen"; // session: tips already shown
 const TIPS_DISMISSED_KEY = "kvrae-tips-dismissed"; // forever: "don't show tips on startup"
 const WELCOMED_KEY = "kvrae-welcomed"; // forever: the visitor picked Overview or IDE once
 const VIEW_KEY = "kvrae-view"; // forever: last chosen view
+/** After a Run, how long the Build output stays up before the bottom panel collapses (ms) */
+const RUN_COLLAPSE_DELAY = 900;
 const OVERVIEW_HASH = "overview";
 
 type LeftTool = "project" | "git" | "resources";
@@ -110,6 +112,7 @@ export default function App() {
         setMode((m) => (m === "code" ? "split" : m));
     }, []);
     const [status, setStatus] = useState<"synced" | "building" | "success">("synced");
+    const collapseTimer = useRef(0);
     // Run configuration (toolbar) and the app the emulator is showing; picking an app builds and runs it
     const [app, setApp] = useState<RunApp>(() => APP_BY_ID[localStorage.getItem(APP_KEY) as AppId] ?? DEFAULT_APP);
     const [runningApp, setRunningApp] = useState<AppId>(app.id);
@@ -268,6 +271,7 @@ export default function App() {
     const startBuild = useCallback(
         (run: boolean, target: RunApp = app) => {
             if (status === "building") return;
+            window.clearTimeout(collapseTimer.current);
             setStatus("building");
             setBottomTab("build");
             setBottomOpen(true);
@@ -295,6 +299,9 @@ export default function App() {
                 openFile(launched.launchFile);
                 setMode((m) => (m === "code" ? "split" : m));
                 setLaunchKey(request.id);
+                // Then the panel gets out of the way, so the emulator takes the editor's full height
+                window.clearTimeout(collapseTimer.current);
+                collapseTimer.current = window.setTimeout(() => setBottomOpen(false), RUN_COLLAPSE_DELAY);
             }
         },
         [openFile]
@@ -330,6 +337,7 @@ export default function App() {
         if (opening && window.innerWidth < 1280) setLeftTool(null);
     };
     const toggleBottom = (tab: BottomTab) => {
+        window.clearTimeout(collapseTimer.current);
         if (bottomOpen && bottomTab === tab) return setBottomOpen(false);
         setBottomTab(tab);
         setBottomOpen(true);

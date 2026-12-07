@@ -1,5 +1,12 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&family=Poppins:wght@400;500;600;700;800&family=El+Messiri:wght@400..700&family=Almarai:wght@300;400;700&family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&family=Poppins:wght@400;500;600;700;800&family=El+Messiri:wght@400..700&family=Almarai:wght@300;400;700&family=Fredoka:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&display=swap");
 @import "tailwindcss";
+
+/* BeadsLeads' own typeface (Candy Beans, shipped with the Unity game), only inside that app's screens */
+@font-face {
+    font-family: "Candy Beans";
+    src: url("./assets/fonts/candy-beans.otf") format("opentype");
+    font-display: swap;
+}
 
 /* Phone screens narrower than 240px (Small Phone): tighter navigation, stacked buttons, smaller indents */
 @custom-variant compact {
@@ -31,6 +38,10 @@
     --font-messiri: "El Messiri", "Almarai", system-ui, sans-serif;
     /* Slikoo's display serif (headings only), over Roboto Flex */
     --font-fraunces: "Fraunces", Georgia, serif;
+    /* BeadsLeads (the Unity game's font) */
+    --font-candy: "Candy Beans", system-ui, sans-serif;
+    /* BeadsLeads' small text: a rounded sans that sits well beside Candy Beans */
+    --font-fredoka: "Fredoka", system-ui, sans-serif;
 
     --color-surface: #111112;
     --color-surface-container-low: #161618;
@@ -737,6 +748,47 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     color-scheme: light;
 }
 
+/* BeadsLeads: a candy-coloured casual-game look over the game's own wood, board and logo. Cocoa ink outlines,
+   cream cards, chunky buttons in four candy colours, glossy beads. --bl-p1/--bl-p2 are the bead colours
+   (Settings › Bead colors: DEFAULT blue/red, LEMON green/yellow). */
+.bl-game {
+    --color-primary: #ffcf2e;
+    --color-on-primary: #3b2314;
+    --color-secondary: #ff9f2e;
+    --color-tertiary: #ffe8a3;
+    --color-surface: #0b1129;
+    --color-surface-container: #000000;
+    --color-on-surface: #3b2314;
+    --color-on-surface-variant: #8a6a4f;
+    --color-outline: #3b2314;
+    --color-error: #e5484d;
+    --bl-ink: #3b2314;
+    --bl-cream: #fff7e6;
+    --bl-cream-2: #ffeccc;
+    --bl-wood: #ffb84d;
+    --bl-green: #5ccf55;
+    --bl-green-d: #2f9e3a;
+    --bl-yellow: #ffcf2e;
+    --bl-yellow-d: #e09b00;
+    --bl-blue: #4aa8ff;
+    --bl-blue-d: #2a6fd6;
+    --bl-red: #ff6161;
+    --bl-red-d: #cc3434;
+    --bl-p1: #2f6bff;
+    --bl-p2: #ff4b4b;
+    color-scheme: light;
+}
+.bl-game.bl-lemon,
+.bl-game .bl-lemon {
+    --bl-p1: #33c94a;
+    --bl-p2: #ffd21f;
+}
+/* Swatches in Settings show each option whatever is picked */
+.bl-game .bl-default {
+    --bl-p1: #2f6bff;
+    --bl-p2: #ff4b4b;
+}
+
 /* MINE place markers: one colour per category, the same in both themes */
 .mine-dark, .mine-light {
     --mine-cat-shop: #8e5cd9;
@@ -752,6 +804,151 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 
 /* Components layer, so Tailwind utilities (absolute, text-[…]) can still override these */
 @layer components {
+/* BeadsLeads: white Candy Beans with a cocoa outline, like the game's logo */
+.bl-ink {
+    color: #fff;
+    -webkit-text-stroke: 3px var(--bl-ink);
+    paint-order: stroke fill;
+    text-shadow: 0 2px 0 var(--bl-ink);
+    letter-spacing: 0.02em;
+}
+.bl-ink-yellow { color: var(--bl-yellow); }
+/* Chunky candy button: colour fill, top shine, darker lip, cocoa outline; pressing pushes it down */
+.bl-btn {
+    --c: var(--bl-green);
+    --cd: var(--bl-green-d);
+    position: relative;
+    border: 3px solid var(--bl-ink);
+    border-radius: 16px;
+    background: var(--c);
+    box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.45), inset 0 -4px 0 var(--cd), 0 4px 0 var(--bl-ink);
+    transition: transform 90ms ease-out, box-shadow 90ms ease-out, filter 120ms;
+}
+.bl-btn:hover { filter: brightness(1.06) saturate(1.05); }
+.bl-btn:active { transform: translateY(3px); box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.45), inset 0 -2px 0 var(--cd), 0 1px 0 var(--bl-ink); }
+.bl-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.bl-green { --c: var(--bl-green); --cd: var(--bl-green-d); }
+.bl-yellow { --c: var(--bl-yellow); --cd: var(--bl-yellow-d); }
+.bl-blue { --c: var(--bl-blue); --cd: var(--bl-blue-d); }
+.bl-red { --c: var(--bl-red); --cd: var(--bl-red-d); }
+.bl-cream { --c: var(--bl-cream); --cd: #e8cfa6; }
+/* Cream card with a cocoa outline and a hard shadow; its title sits on a ribbon */
+.bl-card {
+    border: 3px solid var(--bl-ink);
+    border-radius: 26px;
+    background: linear-gradient(var(--bl-cream), var(--bl-cream-2));
+    box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.7), 0 6px 0 var(--bl-ink), 0 14px 24px rgb(59 35 20 / 0.25);
+}
+.bl-ribbon {
+    border: 3px solid var(--bl-ink);
+    border-radius: 14px;
+    background: var(--c);
+    box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.4), inset 0 -4px 0 var(--cd), 0 4px 0 var(--bl-ink);
+}
+/* A hole in the wood where tray beads wait */
+.bl-slot {
+    border-radius: 9999px;
+    background: rgb(59 35 20 / 0.22);
+    box-shadow: inset 0 4px 0 rgb(59 35 20 / 0.3), 0 1px 0 rgb(255 255 255 / 0.35);
+}
+/* Glossy candy bead: shine, body shading, cocoa outline, a drop under it */
+.bl-bead {
+    border: 3px solid var(--bl-ink);
+    border-radius: 9999px;
+    background:
+        radial-gradient(circle at 33% 28%, rgb(255 255 255 / 0.9) 0 11%, transparent 12%),
+        radial-gradient(circle at 45% 35%, color-mix(in oklab, var(--bead) 65%, white) 0%, var(--bead) 50%, color-mix(in oklab, var(--bead) 70%, black) 100%);
+    box-shadow: 0 3px 0 rgb(59 35 20 / 0.35);
+}
+/* Warm vignette over the wood */
+/* Reaches under the transparent status and gesture bars of an immersive PhoneMockup */
+.bl-bleed { top: calc(-1 * var(--phone-inset-top, 0px)); bottom: calc(-1 * var(--phone-inset-bottom, 0px)); }
+.bl-vignette { background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgb(120 50 0 / 0.28) 100%); }
+/* Rays behind the result */
+.bl-rays {
+    background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.55) 0deg 12deg, transparent 12deg 30deg);
+    -webkit-mask: radial-gradient(circle, #000 25%, transparent 70%);
+    mask: radial-gradient(circle, #000 25%, transparent 70%);
+    animation: bl-spin 14s linear infinite;
+}
+@keyframes bl-spin { to { transform: rotate(1turn); } }
+/* Beads drifting in the menu background */
+.bl-drift { animation: bl-drift var(--t, 14s) ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+@keyframes bl-drift {
+    from { transform: translate(0, 0) rotate(0deg); }
+    to { transform: translate(var(--dx, 20px), var(--dy, -30px)) rotate(25deg); }
+}
+.bl-pulse { animation: bl-pulse 1.4s ease-in-out infinite; }
+@keyframes bl-pulse { 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) {
+    .bl-rays, .bl-drift, .bl-pulse { animation: none; }
+}
+/* The scene change: the "B" disc (TRANSITION.png) grows over the screen, then shrinks away */
+.bl-wipe {
+    animation: bl-wipe 640ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes bl-wipe {
+    0% { transform: translate(-50%, -50%) scale(0); }
+    45%, 55% { transform: translate(-50%, -50%) scale(1); }
+    100% { transform: translate(-50%, -50%) scale(0); }
+}
+.bl-pop { animation: bl-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes bl-pop { from { opacity: 0; transform: scale(0.85); } }
+.bl-win { animation: bl-win 900ms ease-in-out infinite alternate; }
+@keyframes bl-win { to { transform: scale(1.12); filter: drop-shadow(0 0 6px #ffe400); } }
+/* Panel content rises in one item after the other (--i) */
+.bl-in {
+    animation: bl-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms + 60ms);
+}
+@keyframes bl-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } }
+.bl-float { animation: bl-float 3.2s ease-in-out infinite; }
+@keyframes bl-float {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-6px) rotate(1deg); }
+}
+/* A bead lands: squash and settle; the point sends out a ring */
+.bl-land { animation: bl-land 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes bl-land {
+    0% { transform: scale(1.3); }
+    35% { transform: scale(0.86, 1.12); }
+    65% { transform: scale(1.06, 0.95); }
+}
+.bl-ring { animation: bl-ring 560ms ease-out both; }
+@keyframes bl-ring {
+    from { opacity: 0.9; transform: translate(-50%, -50%) scale(0.4); }
+    to { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+}
+.bl-shake { animation: bl-shake 360ms ease-in-out; }
+@keyframes bl-shake {
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+}
+/* The winning line draws itself across the three points */
+.bl-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: bl-line 520ms 120ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes bl-line { to { stroke-dashoffset: 0; } }
+/* Confetti beads burst from the board centre (--dx, --dy, --r per piece) */
+.bl-confetti { animation: bl-confetti 1300ms cubic-bezier(0.15, 0.6, 0.35, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes bl-confetti {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(1); }
+}
+/* CPU thinking */
+.bl-dot { animation: bl-dot 900ms ease-in-out infinite; animation-delay: calc(var(--i, 0) * 150ms); }
+@keyframes bl-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
+/* Beads you can pick up lift under the pointer */
+.bl-lift:hover > span { transform: translateY(-2px) scale(1.07); }
+/* The player to move: their tray breathes */
+.bl-breathe { animation: bl-breathe 1.8s ease-in-out infinite; }
+@keyframes bl-breathe { 50% { box-shadow: 0 0 0 4px rgb(255 255 255 / 0.35); } }
+@media (prefers-reduced-motion: reduce) {
+    .bl-wipe, .bl-pop, .bl-win, .bl-in, .bl-float, .bl-land, .bl-ring, .bl-shake, .bl-confetti, .bl-dot, .bl-breathe { animation: none; }
+    .bl-line { animation: none; stroke-dashoffset: 0; }
+}
+
 /* M3 type scale, sized for the 260px-wide phone screen */
 .m3-headline-md { font-size: 24px; line-height: 30px; font-weight: 400; }
 .m3-headline-sm { font-size: 20px; line-height: 26px; font-weight: 400; }

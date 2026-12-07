@@ -1,3 +1,4 @@
+import { screenScale } from "../../../utils/screenScale.ts";
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
 import { MdNavigation, MdPerson } from "react-icons/md";
 import { FLOORS, MAP_H, MAP_W, OUTDOOR, OUTLINES, POIS, type Poi, poiColor, poiIcon } from "./data.ts";
@@ -158,7 +159,9 @@ export default function MapView(props: Props) {
             moved.current = true;
             return;
         }
-        const [dx, dy] = [e.clientX - g.x, e.clientY - g.y];
+        // The phone's own pixels, when the emulator is zoomed to fit
+        const scale = screenScale(e.currentTarget);
+        const [dx, dy] = [(e.clientX - g.x) / scale, (e.clientY - g.y) / scale];
         if (!moved.current && Math.hypot(dx, dy) < 5) return;
         if (!moved.current) {
             e.currentTarget.setPointerCapture(e.pointerId);

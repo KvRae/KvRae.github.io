@@ -143,7 +143,19 @@
     ]
   },
   {
-    "logoUrl": "/img/bax-pixel.png",
+    "logoUrl": "/img/tt-pixel.png",
+    "role": "Mobile Developer",
+    "company": "Tunisie Telecom",
+    "period": "Jul 2022 – Sep 2022",
+    "location": "Tunis, Tunisia",
+    "description": [
+      "Collaborated with cross-functional teams to gather requirements and deliver high-quality updates.",
+      "Assisted in refining the app's user interface based on feedback and design guidelines.",
+      "Documented changes and updates made to the app to support ongoing development and team collaboration."
+    ]
+  },
+  {
+    "logoUrl": "/img/upwork-pixel.png",
     "role": "Freelance Software Developer",
     "company": "Upwork",
     "period": "May 2021 – Dec 2022",
@@ -156,18 +168,6 @@
       "Kotlin",
       "Node.js",
       "MongoDB"
-    ]
-  },
-  {
-    "logoUrl": "/img/tt-pixel.png",
-    "role": "Mobile Developer",
-    "company": "Tunisie Telecom",
-    "period": "Jul 2022 – Sep 2022",
-    "location": "Tunis, Tunisia",
-    "description": [
-      "Collaborated with cross-functional teams to gather requirements and deliver high-quality updates.",
-      "Assisted in refining the app's user interface based on feedback and design guidelines.",
-      "Documented changes and updates made to the app to support ongoing development and team collaboration."
     ]
   }
 ]

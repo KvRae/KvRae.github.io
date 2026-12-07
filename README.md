@@ -1,12 +1,12 @@
 # KvRae Portfolio (React v2)
 
-🚀 A personal portfolio designed to feel like an **operating system desktop**, complete with terminal commands, draggable windows, a dock, and interactive folders for **Projects** and **Experience**.
+ A personal portfolio designed to feel like an **operating system desktop**, complete with terminal commands, draggable windows, a dock, and interactive folders for **Projects** and **Experience**.
 
 Deployed on **GitHub Pages** using GitHub Actions.
 
 ---
 
-## ✨ Features
+##  Features
 - 🖥️ **Desktop-like UI** with draggable windows
 - 📂 **Projects & Experience Folders** showing detailed cards
 - 💻 **Custom Terminal** with interactive commands (`help`, `skills`, `projects`, etc.)
@@ -17,7 +17,9 @@ Deployed on **GitHub Pages** using GitHub Actions.
 
 ---
 
-## 🛠️ Tech Stack
+
+
+##  Tech Stack
 - **React + TypeScript**
 - **Vite** (bundler)
 - **TailwindCSS** for styling
@@ -26,7 +28,7 @@ Deployed on **GitHub Pages** using GitHub Actions.
 
 ---
 
-## 📦 Installation & Setup
+##  Installation & Setup
 Clone the repo and install dependencies:
 
 ```bash

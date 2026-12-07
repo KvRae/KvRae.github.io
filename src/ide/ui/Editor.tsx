@@ -1,3 +1,4 @@
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { FiChevronRight, FiCode, FiColumns, FiImage, FiX } from "react-icons/fi";
 import { FILE_BY_ID, type IdeFile, type PreviewContext } from "../files.tsx";
 import { TOKEN_CLASS } from "../tokens.ts";
@@ -9,6 +10,7 @@ import EasyKitchenApp from "../apps/easykitchen/EasyKitchenApp.tsx";
 import AinaaApp from "../apps/ainaa/AinaaApp.tsx";
 import SlikooApp from "../apps/slikoo/SlikooApp.tsx";
 import MineApp from "../apps/mine/MineApp.tsx";
+import BeadsLeadsApp from "../apps/beadsleads/BeadsLeadsApp.tsx";
 import { APP_BY_ID } from "../apps.ts";
 import { AppIconSmall } from "./RunConfigMenu.tsx";
 
@@ -59,6 +61,58 @@ function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selecte
     );
 }
 
+/** Zoom limits for the emulator: it may shrink on small screens and grow on large ones */
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 1.8;
+const FIT_PADDING = 32;
+
+/**
+ * Zooms the emulator so the whole device fills the preview's space, whatever the screen: a phone browser, a laptop
+ * or a large monitor, with or without the bottom panel. The device keeps its own size inside (CSS zoom), so its
+ * apps lay out the same; code that mixes pointer and layout pixels uses utils/screenScale.
+ */
+function FitDevice({ children }: { children: ReactNode }) {
+    const outer = useRef<HTMLDivElement>(null);
+    const inner = useRef<HTMLDivElement>(null);
+    const [zoom, setZoom] = useState(1);
+    useLayoutEffect(() => {
+        const box = outer.current;
+        const content = inner.current;
+        if (!box || !content) return;
+        const fit = () => {
+            const frame = content.querySelector<HTMLElement>(".device-frame");
+            if (!frame?.offsetWidth) return;
+            const z = Math.min((box.clientWidth - FIT_PADDING) / frame.offsetWidth, (box.clientHeight - FIT_PADDING) / frame.offsetHeight);
+            setZoom(Math.round(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z)) * 100) / 100);
+        };
+        const ro = new ResizeObserver(fit);
+        ro.observe(box);
+        // The frame animates to a new device's size
+        const watchFrame = () => {
+            const frame = content.querySelector(".device-frame");
+            if (frame) ro.observe(frame);
+        };
+        watchFrame();
+        const mo = new MutationObserver(() => {
+            watchFrame();
+            fit();
+        });
+        mo.observe(content, { childList: true, subtree: true });
+        fit();
+        return () => {
+            ro.disconnect();
+            mo.disconnect();
+        };
+    }, []);
+    return (
+        <div ref={outer} className="grid flex-1 grid-cols-[minmax(0,1fr)] place-items-center overflow-hidden p-4">
+            <div ref={inner} className="w-max" style={{ zoom }}>
+                {children}
+            </div>
+        </div>
+    );
+}
+
 interface PreviewPaneProps {
     file: IdeFile;
     ctx: PreviewContext;
@@ -92,26 +146,32 @@ function PreviewPane({ file, ctx, launchKey, device, runningApp, onRunApp }: Pre
                     file.previewName
                 )}
             </div>
-            <div className={`flex-1 overflow-auto ${file.previewIsDocument ? "" : "grid grid-cols-[minmax(0,1fr)] place-items-center p-6"}`}>
-                {file.previewIsDocument ? (
+            {file.previewIsDocument ? (
+                <div className="flex-1 overflow-auto">
                     <div key={file.id} className="contents">{file.renderPreview(ctx)}</div>
-                ) : otherApp ? (
-                    runningApp === "ainaa" ? (
-                        <AinaaApp device={device} launchKey={launchKey} />
-                    ) : runningApp === "slikoo" ? (
-                        <SlikooApp device={device} launchKey={launchKey} />
-                    ) : runningApp === "mine" ? (
-                        <MineApp device={device} launchKey={launchKey} />
+                </div>
+            ) : (
+                <FitDevice>
+                    {otherApp ? (
+                        runningApp === "ainaa" ? (
+                            <AinaaApp device={device} launchKey={launchKey} />
+                        ) : runningApp === "slikoo" ? (
+                            <SlikooApp device={device} launchKey={launchKey} />
+                        ) : runningApp === "mine" ? (
+                            <MineApp device={device} launchKey={launchKey} />
+                        ) : runningApp === "beadsleads" ? (
+                            <BeadsLeadsApp device={device} launchKey={launchKey} />
+                        ) : (
+                            <EasyKitchenApp device={device} launchKey={launchKey} />
+                        )
                     ) : (
-                        <EasyKitchenApp device={device} launchKey={launchKey} />
-                    )
-                ) : (
-                    // The phone stays mounted; only the screen inside it changes (keyed, so its state resets)
-                    <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} onFeedback={ctx.onFeedback} onRunApp={onRunApp} device={device} launchKey={launchKey}>
-                        {file.renderPreview(ctx)}
-                    </PhoneShell>
-                )}
-            </div>
+                        // The phone stays mounted; only the screen inside it changes (keyed, so its state resets)
+                        <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} onFeedback={ctx.onFeedback} onRunApp={onRunApp} device={device} launchKey={launchKey}>
+                            {file.renderPreview(ctx)}
+                        </PhoneShell>
+                    )}
+                </FitDevice>
+            )}
         </div>
     );
 }
