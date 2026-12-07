@@ -1,9 +1,16 @@
-import { type ReactNode, type UIEvent, useState } from "react";
+import { type CSSProperties, type ReactNode, type UIEvent, useState } from "react";
 import type { PhoneTab } from "./nav.ts";
 import { MdArrowBack } from "react-icons/md";
 import type { IconType } from "react-icons";
+import type { ShapeName } from "../../utils/shapes.ts";
+import { ShapeIcon } from "./shapes.tsx";
+import type { Tone } from "./tones.ts";
 
-/* Material 3 building blocks for the phone app. Colors come from the phone's scoped scheme (.m3-dark / .m3-light). */
+/*
+ * Material 3 Expressive building blocks for the phone app: emphasized type, shapes that morph on press, connected
+ * button groups, segmented lists and spring motion (the m3x-* classes in index.css). Colors come from the phone's
+ * scoped scheme (.m3-dark / .m3-light).
+ */
 
 /* ---------- Scaffold ---------- */
 
@@ -40,7 +47,7 @@ export function Screen({ title, variant = "large", subtitle, onBack, actions, fa
                         <span className="w-2" />
                     )}
                     <p
-                        className={`m3-title-lg min-w-0 flex-1 truncate transition-opacity duration-200 ${variant === "center" ? "text-center" : ""} ${
+                        className={`m3x-title min-w-0 flex-1 truncate transition-opacity duration-200 ${variant === "center" ? "text-center" : ""} ${
                             barTitleVisible ? "opacity-100" : "opacity-0"
                         }`}
                     >
@@ -50,9 +57,13 @@ export function Screen({ title, variant = "large", subtitle, onBack, actions, fa
                 </header>
 
                 {variant === "large" && (
-                    <div className="px-4 pb-3 pt-1">
-                        <h2 className="m3-headline-md">{title}</h2>
-                        {subtitle && <p className="m3-body-md mt-0.5 text-on-surface-variant">{subtitle}</p>}
+                    <div className="px-4 pb-4 pt-1">
+                        <h2 className="m3x-display m3x-item">{title}</h2>
+                        {subtitle && (
+                            <p className="m3x-item m3-body-md mt-1 text-on-surface-variant" style={{ "--i": 1 } as CSSProperties}>
+                                {subtitle}
+                            </p>
+                        )}
                     </div>
                 )}
 
@@ -68,7 +79,7 @@ export function Screen({ title, variant = "large", subtitle, onBack, actions, fa
 /* ---------- Buttons ---------- */
 
 export function IconButton({ icon: Icon, label, onClick, href }: { icon: IconType; label: string; onClick?: () => void; href?: string }) {
-    const cls = "m3-state grid h-9 w-9 shrink-0 place-items-center rounded-full text-on-surface-variant";
+    const cls = "m3-state m3x-press grid h-9 w-9 shrink-0 place-items-center rounded-full text-on-surface-variant";
     if (href) {
         return (
             <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className={cls}>
@@ -86,7 +97,7 @@ export function IconButton({ icon: Icon, label, onClick, href }: { icon: IconTyp
 type ButtonVariant = "filled" | "tonal" | "outlined" | "text";
 
 const BUTTON_STYLES: Record<ButtonVariant, string> = {
-    filled: "bg-primary text-on-primary shadow-sm",
+    filled: "bg-primary text-on-primary",
     tonal: "bg-secondary-container text-on-secondary-container",
     outlined: "border border-outline text-primary",
     text: "text-primary",
@@ -101,17 +112,19 @@ interface ButtonProps {
     disabled?: boolean;
     /** File name: makes a link download instead of navigate */
     download?: string;
+    /** lg is the tall call-to-action size */
+    size?: "md" | "lg";
     className?: string;
     children: ReactNode;
 }
 
-export function Button({ variant = "filled", icon: Icon, href, onClick, type = "button", disabled, download, className = "", children }: ButtonProps) {
-    const cls = `m3-state m3-label-lg inline-flex h-9 items-center justify-center gap-2 rounded-full ${
-        Icon ? "pl-4 pr-5" : "px-5"
-    } ${BUTTON_STYLES[variant]} disabled:opacity-40 ${className}`;
+export function Button({ variant = "filled", icon: Icon, href, onClick, type = "button", disabled, download, size = "md", className = "", children }: ButtonProps) {
+    const cls = `m3-state m3x-press inline-flex items-center justify-center gap-2 rounded-full whitespace-nowrap ${
+        size === "lg" ? "h-12 text-[14px] font-semibold" : "m3-label-lg h-10"
+    } ${Icon ? "pl-4 pr-5" : "px-5"} ${BUTTON_STYLES[variant]} disabled:opacity-40 ${className}`;
     const content = (
         <>
-            {Icon && <Icon size={17} className="shrink-0" />}
+            {Icon && <Icon size={size === "lg" ? 19 : 17} className="shrink-0" />}
             {children}
         </>
     );
@@ -137,16 +150,25 @@ export function Button({ variant = "filled", icon: Icon, href, onClick, type = "
     );
 }
 
+/** Connected button group: the buttons share a pill, and the pressed one widens */
+export function ButtonGroup({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+    return (
+        <div className={`m3x-group ${className}`} style={style}>
+            {children}
+        </div>
+    );
+}
+
 export function ExtendedFab({ icon: Icon, label, onClick, expanded }: { icon: IconType; label: string; onClick: () => void; expanded: boolean }) {
     return (
         <button
             type="button"
             onClick={onClick}
             aria-label={label}
-            className="m3-state m3-label-lg absolute bottom-3 right-3 z-30 flex h-12 items-center rounded-2xl bg-primary-container text-on-primary-container shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
+            className="m3-state m3x-press m3x-fab-in absolute bottom-3 right-3 z-30 flex h-14 items-center rounded-[18px] bg-primary-container text-[13px] font-semibold text-on-primary-container shadow-[0_6px_16px_rgba(0,0,0,0.35)]"
         >
-            <span className="grid h-12 w-12 shrink-0 place-items-center">
-                <Icon size={21} />
+            <span className="grid h-14 w-14 shrink-0 place-items-center">
+                <Icon size={22} />
             </span>
             <span
                 className={`overflow-hidden whitespace-nowrap transition-[max-width,padding] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${
@@ -163,7 +185,7 @@ export function ExtendedFab({ icon: Icon, label, onClick, expanded }: { icon: Ic
 
 export function AssistChip({ children, icon: Icon }: { children: ReactNode; icon?: IconType }) {
     return (
-        <span className="m3-label-lg inline-flex h-7 items-center gap-1.5 rounded-lg border border-outline-variant px-2.5 text-on-surface">
+        <span className="m3-label-lg inline-flex h-7 items-center gap-1.5 rounded-[10px] border border-outline-variant px-2.5 text-on-surface">
             {Icon && <Icon size={14} className="text-primary" />}
             {children}
         </span>
@@ -176,12 +198,12 @@ export function FilterChip({ selected, onClick, children }: { selected: boolean;
             type="button"
             onClick={onClick}
             aria-pressed={selected}
-            className={`m3-state m3-label-lg inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-3 transition-colors ${
+            className={`m3-state m3x-press m3-label-lg inline-flex h-8 shrink-0 items-center gap-1 rounded-[10px] px-3 transition-colors ${
                 selected ? "bg-secondary-container text-on-secondary-container" : "border border-outline text-on-surface-variant"
             }`}
         >
             {selected && (
-                <svg viewBox="0 0 24 24" className="-ml-1 h-3.5 w-3.5" fill="currentColor" aria-hidden>
+                <svg viewBox="0 0 24 24" className="m3x-pop -ml-1 h-3.5 w-3.5" fill="currentColor" aria-hidden>
                     <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
                 </svg>
             )}
@@ -233,30 +255,35 @@ export function ListItem({ leading, overline, headline, supporting, trailing, on
     return <div className={cls}>{body}</div>;
 }
 
-/** Round tonal container for a list item's leading icon */
-export function LeadingIcon({ icon: Icon }: { icon: IconType }) {
-    return (
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
-            <Icon size={20} />
-        </span>
-    );
+/** A list item's leading icon, on a tonal expressive shape */
+export function LeadingIcon({ icon, shape = "cookie9", tone = "secondary" }: { icon: IconType; shape?: ShapeName; tone?: Tone }) {
+    return <ShapeIcon icon={icon} shape={shape} tone={tone} size={40} />;
 }
 
-export function Card({ variant = "filled", className = "", children }: { variant?: "filled" | "elevated" | "outlined"; className?: string; children: ReactNode }) {
+/** Segmented list: each item (an li) is its own tile, and the group has the large corners */
+export function ListGroup({ children, className = "" }: { children: ReactNode; className?: string }) {
+    return <ul className={`m3x-list mx-3 ${className}`}>{children}</ul>;
+}
+
+export function Card({ variant = "filled", className = "", style, children }: { variant?: "filled" | "elevated" | "outlined"; className?: string; style?: CSSProperties; children: ReactNode }) {
     const styles = {
         filled: "bg-surface-container-highest",
         elevated: "bg-surface-container-low shadow-[0_1px_3px_rgba(0,0,0,0.3),0_1px_2px_rgba(0,0,0,0.2)]",
         outlined: "border border-outline-variant bg-surface",
     };
-    return <div className={`rounded-xl ${styles[variant]} ${className}`}>{children}</div>;
+    return (
+        <div className={`rounded-[22px] ${styles[variant]} ${className}`} style={style}>
+            {children}
+        </div>
+    );
 }
 
 export const Divider = ({ inset = false }: { inset?: boolean }) => <hr className={`border-outline-variant ${inset ? "ml-16 mr-4" : "mx-4"}`} />;
 
 export function SectionHeader({ children, action }: { children: ReactNode; action?: ReactNode }) {
     return (
-        <div className="flex items-center justify-between px-4 pb-1 pt-4">
-            <h3 className="m3-title-sm text-primary">{children}</h3>
+        <div className="flex items-center justify-between px-4 pb-2 pt-5">
+            <h3 className="m3x-label text-primary">{children}</h3>
             {action}
         </div>
     );
@@ -298,7 +325,7 @@ export function OutlinedTextField({ label, value, onChange, type = "text", multi
 
 export function Snackbar({ message, onDismiss }: { message: string; onDismiss: () => void }) {
     return (
-        <div role="status" className="m3-snackbar absolute inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded bg-inverse-surface py-1 pl-4 pr-1 text-inverse-on-surface shadow-lg">
+        <div role="status" className="m3-snackbar absolute inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-[14px] bg-inverse-surface py-1 pl-4 pr-1 text-inverse-on-surface shadow-lg">
             <p className="m3-body-md flex-1 py-2">{message}</p>
             <button type="button" onClick={onDismiss} className="m3-state m3-label-lg rounded-full px-3 py-2 text-inverse-primary">
                 OK
@@ -318,7 +345,7 @@ export interface NavItem<T extends string = PhoneTab> {
 
 export function NavigationBar<T extends string = PhoneTab>({ items, active, onSelect }: { items: NavItem<T>[]; active: T; onSelect: (tab: T) => void }) {
     return (
-        <nav className="flex h-[60px] shrink-0 bg-surface-container" aria-label="App navigation">
+        <nav className="flex h-[64px] shrink-0 bg-surface-container" aria-label="App navigation">
             {items.map(({ tab, label, icon: Icon, activeIcon: ActiveIcon }) => {
                 const selected = tab === active;
                 return (
@@ -329,14 +356,11 @@ export function NavigationBar<T extends string = PhoneTab>({ items, active, onSe
                         aria-current={selected ? "page" : undefined}
                         className="group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 pt-1"
                     >
-                        <span
-                            className={`m3-state grid h-7 w-12 compact:w-10 place-items-center rounded-full transition-colors duration-200 ${
-                                selected ? "bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"
-                            }`}
-                        >
-                            {selected ? <ActiveIcon size={19} /> : <Icon size={19} />}
+                        <span className="m3-state relative grid h-8 w-14 compact:w-11 place-items-center rounded-full text-on-surface-variant">
+                            {selected && <span className="m3x-pill absolute inset-0 rounded-full bg-secondary-container" />}
+                            {selected ? <ActiveIcon size={20} className="m3x-pop relative text-on-secondary-container" /> : <Icon size={20} className="relative" />}
                         </span>
-                        <span className={`m3-label-sm max-w-full truncate px-0.5 compact:tracking-normal ${selected ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>{label}</span>
+                        <span className={`m3-label-sm max-w-full truncate px-0.5 compact:tracking-normal ${selected ? "font-bold text-on-surface" : "text-on-surface-variant"}`}>{label}</span>
                     </button>
                 );
             })}
@@ -352,14 +376,11 @@ export function NavigationRail<T extends string = PhoneTab>({ items, active, onS
                 const selected = tab === active;
                 return (
                     <button key={tab} type="button" onClick={() => onSelect(tab)} aria-current={selected ? "page" : undefined} className="flex w-full flex-col items-center gap-1">
-                        <span
-                            className={`m3-state grid h-7 w-12 place-items-center rounded-full transition-colors duration-200 ${
-                                selected ? "bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"
-                            }`}
-                        >
-                            {selected ? <ActiveIcon size={19} /> : <Icon size={19} />}
+                        <span className="m3-state relative grid h-8 w-14 place-items-center rounded-full text-on-surface-variant">
+                            {selected && <span className="m3x-pill absolute inset-0 rounded-full bg-secondary-container" />}
+                            {selected ? <ActiveIcon size={20} className="m3x-pop relative text-on-secondary-container" /> : <Icon size={20} className="relative" />}
                         </span>
-                        <span className={`m3-label-sm ${selected ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>{label}</span>
+                        <span className={`m3-label-sm ${selected ? "font-bold text-on-surface" : "text-on-surface-variant"}`}>{label}</span>
                     </button>
                 );
             })}

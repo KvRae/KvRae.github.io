@@ -25,16 +25,16 @@ export default function WelcomeDialog({ onChoose }: { onChoose: (view: ViewChoic
                     >
                         <span className="absolute right-3 top-3 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-primary">Recommended</span>
                         <FiBriefcase size={24} className="text-primary" />
-                        <span className="mt-3 font-semibold text-white">Quick overview</span>
-                        <span className="mt-1 text-sm text-ide-muted">A simple one-page summary: experience, apps, skills and how to contact me. Best for recruiters.</span>
+                        <span className="mt-3 font-semibold text-white">Recruiter mode</span>
+                        <span className="mt-1 text-sm text-ide-muted">A simple one-page summary: experience, apps, skills and how to contact me. For recruiters and HR.</span>
                     </button>
                     <button
                         onClick={() => onChoose("ide")}
                         className="flex flex-col rounded-2xl border-2 border-ide-border p-5 text-left transition hover:border-ide-muted hover:bg-ide-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                         <FiCode size={24} className="text-syn-fn" />
-                        <span className="mt-3 font-semibold text-white">Explore as an Android project</span>
-                        <span className="mt-1 text-sm text-ide-muted">My profile as code with live phone previews, a career log and a terminal. Fun for developers.</span>
+                        <span className="mt-3 font-semibold text-white">Developer mode</span>
+                        <span className="mt-1 text-sm text-ide-muted">My profile as an Android project: code, live phone previews, a career log and a terminal. For developers.</span>
                     </button>
                 </div>
 

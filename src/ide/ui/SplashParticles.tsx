@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export type ParticleFace = "k" | "android" | "kotlin" | "java";
+export type ParticleFace = "k" | "android" | "kotlin" | "java" | "kmp";
 
 /** Particle color per logo (r,g,b) */
 const COLORS: Record<ParticleFace, string> = {
@@ -8,6 +8,7 @@ const COLORS: Record<ParticleFace, string> = {
     android: "61,220,132",
     kotlin: "182,156,255",
     java: "255,165,82",
+    kmp: "229,140,255",
 };
 
 interface Particle {
@@ -128,6 +129,18 @@ export default function SplashParticles({ face, getOrigin }: { face: ParticleFac
                     p.life = rand(4, 7);
                     p.size = rand(2, 3.5);
                     break;
+                case "kmp": { // shared code: dots fan out from the icon along six paths, one per platform
+                    const a = (Math.floor(rand(0, 6)) / 6) * Math.PI * 2 + Math.PI / 6 + rand(-0.08, 0.08);
+                    const speed = rand(70, 130);
+                    const start = initial ? rand(50, Math.max(w, h) * 0.45) : rand(50, 70);
+                    p.x = origin.x + Math.cos(a) * start;
+                    p.y = origin.y + Math.sin(a) * start;
+                    p.vx = Math.cos(a) * speed;
+                    p.vy = Math.sin(a) * speed;
+                    p.life = rand(3, 5);
+                    p.size = rand(1.6, 3);
+                    break;
+                }
             }
             return p;
         };
@@ -205,6 +218,10 @@ export default function SplashParticles({ face, getOrigin }: { face: ParticleFac
                     ctx.moveTo(p.x, p.y);
                     ctx.lineTo(p.x - p.vx * len, p.y - p.vy * len);
                     ctx.stroke();
+                } else if (p.mode === "kmp") {
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    alpha *= Math.sin(Math.PI * Math.min(p.age / p.life, 1));
                 } else {
                     // Java steam: sideways wave that widens as it rises; grows and fades with age
                     const t = p.age / p.life;

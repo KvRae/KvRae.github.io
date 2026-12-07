@@ -6,6 +6,9 @@
 export const S = {
     appName: "BeadsLeads",
     studio: "KVR Lab",
+    // Splash (mock addition: the app showed the logo alone)
+    presents: "PRESENTS",
+    skipIntro: "Skip the intro",
     logoAlt: "BeadsLeads",
 
     // Login scene

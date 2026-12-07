@@ -6,6 +6,7 @@ import { Logo } from "../../components/ui.tsx";
 import { spawnRipple } from "../../utils/ripple.ts";
 import { startDragScroll } from "../../utils/dragScroll.ts";
 import { NavigationBar, NavigationRail, type NavItem } from "./m3.tsx";
+import { ShapeDefs } from "./shapes.tsx";
 import type { Device } from "../devices.ts";
 import type { AppId } from "../apps.ts";
 import { type PhoneNav, PhoneNavContext, type PhoneTab } from "./nav.ts";
@@ -92,6 +93,7 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
                 bottomBar={detail || device.rail ? undefined : <NavigationBar items={NAV_ITEMS} active={tab} onSelect={(t) => onOpen(TAB_FILE[t])} />}
                 sideBar={detail || !device.rail ? undefined : <NavigationRail items={NAV_ITEMS} active={tab} onSelect={(t) => onOpen(TAB_FILE[t])} />}
             >
+                <ShapeDefs />
                 <div key={screenKey} className={`h-full ${detail ? "m3-slide-in" : "m3-fade-through"}`}>
                     {children}
                 </div>

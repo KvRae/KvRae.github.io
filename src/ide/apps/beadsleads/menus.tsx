@@ -25,12 +25,79 @@ import { useSize } from "./hooks.ts";
 import { newMatch, NO_SERIES, STATS_KEY, useBl } from "./state.ts";
 import { S } from "./strings.ts";
 
-/** Splash: the KVR Lab studio logo on its navy */
+/** The splash's three beads land on the rising diagonal of the little board (points 6, 4, 2) */
+const SPLASH_BEADS = [
+    { point: 6, bead: "var(--bl-p1)" },
+    { point: 4, bead: "var(--bl-yellow)" },
+    { point: 2, bead: "var(--bl-p2)" },
+];
+/** Sparks thrown out when the board turns into the mark */
+const SPARKS = Array.from({ length: 12 }, (_, i) => {
+    const angle = (i / 12) * Math.PI * 2 + 0.2;
+    const dist = 95 + (i % 3) * 22;
+    return { dx: `${Math.cos(angle) * dist}px`, dy: `${Math.sin(angle) * dist}px`, size: 8 + (i % 4) * 3, bead: ["var(--bl-p1)", "var(--bl-yellow)", "var(--bl-p2)"][i % 3] };
+});
+
+/**
+ * Splash: three beads drop onto a little board and line up, the winning line draws through them, and the board
+ * bursts into the KVR Lab mark over a sunburst; the wordmark wipes in under it. A tap skips to the Login scene.
+ */
 export function Splash() {
+    const { go } = useBl();
+    // The little board's points, as percentages of its box
+    const at = (p: number) => pointXY(p).map((v) => `${((v - 0.11) / 0.772) * 100}%`) as [string, string];
     return (
-        <div className="flex h-full flex-col items-center justify-center bg-surface">
-            <img src={img("kvr-lab.webp")} alt={S.studio} className="bl-pop w-[46%] max-w-[180px]" draggable={false} />
-        </div>
+        <button type="button" aria-label={S.skipIntro} onClick={() => go("login", { loginPanel: "welcome" })} className="relative flex h-full w-full cursor-pointer flex-col items-center justify-center">
+            <div aria-hidden className="bl-bleed bl-splash-bg absolute inset-x-0 bg-surface" />
+
+            <div className="relative aspect-square w-[min(52cqw,190px)]">
+                {/* Act one: the board, three beads, the winning line */}
+                <div aria-hidden className="bl-splash-board absolute inset-[14%]">
+                    <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible fill-none stroke-white/25" strokeWidth={2.5} strokeLinecap="round">
+                        <path d="M0 0H100V100H0Z M50 0V100 M0 50H100 M0 0L100 100 M100 0L0 100" />
+                    </svg>
+                    {Array.from({ length: 9 }, (_, p) => (
+                        <span key={p} className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40" style={{ left: at(p)[0], top: at(p)[1] }} />
+                    ))}
+                    <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible">
+                        <line x1="0" y1="100" x2="100" y2="0" pathLength={1} className="bl-splash-line stroke-[var(--bl-yellow)]" strokeWidth={7} strokeLinecap="round" />
+                    </svg>
+                    {SPLASH_BEADS.map(({ point, bead }, i) => (
+                        <span
+                            key={point}
+                            className="bl-bead bl-splash-drop absolute h-[26%] w-[26%]"
+                            style={{ left: at(point)[0], top: at(point)[1], "--bead": bead, "--d": `${250 + i * 220}ms` } as CSSProperties}
+                        />
+                    ))}
+                </div>
+
+                {/* Act two: the burst, the sunburst and the mark */}
+                <div aria-hidden className="bl-rays bl-splash-rays absolute -inset-[45%]" />
+                {SPARKS.map((s, i) => (
+                    <span
+                        key={i}
+                        aria-hidden
+                        className="bl-bead bl-splash-spark absolute left-1/2 top-1/2"
+                        style={{ width: s.size, height: s.size, margin: -s.size / 2, "--bead": s.bead, "--dx": s.dx, "--dy": s.dy } as CSSProperties}
+                    />
+                ))}
+                <span aria-hidden className="bl-splash-ring absolute inset-0 rounded-[6%] border-4 border-[var(--bl-yellow)]" />
+                <div className="bl-splash-mark absolute inset-0">
+                    <div className="relative h-full w-full overflow-hidden">
+                        <img src={img("kvr-mark.webp")} alt={S.studio} className="h-full w-full" draggable={false} />
+                        <span aria-hidden className="bl-splash-shine absolute inset-y-0 -left-1/2 w-1/2" />
+                    </div>
+                </div>
+            </div>
+
+            <img src={img("kvr-word.webp")} alt="" aria-hidden className="bl-splash-word mt-5 w-[min(52cqw,190px)]" draggable={false} />
+            <p className="bl-splash-sub mt-3 font-fredoka text-[11px] font-semibold tracking-[0.45em] text-white/60">{S.presents}</p>
+            <span aria-hidden className="bl-splash-sub absolute bottom-10 flex gap-2" style={{ animationDelay: "2300ms" }}>
+                {["var(--bl-p1)", "var(--bl-yellow)", "var(--bl-p2)"].map((bead, i) => (
+                    <span key={i} className="bl-bead bl-dot h-2.5 w-2.5" style={{ "--bead": bead, "--i": i } as CSSProperties} />
+                ))}
+            </span>
+        </button>
     );
 }
 

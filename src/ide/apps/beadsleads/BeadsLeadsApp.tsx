@@ -59,10 +59,10 @@ export default function BeadsLeadsApp({ device, launchKey }: { device: Device; l
     }, []);
     const click = useCallback(() => play("click"), [play]);
 
-    // The splash shows the studio logo, then the Login scene
+    // The splash plays its intro (about 3 s, a tap skips it), then the Login scene
     useEffect(() => {
         if (state.scene !== "splash") return;
-        const timer = setTimeout(() => go("login", { loginPanel: "welcome" }), 1700);
+        const timer = setTimeout(() => go("login", { loginPanel: "welcome" }), 3200);
         return () => clearTimeout(timer);
     }, [state.scene, go]);
 

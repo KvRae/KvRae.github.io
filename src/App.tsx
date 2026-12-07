@@ -20,8 +20,8 @@ import WelcomeDialog, { type ViewChoice } from "./overview/WelcomeDialog.tsx";
 
 const BOOTED_KEY = "kvrae-booted"; // session: splash already shown
 const FULL_CHOICES: { primary: SplashChoice; secondary?: SplashChoice } = {
-    primary: { label: "Launch IDE", view: "ide" },
-    secondary: { label: "Just want the résumé? See the quick overview", view: "overview" },
+    primary: { label: "Developer mode", view: "ide" },
+    secondary: { label: "Recruiter mode", view: "overview" },
 };
 const TIPS_SEEN_KEY = "kvrae-tips-seen"; // session: tips already shown
 const TIPS_DISMISSED_KEY = "kvrae-tips-dismissed"; // forever: "don't show tips on startup"
@@ -145,8 +145,8 @@ export default function App() {
 
     // The splash ends with a Launch button: that choice replaces the welcome dialog
     const [splashChoices, setSplashChoices] = useState<{ primary: SplashChoice; secondary?: SplashChoice }>(() => {
-        if (isOverviewHash()) return { primary: { label: "Open overview", view: "overview" } };
-        if (initialId) return { primary: { label: "Launch IDE", view: "ide" } };
+        if (isOverviewHash()) return { primary: { label: "Recruiter mode", view: "overview" } };
+        if (initialId) return { primary: { label: "Developer mode", view: "ide" } };
         return FULL_CHOICES;
     });
 

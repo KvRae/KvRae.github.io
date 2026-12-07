@@ -1,5 +1,6 @@
 import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { cookiePath } from "../utils/shapes.ts";
 import {
     MdApps,
     MdArrowForward,
@@ -30,6 +31,12 @@ import {
     MdEmojiEvents,
     MdTranslate,
     MdWorkspacePremium,
+    MdPalette,
+    MdSync,
+    MdAutoAwesome,
+    MdCloudQueue,
+    MdGroups,
+    MdOutlineArchitecture,
 } from "react-icons/md";
 import { RiToolsFill, RiToolsLine } from "react-icons/ri";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
@@ -41,6 +48,9 @@ import { pascal } from "../ide/tokens.ts";
 import useContactForm from "../utils/useContactForm.ts";
 import { spawnRipple } from "../utils/ripple.ts";
 import { OutlinedTextField } from "../ide/phone/m3.tsx";
+import { Shape, ShapeDefs, ShapeIcon } from "../ide/phone/shapes.tsx";
+import { clipTo, type Tone, TONE_CLASS, TONES } from "../ide/phone/tones.ts";
+import { SHAPE_NAMES, type ShapeName } from "../utils/shapes.ts";
 
 interface OverviewProps {
     /** Switch to the IDE with a given file open */
@@ -73,6 +83,21 @@ const NAV: NavEntry[] = [
     { id: "reviews", label: "Reviews", icon: MdOutlineRateReview, activeIcon: MdRateReview },
     { id: "contact", label: "Contact", icon: MdOutlineMail, activeIcon: MdMail, mobile: true },
 ];
+
+/* Shapes and tones cycle through lists, so neighbours never look the same (M3 Expressive) */
+const shapeAt = (i: number): ShapeName => SHAPE_NAMES[i % SHAPE_NAMES.length];
+const toneAt = (i: number): Tone => TONES[i % TONES.length];
+
+const SKILL_ICONS: [RegExp, IconType][] = [
+    [/language|platform/i, MdCode],
+    [/architecture/i, MdOutlineArchitecture],
+    [/ui|ux|tool/i, MdPalette],
+    [/offline|realtime|location/i, MdSync],
+    [/ai/i, MdAutoAwesome],
+    [/backend|devops/i, MdCloudQueue],
+    [/collab/i, MdGroups],
+];
+const skillIcon = (group: string) => SKILL_ICONS.find(([re]) => re.test(group))?.[1] ?? MdCode;
 
 /* ---------- Small M3 pieces (desktop-sized; the phone has its own in ide/phone/m3.tsx) ---------- */
 
@@ -119,7 +144,7 @@ function IconBtn({ icon: Icon, label, onClick }: { icon: IconType; label: string
 }
 
 function Chip({ children }: { children: ReactNode }) {
-    return <span className="inline-flex h-8 items-center rounded-lg border border-outline-variant px-3 text-sm font-medium text-on-surface">{children}</span>;
+    return <span className="inline-flex h-8 items-center rounded-[10px] bg-surface-container-highest px-3 text-sm font-medium text-on-surface">{children}</span>;
 }
 
 function FilterChip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
@@ -128,7 +153,7 @@ function FilterChip({ selected, onClick, children }: { selected: boolean; onClic
             type="button"
             onClick={onClick}
             aria-pressed={selected}
-            className={`m3-state ov-press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium ${
+            className={`m3-state ov-press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] px-3.5 text-sm font-medium ${
                 selected ? "bg-secondary-container pl-2 text-on-secondary-container" : "border border-outline text-on-surface-variant"
             }`}
         >
@@ -142,17 +167,6 @@ function FilterChip({ selected, onClick, children }: { selected: boolean; onClic
     );
 }
 
-/** M3 Expressive "cookie": a scalloped circle, used as a slowly turning shape behind the avatar */
-function cookiePath(lobes: number, size = 200, depth = 0.06) {
-    const c = size / 2;
-    // 144 points: smooth at these sizes, and cheaper to interpolate while morphing
-    const points = Array.from({ length: 144 }, (_, i) => {
-        const a = (i / 144) * Math.PI * 2;
-        const r = c * (1 - depth + depth * Math.cos(lobes * a));
-        return `${(c + r * Math.cos(a)).toFixed(2)} ${(c + r * Math.sin(a)).toFixed(2)}`;
-    });
-    return `M${points.join("L")}Z`;
-}
 const COOKIE_9 = cookiePath(9);
 const COOKIE_4 = cookiePath(4, 200, 0.14);
 const FLOWER_6 = cookiePath(6, 200, 0.13);
@@ -247,12 +261,16 @@ function CountUp({ to, suffix = "" }: { to: number; suffix?: string }) {
 
 function Section({ id, title, subtitle, action, children }: { id: SectionId; title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
     const { ref, visible } = useReveal<HTMLElement>();
+    const index = NAV.findIndex((n) => n.id === id);
     return (
         <section id={id} ref={ref} data-section={id} className={`ov-reveal scroll-mt-6 ${visible ? "is-visible" : ""}`}>
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h2 className="text-[28px] leading-9 text-on-surface">{title}</h2>
-                    {subtitle && <p className="mt-1 text-base text-on-surface-variant">{subtitle}</p>}
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+                <div className="flex items-start gap-4">
+                    <ShapeIcon icon={NAV[index].activeIcon} shape={shapeAt(index)} tone={toneAt(index)} size={52} className="ov-item mt-0.5" />
+                    <div>
+                        <h2 className="text-[30px] font-bold leading-9 tracking-tight text-on-surface sm:text-[36px] sm:leading-[44px]">{title}</h2>
+                        {subtitle && <p className="mt-1 text-base text-on-surface-variant">{subtitle}</p>}
+                    </div>
                 </div>
                 {action}
             </div>
@@ -272,7 +290,7 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
 
     return (
         <section id="about" data-section="about" className="scroll-mt-6">
-            <div className="ov-hero relative overflow-hidden rounded-[28px] bg-primary-container px-6 pb-7 pt-6 text-on-primary-container sm:px-10 sm:pb-10 sm:pt-8">
+            <div className="ov-hero relative overflow-hidden rounded-[36px] bg-primary-container px-6 pb-7 pt-6 text-on-primary-container sm:px-10 sm:pb-10 sm:pt-8">
                 {/* Decorative shapes */}
                 <svg viewBox="0 0 200 200" className="ov-spin-slow ov-parallax pointer-events-none absolute -right-16 -top-20 h-72 w-72 opacity-25" style={{ "--depth": 0.35 } as CSSProperties} aria-hidden>
                     <path d={COOKIE_4} className="fill-on-primary-container/30" />
@@ -300,14 +318,14 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                         <svg viewBox="0 0 200 200" className="ov-spin absolute inset-0 h-full w-full" aria-hidden>
                             <MorphPath shapes={[COOKIE_9, FLOWER_6, SUNNY_12, SQUIRCLE_4]} dur={14} className="fill-primary" />
                         </svg>
-                        <img src={asset(about.avatar)} alt={about.fullName.trim()} className="relative h-28 w-28 rounded-full bg-surface object-cover" />
+                        <img src={asset(about.avatar)} alt={about.fullName.trim()} className="relative h-28 w-28 bg-surface object-cover" style={clipTo("cookie9")} />
                     </div>
                     <div className="min-w-0">
                         <p className="ov-rise text-sm font-medium tracking-wide opacity-80" style={{ animationDelay: "80ms" }}>Hi, I'm</p>
-                        <h1 className="ov-rise text-[40px] font-normal leading-[48px] tracking-tight sm:text-[52px] sm:leading-[60px]" style={{ animationDelay: "140ms" }}>
+                        <h1 className="ov-rise text-[40px] font-extrabold leading-[46px] tracking-[-0.03em] sm:text-[58px] sm:leading-[64px]" style={{ animationDelay: "140ms" }}>
                             {about.fullName.trim()}
                         </h1>
-                        <p className="ov-rise mt-1 text-[22px] leading-7" style={{ animationDelay: "200ms" }}>{currentRole?.role ?? about.role}</p>
+                        <p className="ov-rise mt-1 text-[22px] font-semibold leading-7" style={{ animationDelay: "200ms" }}>{currentRole?.role ?? about.role}</p>
                         <p className="ov-rise mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm opacity-85" style={{ animationDelay: "260ms" }}>
                             {currentRole && <span>at {currentRole.company}</span>}
                             <span className="inline-flex items-center gap-1"><MdPlace size={16} /> {about.location}</span>
@@ -333,11 +351,12 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                     <span className="h-2 w-2 rounded-full bg-tertiary" /> {profile.openTo}
                 </p>
 
-                <div className="ov-rise relative mt-6 flex flex-wrap gap-3" style={{ animationDelay: "380ms" }}>
+                {/* Connected button group: the pressed button widens */}
+                <div className="ov-rise m3x-group relative mt-6 w-full max-w-md" style={{ animationDelay: "380ms" }}>
                     <a
                         href={resumeUrl}
                         download={resumeFileName}
-                        className="m3-state inline-flex h-12 items-center gap-2 rounded-full bg-on-primary-container pl-5 pr-7 text-sm font-medium text-primary-container shadow-md"
+                        className="m3-state m3x-press inline-flex h-14 items-center justify-center gap-2 rounded-full bg-on-primary-container px-5 text-[15px] font-semibold text-primary-container shadow-md"
                     >
                         <MdDownload size={20} /> Download résumé
                     </a>
@@ -345,22 +364,27 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                         href={about.socials.linkedin}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="m3-state inline-flex h-12 items-center gap-2 rounded-full border border-on-primary-container/40 pl-5 pr-7 text-sm font-medium"
+                        className="m3-state m3x-press inline-flex h-14 items-center justify-center gap-2 rounded-full bg-on-primary-container/12 px-5 text-[15px] font-semibold"
                     >
                         <FaLinkedin size={18} /> LinkedIn
                     </a>
                 </div>
             </div>
 
+            {/* Stats on tonal tiles, each with its own turning shape */}
             <dl className="mt-4 grid grid-cols-3 gap-3">
-                {facts.map((f, i) => (
-                    <div key={f.label} className="ov-rise ov-lift rounded-3xl bg-surface-container-high p-4 sm:p-5" style={{ animationDelay: `${440 + i * 70}ms` }}>
-                        <dd className="text-[32px] leading-10 text-primary sm:text-[45px] sm:leading-[52px]">
-                            <CountUp to={f.to} suffix={f.suffix} />
-                        </dd>
-                        <dt className="mt-1 text-xs text-on-surface-variant sm:text-sm">{f.label}</dt>
-                    </div>
-                ))}
+                {facts.map((f, i) => {
+                    const tone = TONE_CLASS[toneAt(i)];
+                    return (
+                        <div key={f.label} className={`ov-rise ov-lift group relative overflow-hidden rounded-[28px] p-4 sm:p-6 ${tone.bg} ${tone.text}`} style={{ animationDelay: `${440 + i * 70}ms` }}>
+                            <Shape name={(["cookie9", "flower", "sunny"] as const)[i]} className="ov-spin-slow pointer-events-none absolute -bottom-10 -right-10 h-32 w-32 fill-current opacity-10 transition-transform duration-500 group-hover:scale-125 sm:h-40 sm:w-40" />
+                            <dd className="relative text-[34px] font-extrabold leading-10 tracking-tight sm:text-[52px] sm:leading-[56px]">
+                                <CountUp to={f.to} suffix={f.suffix} />
+                            </dd>
+                            <dt className="relative mt-1 text-xs font-medium opacity-85 sm:text-sm">{f.label}</dt>
+                        </div>
+                    );
+                })}
             </dl>
         </section>
     );
@@ -380,9 +404,15 @@ function Skills() {
                 ))}
             </div>
             <div key={group ?? "all"} className="mt-4 grid gap-3 sm:grid-cols-2">
-                {shown.map((g, i) => (
-                    <div key={g.group} className="ov-item ov-lift rounded-3xl bg-surface-container-low p-5" style={{ "--i": i } as CSSProperties}>
-                        <h3 className="text-base font-medium">{g.group}</h3>
+                {shown.map((g, i) => {
+                    const k = profile.skills.indexOf(g);
+                    return (
+                    <div key={g.group} className="ov-item ov-lift group rounded-[28px] bg-surface-container-low p-5 sm:p-6" style={{ "--i": i } as CSSProperties}>
+                        <div className="flex items-center gap-3">
+                            <ShapeIcon icon={skillIcon(g.group)} shape={shapeAt(k)} tone={toneAt(k)} size={44} />
+                            <h3 className="min-w-0 flex-1 text-lg font-bold tracking-tight">{g.group}</h3>
+                            <span className="rounded-full bg-surface-container-highest px-2.5 py-0.5 text-xs font-semibold text-on-surface-variant">{g.items.length}</span>
+                        </div>
                         <div className="mt-3 flex flex-wrap gap-2">
                             {g.items.map((s, j) => (
                                 <span key={s} className="ov-chip" style={{ "--i": i, "--j": j } as CSSProperties}>
@@ -391,7 +421,8 @@ function Skills() {
                             ))}
                         </div>
                     </div>
-                ))}
+                    );
+                })}
             </div>
         </Section>
     );
@@ -405,15 +436,18 @@ function Apps({ onOpenInIde }: Pick<OverviewProps, "onOpenInIde">) {
                     <li
                         key={app.name}
                         style={{ "--i": i } as CSSProperties}
-                        className="ov-item group flex flex-col rounded-3xl bg-surface-container-low p-5 shadow-[0_1px_2px_rgba(0,0,0,0.3),0_1px_3px_1px_rgba(0,0,0,0.15)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_2px_3px_rgba(0,0,0,0.3),0_6px_10px_4px_rgba(0,0,0,0.15)]"
+                        className="ov-item group flex flex-col rounded-[32px] bg-surface-container-low p-6 shadow-[0_1px_2px_rgba(0,0,0,0.3),0_1px_3px_1px_rgba(0,0,0,0.15)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_2px_3px_rgba(0,0,0,0.3),0_6px_10px_4px_rgba(0,0,0,0.15)]"
                     >
                         <div className="flex items-center gap-4">
-                            <div className="transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-6 group-hover:scale-110">
-                                <AppIcon name={app.name} icon={app.icon} />
+                            <div className="relative grid h-[72px] w-[72px] shrink-0 place-items-center">
+                                <Shape name={shapeAt(i)} className={`absolute inset-0 h-full w-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-45 group-hover:scale-110 ${TONE_CLASS[toneAt(i)].fill}`} />
+                                <span className="relative transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-6">
+                                    <AppIcon name={app.name} icon={app.icon} />
+                                </span>
                             </div>
                             <div className="min-w-0">
-                                <h3 className="truncate text-[22px] leading-7">{app.name}</h3>
-                                <span className="mt-1 inline-flex h-6 items-center rounded-lg bg-tertiary-container px-2 text-xs font-medium text-on-tertiary-container">
+                                <h3 className="truncate text-2xl font-bold leading-8 tracking-tight">{app.name}</h3>
+                                <span className="mt-1 inline-flex h-6 items-center rounded-full bg-tertiary-container px-2.5 text-xs font-semibold text-on-tertiary-container">
                                     {PLATFORM_LABELS[app.platform]}
                                 </span>
                             </div>
@@ -456,32 +490,35 @@ function Experience() {
     const [open, setOpen] = useState<number | null>(0);
     return (
         <Section id="experience" title="Work experience" subtitle={`${experience.length} roles across ${companyCount} companies, most recent first.`}>
-            <ol className="overflow-hidden rounded-3xl bg-surface-container-low">
+            <ol className="m3x-list m3x-lg">
                 {experience.map((job, i) => {
                     const expanded = open === i;
                     const current = /present/i.test(job.period);
                     return (
-                        <li key={`${job.company}-${job.period}`} className="ov-item relative" style={{ "--i": i } as CSSProperties}>
-                            {i > 0 && <hr className="ml-[84px] border-outline-variant" />}
-                            {/* Timeline */}
-                            <span className={`absolute left-[43px] w-0.5 bg-outline-variant ${i === 0 ? "top-9" : "top-0"} ${i === experience.length - 1 ? "h-9" : "bottom-0"}`} aria-hidden />
+                        <li key={`${job.company}-${job.period}`} className={`ov-item relative ${expanded ? "m3x-open" : ""}`} style={{ "--i": i } as CSSProperties}>
                             <button
                                 type="button"
                                 onClick={() => setOpen(expanded ? null : i)}
                                 aria-expanded={expanded}
                                 className="m3-state relative flex w-full items-center gap-4 px-5 py-4 text-left"
                             >
-                                <img src={asset(job.logoUrl)} alt="" className={`relative h-12 w-12 shrink-0 rounded-2xl bg-surface object-cover ring-4 ${current ? "ring-tertiary-container" : "ring-surface-container-low"}`} loading="lazy" />
+                                <img
+                                    src={asset(job.logoUrl)}
+                                    alt=""
+                                    className={`relative h-12 w-12 shrink-0 bg-surface object-cover transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${expanded ? "-rotate-6 scale-110" : ""}`}
+                                    style={clipTo(expanded ? "cookie9" : "squircle")}
+                                    loading="lazy"
+                                />
                                 <span className="min-w-0 flex-1">
                                     <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-on-surface-variant">
                                         {job.period}
                                         {job.location && <span className="opacity-80">· {job.location}</span>}
-                                        {current && <span className="rounded-full bg-tertiary-container px-2 py-0.5 text-on-tertiary-container">Current role</span>}
+                                        {current && <span className="rounded-full bg-tertiary-container px-2 py-0.5 font-semibold text-on-tertiary-container">Current role</span>}
                                     </span>
-                                    <span className="mt-0.5 block text-base font-medium">{job.role}</span>
+                                    <span className="mt-0.5 block text-[17px] font-bold tracking-tight">{job.role}</span>
                                     <span className="block text-sm text-on-surface-variant">{job.company}</span>
                                 </span>
-                                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-[transform,background-color] duration-300 ${expanded ? "rotate-180 bg-secondary-container text-on-secondary-container" : "text-on-surface-variant"}`}>
+                                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition-[transform,background-color,border-radius] duration-300 ${expanded ? "rotate-180 rounded-[14px] bg-primary text-on-primary" : "bg-surface-container-highest text-on-surface-variant"}`}>
                                     <MdExpandMore size={22} />
                                 </span>
                             </button>
@@ -491,14 +528,14 @@ function Experience() {
                                     <ul className="space-y-2">
                                         {job.description.map((point, j) => (
                                             <li key={point} style={{ "--j": j + 1 } as CSSProperties} className={`flex gap-3 text-sm leading-6 text-on-surface-variant ${expanded ? "ov-bullet" : ""}`}>
-                                                <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                                                <Shape name="sunny" className="mt-[7px] h-2.5 w-2.5 shrink-0 fill-primary" />
                                                 {point}
                                             </li>
                                         ))}
                                     </ul>
                                     <div className={`flex flex-wrap gap-1.5 pb-5 ${job.stack?.length ? "pt-3" : ""}`}>
                                         {job.stack?.map((s) => (
-                                            <span key={s} className="rounded-lg bg-surface-container-high px-2 py-0.5 text-xs font-medium text-on-surface-variant">{s}</span>
+                                            <span key={s} className="rounded-[8px] bg-secondary-container px-2 py-0.5 text-xs font-semibold text-on-secondary-container">{s}</span>
                                         ))}
                                     </div>
                                 </div>
@@ -515,7 +552,7 @@ function Education() {
     const e = profile.education;
     return (
         <Section id="education" title="Education">
-            <div className="ov-item ov-lift relative flex flex-col gap-5 overflow-hidden rounded-3xl bg-secondary-container p-6 text-on-secondary-container sm:flex-row sm:items-center">
+            <div className="ov-item ov-lift relative flex flex-col gap-5 overflow-hidden rounded-[32px] bg-secondary-container p-6 sm:p-8 text-on-secondary-container sm:flex-row sm:items-center">
                 <div className="relative grid h-20 w-20 shrink-0 place-items-center">
                     <svg viewBox="0 0 200 200" className="ov-spin absolute inset-0 h-full w-full" aria-hidden>
                         <MorphPath shapes={[COOKIE_4, SUNNY_12, FLOWER_6]} dur={10} className="fill-surface/60" />
@@ -523,7 +560,7 @@ function Education() {
                     <MdSchool size={34} className="relative" />
                 </div>
                 <div>
-                    <h3 className="text-[22px] leading-7">{e.degree}</h3>
+                    <h3 className="text-[24px] font-bold leading-8 tracking-tight">{e.degree}</h3>
                     <p className="mt-1 opacity-90">{e.school} · {e.location}</p>
                     <div className="mt-3 flex flex-wrap gap-2 text-sm">
                         <span className="rounded-lg bg-surface/50 px-3 py-1">{e.period}</span>
@@ -532,23 +569,23 @@ function Education() {
                 </div>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <div className="ov-item ov-lift rounded-3xl bg-surface-container-low p-5" style={{ "--i": 1 } as CSSProperties}>
-                    <MdWorkspacePremium size={24} className="text-primary" />
-                    <h3 className="mt-2 text-sm font-medium text-on-surface-variant">Certification</h3>
+                <div className="ov-item ov-lift group rounded-[28px] bg-surface-container-low p-5 sm:p-6" style={{ "--i": 1 } as CSSProperties}>
+                    <ShapeIcon icon={MdWorkspacePremium} shape={shapeAt(1)} tone={toneAt(1)} size={44} />
+                    <h3 className="mt-3 text-xs font-bold uppercase tracking-[0.08em] text-on-surface-variant">Certification</h3>
                     {profile.certifications.map((c) => <p key={c} className="mt-1 text-base">{c}</p>)}
                 </div>
-                <div className="ov-item ov-lift rounded-3xl bg-surface-container-low p-5" style={{ "--i": 2 } as CSSProperties}>
-                    <MdTranslate size={24} className="text-primary" />
-                    <h3 className="mt-2 text-sm font-medium text-on-surface-variant">Languages</h3>
+                <div className="ov-item ov-lift group rounded-[28px] bg-surface-container-low p-5 sm:p-6" style={{ "--i": 2 } as CSSProperties}>
+                    <ShapeIcon icon={MdTranslate} shape={shapeAt(2)} tone={toneAt(2)} size={44} />
+                    <h3 className="mt-3 text-xs font-bold uppercase tracking-[0.08em] text-on-surface-variant">Languages</h3>
                     <ul className="mt-1 space-y-0.5">
                         {profile.languages.map((l) => (
                             <li key={l.language} className="text-base">{l.language} <span className="text-sm text-on-surface-variant">· {l.level}</span></li>
                         ))}
                     </ul>
                 </div>
-                <div className="ov-item ov-lift rounded-3xl bg-surface-container-low p-5" style={{ "--i": 3 } as CSSProperties}>
-                    <MdEmojiEvents size={24} className="text-primary" />
-                    <h3 className="mt-2 text-sm font-medium text-on-surface-variant">Awards</h3>
+                <div className="ov-item ov-lift group rounded-[28px] bg-surface-container-low p-5 sm:p-6" style={{ "--i": 3 } as CSSProperties}>
+                    <ShapeIcon icon={MdEmojiEvents} shape={shapeAt(3)} tone={toneAt(3)} size={44} />
+                    <h3 className="mt-3 text-xs font-bold uppercase tracking-[0.08em] text-on-surface-variant">Awards</h3>
                     {profile.awards.map((a) => <p key={a} className="mt-1 text-base">{a}</p>)}
                 </div>
             </div>
@@ -575,19 +612,26 @@ function Reviews({ onFeedback }: { onFeedback: () => void }) {
             }
         >
             <ul ref={track} className="phone-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth rounded-[28px] pb-2">
-                {testimonials.map((t, i) => (
-                    <li key={`${t.name}-${t.date}`} style={{ "--i": i } as CSSProperties} className="ov-item ov-lift flex w-[85%] shrink-0 snap-start flex-col rounded-[28px] bg-surface-container-high p-6 sm:w-[46%]">
-                        <MdFormatQuote size={36} className="text-primary" />
-                        <p className="mt-2 flex-1 text-lg leading-7">{t.message}</p>
-                        <div className="mt-5 flex items-center gap-3">
-                            <img src={asset(t.image)} alt="" className="h-10 w-10 rounded-full object-cover" loading="lazy" />
-                            <div>
-                                <p className="text-sm font-medium">{t.name}</p>
-                                <p className="text-xs text-on-surface-variant">{t.date}</p>
+                {testimonials.map((t, i) => {
+                    const featured = i === 0;
+                    return (
+                        <li
+                            key={`${t.name}-${t.date}`}
+                            style={{ "--i": i } as CSSProperties}
+                            className={`ov-item ov-lift group flex w-[85%] shrink-0 snap-start flex-col rounded-[32px] p-6 sm:w-[46%] sm:p-7 ${featured ? "bg-primary-container text-on-primary-container" : "bg-surface-container-high"}`}
+                        >
+                            <ShapeIcon icon={MdFormatQuote} shape={shapeAt(i + 2)} tone={featured ? "tertiary" : toneAt(i)} size={52} />
+                            <p className={`mt-4 flex-1 leading-7 ${featured ? "text-xl font-semibold tracking-tight" : "text-lg"}`}>{t.message}</p>
+                            <div className="mt-5 flex items-center gap-3">
+                                <img src={asset(t.image)} alt="" className="h-11 w-11 object-cover" style={clipTo(shapeAt(i))} loading="lazy" />
+                                <div>
+                                    <p className="text-sm font-bold">{t.name}</p>
+                                    <p className={`text-xs ${featured ? "opacity-80" : "text-on-surface-variant"}`}>{t.date}</p>
+                                </div>
                             </div>
-                        </div>
-                    </li>
-                ))}
+                        </li>
+                    );
+                })}
             </ul>
         </Section>
     );
@@ -609,17 +653,15 @@ function Contact({ onSnack }: { onSnack: (message: string) => void }) {
     return (
         <Section id="contact" title="Get in touch" subtitle="Hiring for an Android role? I'd love to hear about it.">
             <div className="grid gap-4 md:grid-cols-[1fr_1.3fr]">
-                <ul className="overflow-hidden rounded-3xl bg-surface-container-low py-2">
-                    {links.map(({ href, label, value, icon: Icon }) => {
+                <ul className="m3x-list m3x-lg self-start">
+                    {links.map(({ href, label, value, icon: Icon }, i) => {
                         const external = !href.startsWith("mailto:");
                         return (
                             <li key={label}>
-                                <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="m3-state flex items-center gap-4 px-5 py-3">
-                                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
-                                        <Icon size={20} />
-                                    </span>
+                                <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="m3-state group flex items-center gap-4 px-5 py-4">
+                                    <ShapeIcon icon={Icon} shape={shapeAt(i)} tone={toneAt(i)} size={46} />
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-base">{label}</span>
+                                        <span className="block text-base font-bold">{label}</span>
                                         <span className="block truncate text-sm text-on-surface-variant">{value}</span>
                                     </span>
                                     {external && <MdOpenInNew className="shrink-0 text-on-surface-variant" />}
@@ -628,11 +670,11 @@ function Contact({ onSnack }: { onSnack: (message: string) => void }) {
                         );
                     })}
                 </ul>
-                <form onSubmit={submit} className="space-y-4 rounded-3xl border border-outline-variant bg-surface p-5 sm:p-6">
-                    <OutlinedTextField label="Your email" type="email" value={sender} onChange={setSender} />
-                    <OutlinedTextField label="Subject" value={subject} onChange={setSubject} />
-                    <OutlinedTextField label="Message" value={message} onChange={setMessage} multiline />
-                    <M3Button type="submit" icon={MdSend} disabled={status.kind === "sending"} className="w-full">
+                <form onSubmit={submit} className="space-y-4 rounded-[32px] bg-surface-container-low p-5 sm:p-7">
+                    <OutlinedTextField label="Your email" type="email" value={sender} onChange={setSender} labelClassName="bg-surface-container-low" />
+                    <OutlinedTextField label="Subject" value={subject} onChange={setSubject} labelClassName="bg-surface-container-low" />
+                    <OutlinedTextField label="Message" value={message} onChange={setMessage} multiline labelClassName="bg-surface-container-low" />
+                    <M3Button type="submit" icon={MdSend} disabled={status.kind === "sending"} className="!h-14 w-full !text-base !font-semibold">
                         {status.kind === "sending" ? "Sending…" : "Send message"}
                     </M3Button>
                 </form>
@@ -706,6 +748,7 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
             className={`${theme === "dark" ? "m3-dark" : "m3-light"} relative flex h-full flex-col bg-surface text-on-surface transition-colors duration-300 lg:flex-row`}
             onPointerDown={spawnRipple}
         >
+            <ShapeDefs />
             {/* Navigation rail (desktop) */}
             <nav className="hidden w-24 shrink-0 flex-col items-center gap-1 overflow-y-auto bg-surface py-5 lg:flex" aria-label="Sections">
                 <button
@@ -713,7 +756,7 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                     onClick={() => goTo("contact")}
                     aria-label="Contact me"
                     title="Contact me"
-                    className="m3-state ov-press ov-fab-in mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-primary-container text-on-primary-container shadow-md"
+                    className="m3-state ov-press ov-fab-in mb-6 grid h-14 w-14 place-items-center rounded-[18px] bg-primary-container text-on-primary-container shadow-md"
                 >
                     <MdOutlineMail size={24} />
                 </button>
@@ -741,11 +784,11 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                     <Reviews onFeedback={onFeedback} />
                     <Contact onSnack={setSnack} />
 
-                    <footer className="ov-lift relative overflow-hidden rounded-[28px] bg-surface-container p-8 text-center">
+                    <footer className="ov-lift relative overflow-hidden rounded-[36px] bg-surface-container p-8 text-center sm:p-10">
                         <svg viewBox="0 0 200 200" className="ov-spin-slow pointer-events-none absolute -left-10 -top-10 h-40 w-40 opacity-30" aria-hidden>
                             <path d={COOKIE_9} className="fill-tertiary-container" />
                         </svg>
-                        <p className="relative text-[22px] leading-7">Curious how a developer works?</p>
+                        <p className="relative text-[26px] font-bold leading-8 tracking-tight">Curious how a developer works?</p>
                         <p className="relative mt-2 text-on-surface-variant">The same profile, presented as an Android project with code and live phone previews.</p>
                         <M3Button variant="tonal" className="ov-nudge relative mt-5" onClick={() => onOpenInIde("readme")}>
                             Explore the IDE view <MdArrowForward size={18} className="ov-nudge-arrow" />
@@ -759,10 +802,10 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
                 type="button"
                 onClick={() => goTo("contact")}
                 aria-label="Contact me"
-                className={`m3-state ov-press ov-fab-in absolute bottom-[92px] right-4 z-20 flex h-14 items-center rounded-2xl bg-primary-container text-on-primary-container shadow-lg transition-[opacity,scale] duration-300 lg:hidden ${active === "contact" ? "pointer-events-none scale-75 opacity-0" : ""}`}
+                className={`m3-state ov-press ov-fab-in absolute bottom-[92px] right-4 z-20 flex h-14 items-center rounded-[18px] bg-primary-container text-on-primary-container shadow-lg transition-[opacity,scale] duration-300 lg:hidden ${active === "contact" ? "pointer-events-none scale-75 opacity-0" : ""}`}
             >
                 <span className="grid h-14 w-14 place-items-center"><MdOutlineMail size={24} /></span>
-                <span className={`overflow-hidden whitespace-nowrap text-sm font-medium transition-[max-width,padding] duration-300 ${scrolled ? "max-w-0" : "-ml-2 max-w-32 pr-5"}`}>Contact me</span>
+                <span className={`overflow-hidden whitespace-nowrap text-sm font-semibold transition-[max-width,padding] duration-300 ${scrolled ? "max-w-0" : "-ml-2 max-w-32 pr-5"}`}>Contact me</span>
             </button>
 
             {/* Navigation bar (phones and tablets) */}
@@ -782,7 +825,7 @@ export default function Overview({ onOpenInIde, onFeedback }: OverviewProps) {
             </nav>
 
             {snack && (
-                <div role="status" className="m3-snackbar absolute inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center gap-2 rounded bg-inverse-surface py-1 pl-4 pr-1 text-inverse-on-surface shadow-lg lg:bottom-6">
+                <div role="status" className="m3-snackbar absolute inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center gap-2 rounded-[14px] bg-inverse-surface py-1 pl-4 pr-1 text-inverse-on-surface shadow-lg lg:bottom-6">
                     <p className="flex-1 py-2.5 text-sm">{snack}</p>
                     <button type="button" onClick={() => setSnack(null)} className="m3-state rounded-full px-3 py-2 text-sm font-medium text-inverse-primary">OK</button>
                 </div>

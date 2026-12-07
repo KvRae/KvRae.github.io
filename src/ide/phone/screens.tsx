@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
+import type { IconType } from "react-icons";
 import {
     MdCalendarToday,
     MdChevronRight,
@@ -21,6 +22,11 @@ import {
     MdWorkspacePremium,
     MdEmojiEvents,
     MdTranslate,
+    MdPalette,
+    MdSync,
+    MdAutoAwesome,
+    MdCloudQueue,
+    MdGroups,
 } from "react-icons/md";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import { AppIcon } from "../../components/ui.tsx";
@@ -32,11 +38,12 @@ import { APPS } from "../apps.ts";
 import {
     AssistChip,
     Button,
+    ButtonGroup,
     Card,
-    Divider,
     FilterChip,
     IconButton,
     LeadingIcon,
+    ListGroup,
     ListItem,
     OutlinedTextField,
     Screen,
@@ -44,11 +51,33 @@ import {
     Snackbar,
 } from "./m3.tsx";
 import { usePhone } from "./nav.ts";
+import { Shape, ShapeIcon } from "./shapes.tsx";
+import { clipTo, type Tone, TONE_CLASS, TONES } from "./tones.ts";
+import { SHAPE_NAMES, type ShapeName } from "../../utils/shapes.ts";
 
 const projectFileId = (project: Project) => `project-${pascal(project.name)}`;
 const androidApps = projects.filter(isAndroidProject);
 const otherProjects = projects.filter((p) => !isAndroidProject(p));
 const storeAppCount = projects.filter((p) => p.playstore).length;
+/** The run configuration of a project that has a web build, if any */
+const runnableApp = (project: Project) => APPS.find((a) => a.id !== "kvrae" && a.launchFile === projectFileId(project));
+
+/** Stagger index for m3x-item / m3x-pop */
+const at = (i: number) => ({ "--i": i }) as CSSProperties;
+/** Shapes and tones cycle through lists, so neighbours never look the same */
+const shapeAt = (i: number): ShapeName => SHAPE_NAMES[i % SHAPE_NAMES.length];
+const toneAt = (i: number): Tone => TONES[i % TONES.length];
+
+const SKILL_ICONS: [RegExp, IconType][] = [
+    [/language|platform/i, MdCode],
+    [/architecture/i, MdOutlineArchitecture],
+    [/ui|ux|tool/i, MdPalette],
+    [/offline|realtime|location/i, MdSync],
+    [/ai/i, MdAutoAwesome],
+    [/backend|devops/i, MdCloudQueue],
+    [/collab/i, MdGroups],
+];
+const skillIcon = (group: string) => SKILL_ICONS.find(([re]) => re.test(group))?.[1] ?? MdCode;
 
 function ThemeToggle() {
     const { theme, toggleTheme } = usePhone();
@@ -64,57 +93,93 @@ export function HomeScreen() {
         [String(storeAppCount), "Live apps"],
         [String(companyCount), "Companies"],
     ];
+    const statShapes: ShapeName[] = ["cookie9", "flower", "sunny"];
 
     return (
         <Screen title="KvRae" variant="center" actions={<ThemeToggle />} fab={{ icon: MdOutlineMail, label: "Contact me", onClick: () => open("manifest") }}>
-            <div className="flex flex-col items-center px-4 pt-3 text-center">
-                <img src={asset(about.avatar)} alt="" className="h-20 w-20 rounded-full bg-primary-container object-cover" />
-                <h2 className="m3-headline-sm mt-3">{about.fullName.trim()}</h2>
-                <p className="m3-title-sm text-primary">{currentRole?.role ?? about.role}</p>
-                <p className="m3-body-sm mt-1 inline-flex items-center gap-1 text-on-surface-variant">
-                    <MdPlace size={13} /> {about.location}
-                </p>
-                <div className="mt-4 flex gap-2 compact:w-full compact:flex-col">
-                    <Button icon={MdDownload} href={resumeUrl} download={resumeFileName}>Résumé</Button>
-                    <Button variant="outlined" icon={FaLinkedin} href={about.socials.linkedin}>LinkedIn</Button>
+            <div className="relative flex flex-col items-center px-4 text-center">
+                {/* Shapes floating around the portrait */}
+                <Shape name="flower" className="m3x-float absolute left-5 top-4 h-7 w-7 fill-tertiary-container" style={at(0)} />
+                <Shape name="cookie4" className="m3x-float absolute right-6 top-16 h-5 w-5 fill-secondary-container" style={at(1)} />
+                <Shape name="sunny" className="m3x-float absolute left-9 top-[92px] h-4 w-4 fill-primary/50" style={at(2)} />
+
+                <div className="m3x-pop relative grid h-[108px] w-[108px] place-items-center">
+                    <Shape name="sunny" className="m3x-spin absolute inset-0 h-full w-full fill-primary" />
+                    <img src={asset(about.avatar)} alt="" className="relative h-[88px] w-[88px] bg-primary-container object-cover" style={clipTo("cookie9")} />
                 </div>
+                <h2 className="m3x-headline m3x-item mt-2" style={at(1)}>
+                    {about.fullName.trim()}
+                </h2>
+                <p className="m3x-item m3-title-sm text-primary" style={at(2)}>
+                    {currentRole?.role ?? about.role}
+                </p>
+                <span className="m3x-item m3-label-md mt-2 inline-flex items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-1 text-on-surface-variant" style={at(3)}>
+                    <MdPlace size={13} className="text-primary" /> {about.location}
+                </span>
+                <ButtonGroup className="m3x-item mt-3 w-full max-w-[250px] compact:[&>*]:px-3" style={at(4)}>
+                    <Button icon={MdDownload} href={resumeUrl} download={resumeFileName}>
+                        Résumé
+                    </Button>
+                    <Button variant="tonal" icon={FaLinkedin} href={about.socials.linkedin}>
+                        LinkedIn
+                    </Button>
+                </ButtonGroup>
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2 px-4 compact:gap-1.5 compact:px-3">
-                {stats.map(([value, label]) => (
-                    <Card key={label} className="px-2 py-3 text-center compact:px-1">
-                        <p className="m3-title-lg font-medium text-primary">{value}</p>
-                        <p className="m3-label-sm truncate text-on-surface-variant compact:tracking-normal">{label}</p>
-                    </Card>
+            <div className="mt-4 grid grid-cols-3 gap-1 px-3">
+                {stats.map(([value, label], i) => (
+                    <div key={label} className="m3x-item flex flex-col items-center" style={at(5 + i)}>
+                        <ShapeIcon shape={statShapes[i]} tone={toneAt(i)} size={58}>
+                            <span className="text-[21px] font-extrabold leading-none tracking-tight">{value}</span>
+                        </ShapeIcon>
+                        <p className="m3-label-md mt-1.5 truncate text-on-surface-variant">{label}</p>
+                    </div>
                 ))}
             </div>
 
             <SectionHeader>About</SectionHeader>
-            <p className="m3-body-md px-4 text-on-surface-variant">
-                {profile.summary}
-                {currentRole && <> Currently at {currentRole.company}.</>}
-            </p>
+            <Card className="mx-3 bg-surface-container! p-4">
+                <p className="m3-body-md text-on-surface-variant">
+                    {profile.summary}
+                    {currentRole && <> Currently at {currentRole.company}.</>}
+                </p>
+            </Card>
 
             <SectionHeader>My apps</SectionHeader>
-            <div className="phone-scroll flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 pt-1">
-                {androidApps.map((project) => (
-                    <button
-                        key={project.name}
-                        type="button"
-                        onClick={() => open(projectFileId(project))}
-                        className="m3-state w-28 shrink-0 snap-start rounded-xl bg-surface-container-low p-3 text-left shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
-                    >
-                        <AppIcon name={project.name} icon={project.icon} />
-                        <p className="m3-title-sm mt-2 truncate">{project.name}</p>
-                        <p className="m3-label-sm text-on-surface-variant">{project.playstore ? "On the store" : PLATFORM_LABELS[project.platform]}</p>
-                    </button>
-                ))}
+            <div className="phone-scroll flex snap-x gap-2 overflow-x-auto px-3 pb-1">
+                {androidApps.map((project, i) => {
+                    const playable = runnableApp(project);
+                    return (
+                        <button
+                            key={project.name}
+                            type="button"
+                            onClick={() => open(projectFileId(project))}
+                            className="m3-state m3x-press m3x-item flex w-[124px] shrink-0 snap-start flex-col items-start rounded-[26px] bg-surface-container p-3 text-left"
+                            style={at(i)}
+                        >
+                            <span className="relative grid h-[60px] w-[60px] place-items-center">
+                                <Shape name={shapeAt(i)} className={`m3x-wiggle absolute inset-0 h-full w-full ${TONE_CLASS[toneAt(i)].fill}`} />
+                                <span className="relative">
+                                    <AppIcon name={project.name} icon={project.icon} size="sm" />
+                                </span>
+                            </span>
+                            <p className="m3x-title mt-2 w-full truncate text-[13.5px]">{project.name}</p>
+                            {playable ? (
+                                <span className="m3-label-sm mt-1 inline-flex items-center gap-0.5 rounded-full bg-tertiary-container py-0.5 pl-1 pr-2 text-on-tertiary-container">
+                                    <MdPlayArrow size={12} /> Try it here
+                                </span>
+                            ) : (
+                                <p className="m3-label-sm mt-1 text-on-surface-variant">{project.playstore ? "On the store" : PLATFORM_LABELS[project.platform]}</p>
+                            )}
+                        </button>
+                    );
+                })}
             </div>
 
             {otherProjects.length > 0 && (
                 <>
                     <SectionHeader>More projects</SectionHeader>
-                    <ul>
+                    <ListGroup>
                         {otherProjects.map((project) => (
                             <li key={project.name}>
                                 <ListItem
@@ -126,18 +191,22 @@ export function HomeScreen() {
                                 />
                             </li>
                         ))}
-                    </ul>
+                    </ListGroup>
                 </>
             )}
 
             <SectionHeader>Education</SectionHeader>
-            <ListItem
-                leading={<LeadingIcon icon={MdSchool} />}
-                headline={profile.education.degree}
-                supporting={profile.education.school}
-                trailing={<MdChevronRight size={20} />}
-                onClick={() => open("education")}
-            />
+            <ListGroup>
+                <li>
+                    <ListItem
+                        leading={<LeadingIcon icon={MdSchool} shape="flower" tone="tertiary" />}
+                        headline={profile.education.degree}
+                        supporting={profile.education.school}
+                        trailing={<MdChevronRight size={20} />}
+                        onClick={() => open("education")}
+                    />
+                </li>
+            </ListGroup>
         </Screen>
     );
 }
@@ -149,46 +218,59 @@ export function WorkScreen() {
 
     return (
         <Screen title="Experience" subtitle={`${experience.length} roles · ${yearsOfExperience}+ years`} actions={<ThemeToggle />}>
-            <ul>
+            <ListGroup>
                 {experience.map((job, i) => {
                     const open = expanded === i;
                     const current = /present/i.test(job.period);
                     return (
-                        <li key={`${job.company}-${job.period}`}>
-                            {i > 0 && <Divider inset />}
+                        <li key={`${job.company}-${job.period}`} className={`m3x-item ${open ? "m3x-open" : ""}`} style={at(i)}>
                             <button
                                 type="button"
                                 onClick={() => setExpanded(open ? null : i)}
                                 aria-expanded={open}
-                                className="m3-state flex w-full items-start gap-3 px-4 py-3 text-left"
+                                className="m3-state flex w-full flex-col px-3 py-3 text-left"
                             >
-                                <img src={asset(job.logoUrl)} alt="" className="mt-0.5 h-10 w-10 shrink-0 rounded-lg object-cover" loading="lazy" />
-                                <span className="min-w-0 flex-1">
-                                    <span className="m3-label-sm flex items-center gap-1.5 text-on-surface-variant">
+                                <span className="flex w-full items-center gap-2.5">
+                                    <img
+                                        src={asset(job.logoUrl)}
+                                        alt=""
+                                        className={`h-10 w-10 shrink-0 object-cover transition-transform duration-500 ${open ? "rotate-[-8deg] scale-105" : ""}`}
+                                        style={clipTo(open ? "cookie9" : "squircle")}
+                                        loading="lazy"
+                                    />
+                                    <span className="m3-label-sm flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-on-surface-variant">
                                         {job.period}
-                                        {current && <span className="rounded-full bg-tertiary-container px-1.5 text-on-tertiary-container">Now</span>}
+                                        {current && <span className="m3x-pop rounded-full bg-tertiary-container px-1.5 font-bold text-on-tertiary-container">Now</span>}
                                     </span>
-                                    <span className="m3-title-md block [overflow-wrap:anywhere]">{job.role}</span>
-                                    <span className="m3-body-md block text-on-surface-variant">{job.company}</span>
+                                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-all duration-300 ${open ? "rotate-180 bg-primary text-on-primary" : "bg-surface-container-highest text-on-surface-variant"}`}>
+                                        <MdExpandMore size={18} />
+                                    </span>
                                 </span>
-                                <MdExpandMore size={20} className={`mt-2 shrink-0 text-on-surface-variant transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+                                <span className="m3x-title mt-2 block text-[14px]">{job.role}</span>
+                                <span className="m3-body-md block text-on-surface-variant">{job.company}</span>
                             </button>
                             {open && (
-                                <div className="m3-expand pb-3 pl-[68px] pr-4 compact:pl-6">
-                                    {job.location && <p className="m3-label-sm mb-1.5 flex items-center gap-1 text-on-surface-variant"><MdPlace size={12} /> {job.location}</p>}
+                                <div className="m3-expand px-3 pb-4">
+                                    {job.location && (
+                                        <p className="m3-label-sm mb-1.5 flex items-center gap-1 text-on-surface-variant">
+                                            <MdPlace size={12} /> {job.location}
+                                        </p>
+                                    )}
                                     {job.summary && <p className="m3-body-md mb-1.5 font-medium">{job.summary}</p>}
                                     <ul className="space-y-1.5">
                                         {job.description.map((point) => (
                                             <li key={point} className="m3-body-md flex gap-2 text-on-surface-variant">
-                                                <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-primary" />
+                                                <Shape name="sunny" className="mt-[5px] h-2 w-2 shrink-0 fill-primary" />
                                                 {point}
                                             </li>
                                         ))}
                                     </ul>
                                     {job.stack && (
-                                        <div className="mt-2 flex flex-wrap gap-1">
-                                            {job.stack.map((s) => (
-                                                <span key={s} className="m3-label-sm rounded-md bg-surface-container-high px-1.5 py-0.5 text-on-surface-variant">{s}</span>
+                                        <div className="mt-2.5 flex flex-wrap gap-1">
+                                            {job.stack.map((s, j) => (
+                                                <span key={s} className="m3x-pop m3-label-sm rounded-[8px] bg-secondary-container px-2 py-0.5 text-on-secondary-container" style={at(j)}>
+                                                    {s}
+                                                </span>
                                             ))}
                                         </div>
                                     )}
@@ -197,7 +279,7 @@ export function WorkScreen() {
                         </li>
                     );
                 })}
-            </ul>
+            </ListGroup>
         </Screen>
     );
 }
@@ -211,23 +293,34 @@ export function SkillsScreen() {
 
     return (
         <Screen title="Skills" subtitle={`${total} skills in ${profile.skills.length} areas`} actions={<ThemeToggle />}>
-            <div className="phone-scroll flex gap-2 overflow-x-auto px-4 pb-2">
-                <FilterChip selected={group === null} onClick={() => setGroup(null)}>All</FilterChip>
+            <div className="phone-scroll flex gap-2 overflow-x-auto px-3 pb-2">
+                <FilterChip selected={group === null} onClick={() => setGroup(null)}>
+                    All
+                </FilterChip>
                 {profile.skills.map((g) => (
                     <FilterChip key={g.group} selected={group === g.group} onClick={() => setGroup(group === g.group ? null : g.group)}>
                         {g.group}
                     </FilterChip>
                 ))}
             </div>
-            <div key={group ?? "all"} className="m3-expand space-y-2.5 px-4 pt-2">
-                {groups.map((g) => (
-                    <Card key={g.group} variant="outlined" className="p-3">
-                        <p className="m3-title-sm">{g.group}</p>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                            {g.items.map((item) => <AssistChip key={item}>{item}</AssistChip>)}
-                        </div>
-                    </Card>
-                ))}
+            <div key={group ?? "all"} className="space-y-2 px-3 pt-2">
+                {groups.map((g) => {
+                    const i = profile.skills.indexOf(g);
+                    return (
+                        <Card key={g.group} className="m3x-item bg-surface-container! p-4" style={at(groups.indexOf(g))}>
+                            <div className="flex items-center gap-3">
+                                <ShapeIcon icon={skillIcon(g.group)} shape={shapeAt(i)} tone={toneAt(i)} size={38} />
+                                <p className="m3x-title min-w-0 flex-1 text-[14px]">{g.group}</p>
+                                <span className="m3-label-md rounded-full bg-surface-container-highest px-2 py-0.5 text-on-surface-variant">{g.items.length}</span>
+                            </div>
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                                {g.items.map((item) => (
+                                    <AssistChip key={item}>{item}</AssistChip>
+                                ))}
+                            </div>
+                        </Card>
+                    );
+                })}
             </div>
         </Screen>
     );
@@ -238,28 +331,26 @@ export function SkillsScreen() {
 export function ReviewsScreen() {
     const { feedback } = usePhone();
     return (
-        <Screen
-            title="Reviews"
-            subtitle="What people I've worked with say"
-            actions={<ThemeToggle />}
-            fab={{ icon: MdOutlineRateReview, label: "Leave feedback", onClick: feedback }}
-        >
-            <ul className="space-y-2.5 px-4">
-                {testimonials.map((tm) => (
-                    <li key={`${tm.name}-${tm.date}`}>
-                        <Card variant="elevated" className="p-4">
-                            <MdFormatQuote size={22} className="text-primary" />
-                            <p className="m3-body-md mt-1">{tm.message}</p>
-                            <div className="mt-3 flex items-center gap-2.5">
-                                <img src={asset(tm.image)} alt="" className="h-8 w-8 rounded-full object-cover" loading="lazy" />
-                                <div>
-                                    <p className="m3-title-sm">{tm.name}</p>
-                                    <p className="m3-body-sm text-on-surface-variant">{tm.date}</p>
+        <Screen title="Reviews" subtitle="What people I've worked with say" actions={<ThemeToggle />} fab={{ icon: MdOutlineRateReview, label: "Leave feedback", onClick: feedback }}>
+            <ul className="space-y-2.5 px-3">
+                {testimonials.map((tm, i) => {
+                    const featured = i === 0;
+                    return (
+                        <li key={`${tm.name}-${tm.date}`} className="m3x-item" style={at(i)}>
+                            <div className={`rounded-[28px] p-4 ${featured ? "bg-primary-container text-on-primary-container" : "bg-surface-container text-on-surface"}`}>
+                                <ShapeIcon icon={MdFormatQuote} shape={shapeAt(i + 3)} tone={featured ? "tertiary" : toneAt(i)} size={34} />
+                                <p className={`mt-2 ${featured ? "text-[15px] font-medium leading-[22px]" : "m3-body-md"}`}>{tm.message}</p>
+                                <div className="mt-3 flex items-center gap-2.5">
+                                    <img src={asset(tm.image)} alt="" className="h-9 w-9 object-cover" style={clipTo(shapeAt(i))} loading="lazy" />
+                                    <div>
+                                        <p className="m3-title-sm font-bold">{tm.name}</p>
+                                        <p className={`m3-body-sm ${featured ? "opacity-80" : "text-on-surface-variant"}`}>{tm.date}</p>
+                                    </div>
                                 </div>
                             </div>
-                        </Card>
-                    </li>
-                ))}
+                        </li>
+                    );
+                })}
             </ul>
         </Screen>
     );
@@ -289,35 +380,32 @@ export function ContactScreen() {
     ];
 
     return (
-        <Screen
-            title="Contact"
-            subtitle="Usually replies within a day or two"
-            actions={<ThemeToggle />}
-            snackbar={snack && <Snackbar message={snack} onDismiss={() => setSnack(null)} />}
-        >
-            <ul>
-                {links.map(({ href, icon, label, value }) => (
-                    <li key={label}>
+        <Screen title="Contact" subtitle="Usually replies within a day or two" actions={<ThemeToggle />} snackbar={snack && <Snackbar message={snack} onDismiss={() => setSnack(null)} />}>
+            <ListGroup>
+                {links.map(({ href, icon, label, value }, i) => (
+                    <li key={label} className="m3x-item" style={at(i)}>
                         <ListItem
                             href={href}
-                            leading={<LeadingIcon icon={icon} />}
+                            leading={<LeadingIcon icon={icon} shape={shapeAt(i)} tone={toneAt(i)} />}
                             headline={label}
                             supporting={<span className="block truncate">{value}</span>}
                             trailing={href.startsWith("mailto:") ? undefined : <MdOpenInNew size={16} />}
                         />
                     </li>
                 ))}
-            </ul>
+            </ListGroup>
 
             <SectionHeader>Send a message</SectionHeader>
-            <form onSubmit={submit} className="space-y-3.5 px-4 pt-2">
-                <OutlinedTextField label="Your email" type="email" value={sender} onChange={setSender} />
-                <OutlinedTextField label="Subject" value={subject} onChange={setSubject} />
-                <OutlinedTextField label="Message" value={message} onChange={setMessage} multiline />
-                <Button type="submit" icon={MdSend} disabled={status.kind === "sending"} className="w-full">
-                    {status.kind === "sending" ? "Sending…" : "Send"}
-                </Button>
-            </form>
+            <Card className="m3x-item mx-3 bg-surface-container! p-4" style={at(4)}>
+                <form onSubmit={submit} className="space-y-3.5">
+                    <OutlinedTextField label="Your email" type="email" value={sender} onChange={setSender} labelClassName="bg-surface-container" />
+                    <OutlinedTextField label="Subject" value={subject} onChange={setSubject} labelClassName="bg-surface-container" />
+                    <OutlinedTextField label="Message" value={message} onChange={setMessage} multiline labelClassName="bg-surface-container" />
+                    <Button type="submit" size="lg" icon={MdSend} disabled={status.kind === "sending"} className="w-full">
+                        {status.kind === "sending" ? "Sending…" : "Send"}
+                    </Button>
+                </form>
+            </Card>
         </Screen>
     );
 }
@@ -328,57 +416,90 @@ export function AppDetailScreen({ project }: { project: Project }) {
     const { back, runApp } = usePhone();
     const shots = project.screenshots ?? [];
     // Apps with a web build can run on the emulator
-    const runnable = APPS.find((a) => a.id !== "kvrae" && a.launchFile === `project-${pascal(project.name)}`);
+    const runnable = runnableApp(project);
 
     return (
         <Screen title={project.name} variant="small" onBack={back}>
-            <div className="flex items-center gap-4 px-4 pt-2">
-                <AppIcon name={project.name} icon={project.icon} size="lg" />
+            <div className="flex items-center gap-3 px-4 pt-2 compact:flex-col compact:items-start">
+                <div className="m3x-pop relative grid h-[78px] w-[78px] shrink-0 place-items-center">
+                    <Shape name="sunny" className="m3x-spin absolute inset-0 h-full w-full fill-primary-container" />
+                    <span className="relative">
+                        <AppIcon name={project.name} icon={project.icon} size="lg" />
+                    </span>
+                </div>
                 <div className="min-w-0">
-                    <h2 className="m3-headline-sm truncate">{project.name}</h2>
-                    <p className="m3-label-lg text-primary">{about.fullName.trim()}</p>
-                    <p className="m3-body-sm text-on-surface-variant">{PLATFORM_LABELS[project.platform]}</p>
+                    <h2 className="m3x-headline m3x-item text-[18px] leading-[23px] break-words" style={at(1)}>
+                        {project.name}
+                    </h2>
+                    <p className="m3x-item m3-label-lg text-primary" style={at(2)}>
+                        {about.fullName.trim()}
+                    </p>
+                    <span className="m3x-item m3-label-sm mt-1 inline-block rounded-full bg-surface-container-high px-2 py-0.5 text-on-surface-variant" style={at(3)}>
+                        {PLATFORM_LABELS[project.platform]}
+                    </span>
                 </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2 px-4">
+            <div className="m3x-item mt-4 flex flex-col gap-2 px-4" style={at(4)}>
                 {runnable && (
-                    <Button icon={MdPlayArrow} onClick={() => runApp(runnable.id)} className="w-full">
+                    <Button size="lg" icon={MdPlayArrow} onClick={() => runApp(runnable.id)} className="w-full">
                         Run it on this phone
                     </Button>
                 )}
                 {project.playstore && (
-                    <Button icon={MdShop} href={project.playstore} className="w-full">
+                    <Button variant={runnable ? "tonal" : "filled"} size={runnable ? "md" : "lg"} icon={MdShop} href={project.playstore} className="w-full">
                         {storeLabel(project.playstore).replace(/^Get it on /, "Install from ")}
                     </Button>
                 )}
-                {project.github && <Button variant="outlined" icon={MdCode} href={project.github} className="flex-1">Code</Button>}
-                {project.link && <Button variant="outlined" icon={MdOpenInNew} href={project.link} className="flex-1">Website</Button>}
+                {(project.github || project.link) && (
+                    <ButtonGroup>
+                        {project.github && (
+                            <Button variant="tonal" icon={MdCode} href={project.github}>
+                                Code
+                            </Button>
+                        )}
+                        {project.link && (
+                            <Button variant="tonal" icon={MdOpenInNew} href={project.link}>
+                                Website
+                            </Button>
+                        )}
+                    </ButtonGroup>
+                )}
             </div>
 
             {shots.length > 0 ? (
                 <div className="phone-scroll mt-4 flex snap-x gap-2 overflow-x-auto px-4">
                     {shots.map((src, i) => (
-                        <img key={src} src={asset(src)} alt={`${project.name} screenshot ${i + 1}`} className="h-64 shrink-0 snap-start rounded-xl object-cover" loading="lazy" />
+                        <img key={src} src={asset(src)} alt={`${project.name} screenshot ${i + 1}`} className="m3x-item h-64 shrink-0 snap-start rounded-[24px] object-cover" style={at(i)} loading="lazy" />
                     ))}
                 </div>
             ) : (
-                <Card className="mx-4 mt-4 flex h-32 flex-col items-center justify-center gap-1 text-on-surface-variant">
-                    <MdImage size={24} />
+                <Card className="mx-3 mt-4 flex h-28 flex-col items-center justify-center gap-2 bg-surface-container! text-on-surface-variant">
+                    <ShapeIcon icon={MdImage} shape="flower" tone="secondary" size={40} />
                     <p className="m3-body-sm">Screenshots coming soon</p>
                 </Card>
             )}
 
             <SectionHeader>About this app</SectionHeader>
-            <p className="m3-body-md px-4 text-on-surface-variant">{project.description}</p>
+            <Card className="mx-3 bg-surface-container! p-4">
+                <p className="m3-body-md text-on-surface-variant">{project.description}</p>
+            </Card>
 
             {project.architecture && (
-                <ListItem leading={<LeadingIcon icon={MdOutlineArchitecture} />} overline="Architecture" headline={project.architecture} />
+                <ListGroup className="mt-2">
+                    <li>
+                        <ListItem leading={<LeadingIcon icon={MdOutlineArchitecture} shape="cookie4" tone="tertiary" />} overline="Architecture" headline={project.architecture} />
+                    </li>
+                </ListGroup>
             )}
 
             <SectionHeader>Built with</SectionHeader>
             <div className="flex flex-wrap gap-1.5 px-4">
-                {project.stack.map((s) => <AssistChip key={s}>{s}</AssistChip>)}
+                {project.stack.map((s, i) => (
+                    <span key={s} className="m3x-pop m3-label-lg rounded-[10px] bg-secondary-container px-2.5 py-1 text-on-secondary-container" style={at(i)}>
+                        {s}
+                    </span>
+                ))}
             </div>
         </Screen>
     );
@@ -389,29 +510,36 @@ export function AppDetailScreen({ project }: { project: Project }) {
 export function EducationScreen() {
     const { back } = usePhone();
     const e = profile.education;
+    const rows: [IconType, string, string, string?][] = [
+        [MdCalendarToday, "Period", e.period],
+        [MdPlace, "Location", e.location],
+        ...(e.note ? [[MdWorkspacePremium, "Distinction", e.note] as [IconType, string, string]] : []),
+        [MdWorkspacePremium, "Certification", profile.certifications.join(", ")],
+        [MdTranslate, "Languages", profile.languages.map((l) => l.language).join(" · "), profile.languages.map((l) => `${l.language}: ${l.level.toLowerCase()}`).join(", ")],
+        [MdEmojiEvents, "Awards", profile.awards.join(", ")],
+    ];
 
     return (
         <Screen title="Education" variant="small" onBack={back}>
-            <Card className="mx-4 mt-2 bg-primary-container! p-5 text-on-primary-container">
-                <MdSchool size={28} />
-                <h2 className="m3-title-lg mt-3 font-medium">{e.degree}</h2>
-                <p className="m3-body-md mt-1 opacity-90">{e.school}</p>
-            </Card>
-            <ul className="mt-2">
-                <li><ListItem leading={<LeadingIcon icon={MdCalendarToday} />} overline="Period" headline={e.period} /></li>
-                <li><ListItem leading={<LeadingIcon icon={MdPlace} />} overline="Location" headline={e.location} /></li>
-                {e.note && <li><ListItem leading={<LeadingIcon icon={MdWorkspacePremium} />} overline="Distinction" headline={e.note} /></li>}
-                <li><ListItem leading={<LeadingIcon icon={MdWorkspacePremium} />} overline="Certification" headline={profile.certifications.join(", ")} /></li>
-                <li>
-                    <ListItem
-                        leading={<LeadingIcon icon={MdTranslate} />}
-                        overline="Languages"
-                        headline={profile.languages.map((l) => l.language).join(" · ")}
-                        supporting={profile.languages.map((l) => `${l.language}: ${l.level.toLowerCase()}`).join(", ")}
-                    />
-                </li>
-                <li><ListItem leading={<LeadingIcon icon={MdEmojiEvents} />} overline="Awards" headline={profile.awards.join(", ")} /></li>
-            </ul>
+            <div className="m3x-pop relative mx-3 mt-2 overflow-hidden rounded-[28px] bg-primary-container p-5 text-on-primary-container">
+                <Shape name="flower" className="m3x-spin absolute -right-10 -top-10 h-40 w-40 fill-on-primary-container/10" />
+                <Shape name="cookie4" className="m3x-spin-rev absolute -bottom-6 right-10 h-16 w-16 fill-on-primary-container/10" />
+                <ShapeIcon icon={MdSchool} shape="cookie4" tone="tertiary" size={50} className="relative" />
+                <h2 className="m3x-title relative mt-3 text-[17px] leading-[22px]">{e.degree}</h2>
+                <p className="m3-body-md relative mt-1 opacity-90">{e.school}</p>
+            </div>
+            <ListGroup className="mt-3">
+                {rows.map(([icon, overline, headline, supporting], i) => (
+                    <li key={overline} className="m3x-item" style={at(i + 1)}>
+                        <ListItem
+                            leading={<LeadingIcon icon={icon} shape={shapeAt(i)} tone={toneAt(i)} />}
+                            overline={overline}
+                            headline={<span className="whitespace-normal">{headline}</span>}
+                            supporting={supporting}
+                        />
+                    </li>
+                ))}
+            </ListGroup>
         </Screen>
     );
 }

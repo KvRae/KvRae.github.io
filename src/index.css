@@ -172,12 +172,30 @@ body {
     from { transform: rotateY(-100deg) scale(0.8); opacity: 0; }
     to { transform: none; opacity: 1; }
 }
+/* The icon's shapes turn slowly (an HTML wrapper rotates: compositor only) */
+.splash-shape-spin { animation: splash-shape-spin 24s linear infinite; }
+@keyframes splash-shape-spin { to { transform: rotate(1turn); } }
+/* M3 Expressive loading indicator: turns in springy quarter steps while its shapes cross-fade */
+.splash-loader { animation: splash-loader-turn 2.4s infinite; animation-timing-function: cubic-bezier(0.34, 1.45, 0.64, 1); }
+@keyframes splash-loader-turn {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(90deg); }
+    50% { transform: rotate(180deg); }
+    75% { transform: rotate(270deg); }
+    100% { transform: rotate(360deg); }
+}
+.splash-loader-shape { opacity: 0; animation: splash-loader-shape 2.4s ease-in-out infinite both; }
+@keyframes splash-loader-shape {
+    0% { opacity: 0; transform: scale(0.7); }
+    8%, 25% { opacity: 1; transform: scale(1); }
+    33%, 100% { opacity: 0; transform: scale(0.7); }
+}
 /* The icon tile does a small bounce each time the logo changes */
 .splash-tile-bump {
     animation: splash-tile-bump 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @keyframes splash-tile-bump {
-    40% { transform: scale(0.92); }
+    40% { transform: scale(0.88) rotate(-8deg); }
 }
 
 /* Toolbar logo: flips to the Android robot on hover/focus (or tap toggle) */
@@ -864,6 +882,66 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 .bl-bleed { top: calc(-1 * var(--phone-inset-top, 0px)); bottom: calc(-1 * var(--phone-inset-bottom, 0px)); }
 /* Warm vignette over the wood */
 .bl-vignette { background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgb(120 50 0 / 0.28) 100%); }
+/* ---------- Splash: three beads line up, the board bursts into the KVR Lab mark ---------- */
+.bl-splash-bg {
+    background-image: radial-gradient(circle at 50% 42%, rgb(255 207 46 / 0.22), transparent 55%), radial-gradient(circle at 50% 42%, rgb(47 107 255 / 0.18), transparent 80%);
+    animation: bl-fade-in 500ms ease-out both;
+}
+@keyframes bl-fade-in { from { opacity: 0; } }
+.bl-splash-board { animation: bl-sb-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both, bl-sb-out 320ms 1450ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+@keyframes bl-sb-in { from { opacity: 0; transform: scale(0.6) rotate(-10deg); } }
+@keyframes bl-sb-out { to { opacity: 0; transform: scale(0.4) rotate(25deg); } }
+/* A bead falls onto its point, squashes and settles */
+.bl-splash-drop { translate: -50% -50%; animation: bl-sd 520ms cubic-bezier(0.3, 0, 0.6, 1) both; animation-delay: var(--d); }
+@keyframes bl-sd {
+    0% { opacity: 0; transform: translateY(-140px) scale(0.8); }
+    55% { opacity: 1; transform: translateY(0) scale(1.15, 0.8); }
+    75% { transform: translateY(-10px) scale(0.95, 1.06); }
+    100% { transform: none; }
+}
+.bl-splash-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: bl-sl 280ms 1080ms cubic-bezier(0.2, 0, 0, 1) forwards; filter: drop-shadow(0 0 6px rgb(255 207 46 / 0.8)); }
+@keyframes bl-sl { to { stroke-dashoffset: 0; } }
+/* The burst */
+.bl-splash-spark { opacity: 0; animation: bl-ss 800ms 1480ms cubic-bezier(0.15, 0.7, 0.3, 1) forwards; }
+@keyframes bl-ss {
+    0% { opacity: 1; transform: translate(0, 0) scale(0.4); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); }
+}
+.bl-splash-ring { opacity: 0; animation: bl-sr 700ms 1500ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+@keyframes bl-sr {
+    0% { opacity: 0.9; transform: scale(0.9); }
+    100% { opacity: 0; transform: scale(1.6); border-width: 1px; }
+}
+.bl-splash-rays { opacity: 0; animation: bl-fade-in-to 900ms 1550ms ease-out forwards, bl-spin 18s linear infinite; }
+@keyframes bl-fade-in-to { to { opacity: 0.22; } }
+/* The mark springs in with a twist, then floats */
+.bl-splash-mark { opacity: 0; animation: bl-sm 750ms 1450ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards, bl-float-soft 3.2s 2300ms ease-in-out infinite; filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.5)); }
+@keyframes bl-sm {
+    0% { opacity: 0; transform: scale(0.2) rotate(-35deg); }
+    60% { opacity: 1; }
+    100% { opacity: 1; transform: none; }
+}
+@keyframes bl-float-soft { 50% { translate: 0 -5px; } }
+.bl-splash-shine {
+    background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 0.55) 50%, transparent 80%);
+    transform: translateX(-60%) skewX(-12deg);
+    animation: bl-shine 750ms 2050ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes bl-shine { to { transform: translateX(330%) skewX(-12deg); } }
+/* The wordmark wipes in from the left, the caption and the loader fade up */
+.bl-splash-word { clip-path: inset(0 100% 0 0); animation: bl-sw 550ms 1850ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+@keyframes bl-sw { to { clip-path: inset(0 0 0 0); } }
+.bl-splash-sub { opacity: 0; animation: bl-sub 500ms 2250ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+@keyframes bl-sub {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bl-splash-board, .bl-splash-spark, .bl-splash-ring, .bl-splash-shine { display: none; }
+    .bl-splash-bg, .bl-splash-mark, .bl-splash-rays, .bl-splash-word, .bl-splash-sub { animation: none; opacity: 1; clip-path: none; }
+    .bl-splash-rays { opacity: 0.22; }
+}
 /* Rays behind the result */
 .bl-rays {
     background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.55) 0deg 12deg, transparent 12deg 30deg);
@@ -1031,6 +1109,82 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     35% { transform: scale(1); opacity: 1; }
     70% { transform: scale(1); }
     to { transform: scale(1.15); }
+}
+
+/* ---------- M3 Expressive, for the portfolio phone app (m3x-*) ---------- */
+
+/* Emphasized type: heavier and tighter than the baseline scale (Roboto Flex goes to 800). In the components
+   layer, so a size utility (text-[14px]) can still adjust one use. */
+@layer components {
+    .m3x-display { font-size: 30px; line-height: 34px; font-weight: 750; letter-spacing: -0.02em; }
+    .m3x-headline { font-size: 25px; line-height: 30px; font-weight: 700; letter-spacing: -0.015em; }
+    .m3x-title { font-size: 16px; line-height: 21px; font-weight: 650; letter-spacing: -0.005em; }
+    .m3x-label { font-size: 11px; line-height: 15px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+}
+
+/* Press: a spring squish, and round shapes morph to a rounded square (expressive shape morph) */
+.m3x-press {
+    transition: scale 350ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 300ms cubic-bezier(0.34, 1.3, 0.64, 1), flex-grow 350ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms, color 200ms;
+}
+.m3x-press:active { scale: 0.95; }
+.m3x-press.rounded-full:active { border-radius: 12px; }
+
+/* Connected button group: inner corners are small, the pressed button widens and the others make room */
+.m3x-group { display: flex; gap: 3px; }
+.m3x-group > * { flex: 1 1 0; border-radius: 8px; }
+.m3x-group > :first-child { border-radius: 9999px 8px 8px 9999px; }
+.m3x-group > :last-child { border-radius: 8px 9999px 9999px 8px; }
+.m3x-group > :only-child { border-radius: 9999px; }
+.m3x-group > :active { flex-grow: 1.35; scale: 1; }
+
+/* Segmented list: items are separate tiles, the group has the large outer corners */
+.m3x-list { display: flex; flex-direction: column; gap: 3px; overflow: hidden; border-radius: 22px; }
+.m3x-list > li {
+    border-radius: 5px;
+    background: var(--color-surface-container);
+    transition: border-radius 450ms cubic-bezier(0.34, 1.3, 0.64, 1), margin 450ms cubic-bezier(0.34, 1.3, 0.64, 1), background-color 250ms;
+}
+/* m3x-lg: the desktop size (the Overview), with larger corners */
+.m3x-list.m3x-lg { border-radius: 32px; gap: 4px; }
+/* An open item rounds off and stands apart from its neighbours */
+.m3x-list > li.m3x-open { border-radius: 22px; background: var(--color-surface-container-highest); margin-block: 5px; }
+.m3x-list.m3x-lg > li.m3x-open { border-radius: 32px; margin-block: 8px; }
+.m3x-list > li:first-child.m3x-open { margin-top: 0; }
+.m3x-list > li:last-child.m3x-open { margin-bottom: 0; }
+
+/* Items rise in one after another (spatial spring); set --i on each */
+.m3x-item { animation: m3x-item 650ms cubic-bezier(0.34, 1.25, 0.64, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+@keyframes m3x-item {
+    from { opacity: 0; transform: translateY(16px) scale(0.97); }
+}
+/* Pops in with an overshoot (badges, check marks, the navigation pill's icon) */
+.m3x-pop { animation: m3x-pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes m3x-pop {
+    from { opacity: 0; transform: scale(0.4); }
+}
+/* The navigation indicator stretches out from the centre */
+.m3x-pill { animation: m3x-pill 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes m3x-pill {
+    from { transform: scaleX(0.35); opacity: 0.4; }
+}
+/* Decorative shapes turn slowly, or float */
+.m3x-spin { animation: m3x-spin 28s linear infinite; }
+.m3x-spin-rev { animation: m3x-spin 36s linear infinite reverse; }
+@keyframes m3x-spin { to { transform: rotate(1turn); } }
+.m3x-float { animation: m3x-float 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
+@keyframes m3x-float { 50% { transform: translateY(-5px) rotate(12deg); } }
+/* A shaped icon wobbles into a new shape angle on hover */
+.m3x-wiggle { transition: rotate 500ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+:hover > .m3x-wiggle, .m3x-wiggle:hover { rotate: 30deg; }
+/* The FAB springs in once the screen settles */
+.m3x-fab-in { animation: m3x-fab-in 600ms 250ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes m3x-fab-in {
+    from { opacity: 0; transform: scale(0.5) translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .m3x-item, .m3x-pop, .m3x-pill, .m3x-spin, .m3x-spin-rev, .m3x-float, .m3x-fab-in { animation: none; }
+    .m3x-press, .m3x-list > li, .m3x-wiggle { transition: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
