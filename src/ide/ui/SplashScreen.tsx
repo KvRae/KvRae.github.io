@@ -69,7 +69,7 @@ const LOADER_MASKS = LOADER_SHAPES.map(shapeMask);
  * M3 Expressive loading indicator: a shape that turns in springy quarter steps while it changes form. The forms
  * cross-fade (opacity) and the turn is a transform, so it stays on the compositor.
  */
-function LoadingIndicator({ color }: { color: string }) {
+export function LoadingIndicator({ color }: { color: string }) {
     return (
         <span className="splash-loader relative inline-block h-[18px] w-[18px] shrink-0" aria-hidden>
             {LOADER_MASKS.map((mask, i) => (

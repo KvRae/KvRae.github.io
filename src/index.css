@@ -1807,29 +1807,33 @@ html[data-theme-swap] * { transition: none !important; }
     .pizza-cursor :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
 }
 
-/* Status bar build progress: a chomper runs along a thin bar, eating the dots ahead of it */
-.build-track { background: rgba(255, 255, 255, 0.1); border-radius: 1px; }
-.build-fill {
-    width: 100%;
-    transform-origin: left;
-    background: var(--color-primary);
-    animation: build-fill var(--build-d) linear both;
-}
-@keyframes build-fill { from { transform: scaleX(0); } }
+/* Status bar build progress (BuildRunner): an M3 Expressive pill with a wavy progress bar. The wave is revealed by
+   a clip-path over the build's duration, the flat track after it shrinks from the left, and the chomper rides the head. */
+.build-pill { animation: build-pill-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes build-pill-in { from { opacity: 0; transform: scale(0.6); } }
+.build-done { animation: build-done var(--build-d) linear both; }
+@keyframes build-done { from { clip-path: inset(-4px 100% -4px 0); } to { clip-path: inset(-4px 0 -4px 0); } }
+.build-rest { animation: build-rest var(--build-d) linear both; }
+@keyframes build-rest { from { clip-path: inset(0 0 0 10px); } to { clip-path: inset(0 0 0 100%); } }
+.build-wave { will-change: transform; animation: build-wave 700ms linear infinite; }
+@keyframes build-wave { from { transform: translateX(-12px); } to { transform: translateX(0); } }
 .build-run { animation: build-run var(--build-d) linear both; }
 @keyframes build-run { from { left: -7px; } to { left: calc(100% - 7px); } }
 .build-mouth { transform-origin: 100px 100px; animation: build-chomp 260ms ease-in-out infinite alternate; }
 @keyframes build-chomp { from { transform: scaleY(0.05); } }
-/* Each dot is eaten as the chomper's mouth reaches it */
-.build-coin {
-    transform: translateX(-50%);
-    background: var(--color-primary);
-    animation: build-eat 80ms linear both;
-    animation-delay: calc(var(--build-d) * var(--at));
+/* A gold glow sweeping the status bar's top edge while building */
+.build-edge { background: color-mix(in srgb, var(--color-primary) 35%, transparent); }
+.build-edge-glow {
+    background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+    animation: build-edge 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
-@keyframes build-eat { to { transform: translateX(-50%) scale(0); } }
+@keyframes build-edge { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+/* Done: the check pops in on a cookie that turns into place */
+.build-ok { animation: build-pill-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.build-ok-badge { animation: build-ok-badge 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes build-ok-badge { from { transform: scale(0) rotate(-120deg); } }
 @media (prefers-reduced-motion: reduce) {
-    .build-mouth { animation: none; }
+    .build-mouth, .build-wave, .build-edge-glow, .build-pill, .build-ok, .build-ok-badge { animation: none; }
 }
 
 /* File and folder icons hop when their row is hovered */
