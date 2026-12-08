@@ -441,7 +441,9 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 
 /* Launch reveal and Replay intro close: a hole in an M3 Expressive shape (cookie, flower) that opens or closes while
    turning, as clip-path keyframes from utils/shapeReveal.ts (Web Animations) */
-/* Replay intro, phase 2 (RewindClock): a clock winds back to when the visitor arrived, then implodes into the splash */
+/* Replay intro, phase 2 (RewindClock): a clock winds back to when the visitor arrived, with programmer gags (a git reset
+   typing in, code spiralling into the clock, a moonwalking bug, a mug refilling), then implodes into the splash. Timings
+   come from --run-from / --run-ms / --out-at, set by the component. Transforms and opacity only. */
 .rewind-ring {
     opacity: 0;
     animation: rewind-ring 1100ms cubic-bezier(0.5, 0, 0.9, 0.4) both;
@@ -452,14 +454,14 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     35% { opacity: 1; }
     to { opacity: 0; transform: translate(-50%, -50%) scale(0.15) rotate(-120deg); }
 }
-.rewind-badge { animation: rewind-seal 1650ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+.rewind-badge { animation: rewind-seal var(--run-ms) var(--run-from) cubic-bezier(0.65, 0, 0.35, 1) both; }
 .rewind-pop { animation: rewind-pop 550ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 @keyframes rewind-pop { from { opacity: 0; transform: scale(0.3) rotate(90deg); } }
-.rewind-seal { animation: rewind-seal 1650ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both; }
-@keyframes rewind-seal { to { transform: rotate(-160deg); } }
+.rewind-seal { animation: rewind-seal var(--run-ms) var(--run-from) cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes rewind-seal { to { transform: rotate(-280deg); } }
 .rewind-hand {
     transform: rotate(var(--a));
-    animation: rewind-hand 1650ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both;
+    animation: rewind-hand var(--run-ms) var(--run-from) cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 @keyframes rewind-hand {
     from { transform: rotate(var(--a)); }
@@ -469,8 +471,36 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 @keyframes rewind-label { from { opacity: 0; transform: translateY(12px); } }
 .rewind-arrows { animation: rewind-arrows 550ms ease-in-out infinite; }
 @keyframes rewind-arrows { 50% { opacity: 0.55; transform: translateX(-5px); } }
-.rewind-out { animation: rewind-out 400ms 1900ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+.rewind-out { animation: rewind-out 400ms var(--out-at) cubic-bezier(0.5, 0, 0.75, 0) forwards; }
 @keyframes rewind-out { to { opacity: 0; transform: scale(0.2) rotate(-60deg); } }
+/* Something that shows up at --delay and stays */
+.rewind-late { opacity: 0; animation: rewind-late 380ms var(--delay, 0ms) cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+@keyframes rewind-late { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.rewind-caret { animation: rewind-caret 1s steps(1) infinite; }
+@keyframes rewind-caret { 50% { opacity: 0; } }
+/* Gags: each pops in, holds for --dur, and drops out as the next one comes */
+.rewind-joke { opacity: 0; animation: rewind-joke var(--dur) var(--delay) cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes rewind-joke {
+    0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+    18%, 80% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-8px) scale(0.96); }
+}
+/* Code chips spiralling backwards (anticlockwise) into the clock, staying upright */
+.rewind-token { opacity: 0; animation: rewind-token 1500ms var(--delay, 0ms) cubic-bezier(0.55, 0, 0.85, 0.35) both; }
+@keyframes rewind-token {
+    from { opacity: 0; transform: rotate(var(--ang)) translateX(52vmax) rotate(calc(var(--ang) * -1)) scale(1.1); }
+    20% { opacity: 0.9; }
+    80% { opacity: 0.75; }
+    to { opacity: 0; transform: rotate(calc(var(--ang) - 220deg)) translateX(0) rotate(calc(220deg - var(--ang))) scale(0.2); }
+}
+/* The moonwalking bug: the orbit goes anticlockwise, the bug faces the other way and glides with a little bob */
+.rewind-orbit { animation: rewind-orbit var(--run-ms) var(--run-from) cubic-bezier(0.45, 0, 0.55, 1) both; }
+@keyframes rewind-orbit { to { transform: rotate(-720deg); } }
+.rewind-moonwalk { transform: rotate(90deg); animation: rewind-moonwalk 260ms ease-in-out infinite alternate; }
+@keyframes rewind-moonwalk { to { transform: rotate(90deg) translateX(-2px) scaleY(0.88); } }
+/* The mug refills as time goes back */
+.rewind-coffee { transform-origin: bottom; animation: rewind-coffee var(--run-ms) var(--run-from) cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes rewind-coffee { from { transform: scaleY(0); } }
 
 /* Without @property support the mask never animates, but SplashScreen still unmounts after EXIT_MS */
 
