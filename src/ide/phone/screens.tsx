@@ -507,7 +507,8 @@ export function AppDetailScreen({ project }: { project: Project }) {
 
             <SectionHeader>About this app</SectionHeader>
             <Card className="mx-3 bg-surface-container! p-4">
-                <p className="m3-body-md text-on-surface-variant">{project.description}</p>
+                <p className="m3-title-sm text-on-surface">{project.description}</p>
+                {project.summary && <p className="m3-body-md mt-1.5 text-on-surface-variant">{project.summary}</p>}
             </Card>
 
             {project.architecture && (

@@ -28,7 +28,7 @@ export const SEARCH_INDEX: SearchItem[] = [
     ...experience.map((job) =>
         item("Experience", `${job.role} @ ${job.company}`, job.period, "experience", [job.summary, ...job.description, ...(job.stack ?? []), job.location].filter(Boolean).join(" "))
     ),
-    ...projects.map((p) => item("Project", p.name, p.stack.join(", "), `project-${pascal(p.name)}`, `${p.description} ${ownerLabel(p)}`)),
+    ...projects.map((p) => item("Project", p.name, p.stack.join(", "), `project-${pascal(p.name)}`, `${p.description} ${p.summary ?? ""} ${ownerLabel(p)}`)),
     ...profile.skills.flatMap((group) => group.items.map((skill) => item("Skill", skill, group.group, "gradle"))),
     item("Skill", profile.education.degree, profile.education.school, "education", profile.education.note),
     ...profile.languages.map((l) => item("Skill", l.language, l.level, "education")),

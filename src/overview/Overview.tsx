@@ -514,7 +514,8 @@ function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "on
                                 </span>
                             </div>
                         </div>
-                        <p className="mt-4 flex-1 text-sm leading-6 text-on-surface-variant">{app.description}</p>
+                        <p className="mt-4 text-base font-semibold leading-6 text-on-surface">{app.description}</p>
+                        <p className="mt-1 flex-1 text-sm leading-6 text-on-surface-variant">{app.summary}</p>
                         <div className="mt-4 flex flex-wrap gap-2">{app.stack.map((s) => <Chip key={s}>{s}</Chip>)}</div>
                         <div className="mt-5 flex flex-wrap items-center gap-2">
                             {app.playstore && <M3Button icon={MdShop} href={app.playstore}>{storeLabel(app.playstore).replace(/^Get it on /, "")}</M3Button>}

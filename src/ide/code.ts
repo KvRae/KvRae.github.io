@@ -117,6 +117,7 @@ export function projectCode(project: Project, objectName: string, pkg: string): 
         [t.kw("object "), t.type(objectName), t.p(" : "), t.fn("App"), t.p("(")],
         arg(1, "name", t.str(project.name)),
         arg(1, "description", t.str(project.description)),
+        ...(project.summary ? [arg(1, "summary", t.str(project.summary))] : []),
         arg(1, "platform", [t.type("Platform"), t.p("."), t.prop(PLATFORM_ENUM[project.platform])]),
         project.client ? arg(1, "client", t.str(project.client)) : arg(1, "personal", t.num(true)),
         ...(project.icon ? [arg(1, "icon", [t.type("R"), t.p("."), t.prop("mipmap"), t.p("."), t.prop("ic_launcher")])] : []),

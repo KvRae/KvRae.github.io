@@ -4,7 +4,10 @@ export type ProjectPlatform = "android" | "web" | "cross-platform" | "game";
 
 export interface Project {
     name: string;
+    /** Short business tagline, for places with room for one line */
     description: string;
+    /** What the app does for its users and the business, in plain words */
+    summary?: string;
     platform: ProjectPlatform;
     /** Company the app was built for; absent for my own (personal) apps */
     client?: string;

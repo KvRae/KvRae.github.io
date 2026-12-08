@@ -60,6 +60,7 @@ const projectLinks = (p) =>
 const projectEntry = (p) => `
         <article class="entry">
             <div class="row"><h3>${esc(p.name)}${SEP}<span class="kind">${esc(p.description)}${SEP}${p.client ? `Client: ${esc(p.client)}` : "Personal project"}</span></h3>${projectLinks(p) ? `<span class="date">${projectLinks(p)}</span>` : ""}</div>
+            ${p.summary ? `<p class="about">${esc(p.summary.split(/(?<=\.) /)[0])}</p>` : ""}
             <p class="tech"><strong>Technologies:</strong> ${p.stack.map(esc).join(", ")}</p>
         </article>`;
 
@@ -80,7 +81,7 @@ const html = `<!DOCTYPE html>
 <style>
     @page { size: A4; margin: 10mm 14mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Lato, Calibri, Arial, Helvetica, sans-serif; font-size: 9.3pt; line-height: 1.25; color: #111; }
+    body { font-family: Lato, Calibri, Arial, Helvetica, sans-serif; font-size: 9.3pt; line-height: 1.21; color: #111; }
     a { color: inherit; text-decoration: none; }
     header { text-align: center; padding-bottom: 6px; }
     h1 { font-size: 21pt; font-weight: 700; letter-spacing: 0.01em; }
@@ -103,6 +104,7 @@ const html = `<!DOCTYPE html>
     .tech { margin-top: 2px; font-size: 9.2pt; }
     .skill { margin-top: 2px; }
     .summary { margin-bottom: 2px; }
+    .about { margin-top: 1px; }
 </style>
 </head>
 <body>
