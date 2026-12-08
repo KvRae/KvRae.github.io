@@ -1,6 +1,10 @@
 [
   {
     "name": "BeadsLeads",
+    "screenshots": [
+        "img/beadsleads/screens/1-menu.webp",
+        "img/beadsleads/screens/2-game.webp"
+    ],
     "description": "Android Game",
     "icon": "img/beadsleads/icon.webp",
     "platform": "game",
@@ -11,6 +15,10 @@
   },
   {
     "name": "Easy Kitchen",
+    "screenshots": [
+        "img/easy-kitchen/screens/1-home.webp",
+        "img/easy-kitchen/screens/2-meal.webp"
+    ],
     "description": "Food recipes mobile application",
     "icon": "img/easy-kitchen/icon-tile.webp",
     "platform": "cross-platform",
@@ -21,6 +29,10 @@
   },
   {
     "name": "Slikoo",
+    "screenshots": [
+        "img/slikoo/screens/1-home.webp",
+        "img/slikoo/screens/2-table.webp"
+    ],
     "client": "Slikoo",
     "description": "E-commerce mobile platform",
     "icon": "img/slikoo/icon.webp",
@@ -32,6 +44,11 @@
   },
   {
     "name": "MINE",
+    "screenshots": [
+        "img/mine/screens/1-map.webp",
+        "img/mine/screens/2-place.webp",
+        "img/mine/screens/3-route.webp"
+    ],
     "client": "iot squared",
     "description": "Android Indoor Navigation Module",
     "icon": "img/mine/icon.webp",
@@ -42,6 +59,10 @@
   },
   {
     "name": "Ainan Salsabila",
+    "screenshots": [
+        "img/ainan-salsabila/screens/1-levels.webp",
+        "img/ainan-salsabila/screens/2-permission.webp"
+    ],
     "client": "Mafaza",
     "description": "Android parental-control app",
     "platform": "android",

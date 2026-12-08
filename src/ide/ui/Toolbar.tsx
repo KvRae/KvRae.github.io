@@ -1,4 +1,4 @@
-import { FiBriefcase, FiChevronDown, FiCode, FiDownload, FiMail, FiMenu, FiPlay, FiSearch, FiTool } from "react-icons/fi";
+import { FiBriefcase, FiChevronDown, FiCode, FiDownload, FiMail, FiMenu, FiPlay, FiSearch, FiSquare, FiTool } from "react-icons/fi";
 import type { ViewChoice } from "../../overview/WelcomeDialog.tsx";
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
 import { VscSourceControl } from "react-icons/vsc";
@@ -26,9 +26,12 @@ interface ToolbarProps {
     onDeviceChange: (device: Device) => void;
     app: RunApp;
     onAppChange: (app: RunApp) => void;
+    /** Name of the app running on the emulator (null when stopped): shows the Stop button */
+    runningName: string | null;
+    onStop: () => void;
 }
 
-export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onGit, view, onViewChange, onContact, device, onDeviceChange, app, onAppChange }: ToolbarProps) {
+export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onGit, view, onViewChange, onContact, device, onDeviceChange, app, onAppChange, runningName, onStop }: ToolbarProps) {
     const ide = view === "ide";
     // Tap toggles the logo flip on touch screens; hover/focus flips it on desktop
     const [logoFlipped, setLogoFlipped] = useState(false);
@@ -97,6 +100,17 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
             >
                 <FiPlay /> <span className="hidden md:inline">Run</span>
             </button>
+            {/* Stop: only while an app runs on the emulator */}
+            {runningName && (
+                <button
+                    onClick={onStop}
+                    className="rounded p-1.5 text-[#e5534b] hover:bg-ide-hover"
+                    aria-label={`Stop '${runningName}'`}
+                    title={`Stop '${runningName}' (Ctrl+F2)`}
+                >
+                    <FiSquare className="fill-current" size={13} />
+                </button>
+            )}
             <button
                 onClick={onBuild}
                 disabled={building}

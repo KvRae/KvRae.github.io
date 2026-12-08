@@ -122,7 +122,9 @@ export default function App() {
     const collapseTimer = useRef(0);
     // Run configuration (toolbar) and the app the emulator is showing; picking an app builds and runs it
     const [app, setApp] = useState<RunApp>(() => APP_BY_ID[localStorage.getItem(APP_KEY) as AppId] ?? DEFAULT_APP);
-    const [runningApp, setRunningApp] = useState<AppId>(app.id);
+    // null once stopped: the emulator then shows its idle home screen
+    const [runningApp, setRunningApp] = useState<AppId | null>(app.id);
+    const stopApp = useCallback(() => setRunningApp(null), []);
 
     const openFile = useCallback(
         (id: string) => {
@@ -435,11 +437,15 @@ export default function App() {
             } else if (e.key === "F9" && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
                 startBuild(false);
+            } else if (e.key === "F2" && (e.ctrlKey || e.metaKey)) {
+                // Stop, as in the IDE
+                e.preventDefault();
+                stopApp();
             }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [startBuild, view]);
+    }, [startBuild, stopApp, view]);
 
     const activeFile = activeId ? FILE_BY_ID[activeId] : null;
 
@@ -570,6 +576,8 @@ export default function App() {
                 onDeviceChange={changeDevice}
                 app={app}
                 onAppChange={changeApp}
+                runningName={runningApp ? APP_BY_ID[runningApp].name : null}
+                onStop={stopApp}
             />
 
             {view === "overview" ? (

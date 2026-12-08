@@ -15,6 +15,7 @@ import BeadsLeadsApp from "../apps/beadsleads/BeadsLeadsApp.tsx";
 import { APP_BY_ID } from "../apps.ts";
 import { AppIconSmall } from "./RunConfigMenu.tsx";
 import { K_PATH } from "../../components/logoPath.ts";
+import IdleScreen from "./IdleScreen.tsx";
 
 export type ViewMode = "code" | "split" | "design";
 
@@ -31,8 +32,8 @@ interface EditorProps extends PreviewContext {
     /** Bumped when Run finishes: the phone plays its launch screen */
     launchKey: number;
     device: Device;
-    /** App the emulator is running (run configuration) */
-    runningApp: AppId;
+    /** App the emulator is running (run configuration); null once stopped */
+    runningApp: AppId | null;
     onRunApp: (id: AppId) => void;
 }
 
@@ -165,20 +166,24 @@ interface PreviewPaneProps {
     ctx: PreviewContext;
     launchKey: number;
     device: Device;
-    runningApp: AppId;
+    runningApp: AppId | null;
     onRunApp: (id: AppId) => void;
 }
 
 function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, onRunApp }: PreviewPaneProps) {
     // README is a document; every other preview is the emulator, showing whichever app was run last
-    const otherApp = !file.previewIsDocument && runningApp !== "kvrae";
+    // After Stop nothing runs: the emulator shows its idle home screen
+    const stopped = !file.previewIsDocument && runningApp === null;
+    const otherApp = !file.previewIsDocument && runningApp !== null && runningApp !== "kvrae";
     const fold = useFold(chosen);
     const device = fold.shown;
     return (
         <div className="flex h-full flex-col bg-ide-preview">
             <div className="flex h-8 shrink-0 items-center gap-2 border-b border-ide-border px-3 font-mono text-[12.5px] text-ide-muted">
-                <span className="h-2 w-2 rounded-full bg-ide-run" />
-                {otherApp ? (
+                <span className={`h-2 w-2 rounded-full ${stopped ? "bg-ide-gutter" : "bg-ide-run"}`} />
+                {stopped ? (
+                    <span className="truncate">Emulator · no app running</span>
+                ) : otherApp && runningApp ? (
                     <>
                         <AppIconSmall id={runningApp} className="h-3.5 w-3.5" />
                         <span className="truncate">{APP_BY_ID[runningApp].previewName}</span>
@@ -213,7 +218,9 @@ function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, onRunAp
                 </div>
             ) : (
                 <FitDevice>
-                    {otherApp ? (
+                    {stopped ? (
+                        <IdleScreen device={device} onRunApp={onRunApp} />
+                    ) : otherApp ? (
                         runningApp === "ainaa" ? (
                             <AinaaApp device={device} launchKey={launchKey} />
                         ) : runningApp === "slikoo" ? (
