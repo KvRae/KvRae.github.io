@@ -6,6 +6,8 @@ export interface Project {
     name: string;
     description: string;
     platform: ProjectPlatform;
+    /** Company the app was built for; absent for my own (personal) apps */
+    client?: string;
     stack: string[];
     architecture?: string;
     /** App launcher icon under public/, e.g. "img/easy-kitchen/icon-tile.webp" (otherwise a letter tile) */
@@ -28,6 +30,28 @@ export const PLATFORM_LABELS: Record<ProjectPlatform, string> = {
 // Featured Android apps: mobile apps that ship on Android (everything else goes to "Beyond Android")
 export const isAndroidProject = (project: Project) =>
     project.platform !== "web";
+
+/** "Personal project" or "Built for Mafaza": shown on the app cards, the phone and the résumé */
+export const ownerLabel = (project: Project) => (project.client ? `Built for ${project.client}` : "Personal project");
+
+/** Apps live on the stores: my own published apps only (client apps on a store are the company's, not counted) */
+export const storeAppCount = projects.filter((p) => p.playstore && !p.client).length;
+
+/** The Android apps in two groups, so visitors can tell my own apps from the ones I built for companies */
+export const APP_GROUPS = [
+    {
+        id: "personal",
+        title: "My own apps",
+        text: "Apps I came up with and built on my own, from the idea to the store.",
+        apps: projects.filter((p) => isAndroidProject(p) && !p.client),
+    },
+    {
+        id: "client",
+        title: "Built for companies",
+        text: "Apps I built in a team, for the companies I worked with.",
+        apps: projects.filter((p) => isAndroidProject(p) && p.client),
+    },
+].filter((g) => g.apps.length > 0);
 
 // The `playstore` field holds either a Google Play or a Huawei AppGallery URL
 export const storeLabel = (url: string) =>

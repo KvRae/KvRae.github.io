@@ -38,6 +38,8 @@ export interface IdeFile {
     previewIsDocument?: boolean;
     /** Phone screens: the bottom-navigation tab they belong to */
     phoneTab?: PhoneTab;
+    /** App launcher icon (project files): shown as a badge on the file icon */
+    appIcon?: string;
     /** Detail screen (back arrow, no navigation bar) rather than a tab's top-level screen */
     phoneDetail?: boolean;
     renderPreview: (ctx: PreviewContext) => ReactNode;
@@ -48,7 +50,8 @@ const PKG = "dev.kvrae.portfolio";
 const projectFiles: IdeFile[] = projects.map((project) => {
     const objectName = pascal(project.name);
     const android = isAndroidProject(project);
-    const pkg = android ? `${PKG}.apps` : `${PKG}.other`;
+    // Android apps sit in two packages, my own apps and the ones built for companies, so the tree shows the split
+    const pkg = android ? `${PKG}.apps.${project.client ? "client" : "personal"}` : `${PKG}.other`;
     return {
         id: `project-${objectName}`,
         name: `${objectName}.kt`,
@@ -59,6 +62,7 @@ const projectFiles: IdeFile[] = projects.map((project) => {
         previewName: `${objectName}Preview`,
         phoneTab: "home",
         phoneDetail: true,
+        appIcon: project.icon,
         renderPreview: () => <AppDetailScreen project={project} />,
     };
 });

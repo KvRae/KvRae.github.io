@@ -555,7 +555,7 @@ export default function App() {
         );
 
     return (
-        <div className="flex h-[100dvh] flex-col overflow-hidden bg-ide-bg font-sans text-ide-text">
+        <div className={`flex h-[100dvh] flex-col overflow-hidden bg-ide-bg font-sans text-ide-text ${view === "ide" ? "pizza-cursor" : ""}`}>
             <Toolbar
                 building={status === "building"}
                 onRun={() => startBuild(true)}
@@ -643,6 +643,7 @@ export default function App() {
                 file={activeFile}
                 selectedLine={selectedLine}
                 status={status}
+                build={build}
                 bottomOpen={bottomOpen}
                 onToggleBottom={() => {
                     window.clearTimeout(collapseTimer.current);

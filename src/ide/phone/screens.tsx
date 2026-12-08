@@ -35,7 +35,7 @@ import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import { AppIcon } from "../../components/ui.tsx";
 import { about, asset, countryCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../../utils/content.ts";
 import { useAvatarSwap } from "../../utils/useAvatarSwap.ts";
-import { isAndroidProject, PLATFORM_LABELS, type Project, projects, storeLabel } from "../../utils/projects.ts";
+import { APP_GROUPS, isAndroidProject, storeAppCount, PLATFORM_LABELS, type Project, projects, storeLabel } from "../../utils/projects.ts";
 import useContactForm from "../../utils/useContactForm.ts";
 import { pascal } from "../tokens.ts";
 import { APPS } from "../apps.ts";
@@ -62,7 +62,6 @@ import { SHAPE_NAMES, type ShapeName } from "../../utils/shapes.ts";
 const projectFileId = (project: Project) => `project-${pascal(project.name)}`;
 const androidApps = projects.filter(isAndroidProject);
 const otherProjects = projects.filter((p) => !isAndroidProject(p));
-const storeAppCount = projects.filter((p) => p.playstore).length;
 /** The run configuration of a project that has a web build, if any */
 const runnableApp = (project: Project) => APPS.find((a) => a.id !== "kvrae" && a.launchFile === projectFileId(project));
 
@@ -163,9 +162,13 @@ export function HomeScreen() {
                 </p>
             </Card>
 
-            <SectionHeader>My apps</SectionHeader>
+            {/* My own apps, then the ones built for companies: one row each */}
+            {APP_GROUPS.map((group) => (
+            <div key={group.id}>
+            <SectionHeader>{group.title}</SectionHeader>
             <div className="phone-scroll flex snap-x gap-2 overflow-x-auto px-3 pb-1">
-                {androidApps.map((project, i) => {
+                {group.apps.map((project) => {
+                    const i = androidApps.indexOf(project);
                     const playable = runnableApp(project);
                     return (
                         <button
@@ -187,12 +190,14 @@ export function HomeScreen() {
                                     <MdPlayArrow size={12} /> Try it here
                                 </span>
                             ) : (
-                                <p className="m3-label-sm mt-1 text-on-surface-variant">{project.playstore ? "On the store" : PLATFORM_LABELS[project.platform]}</p>
+                                <p className="m3-label-sm mt-1 w-full truncate text-on-surface-variant">{project.client ?? (project.playstore ? "On the store" : PLATFORM_LABELS[project.platform])}</p>
                             )}
                         </button>
                     );
                 })}
             </div>
+            </div>
+            ))}
 
             {otherProjects.length > 0 && (
                 <>
@@ -449,11 +454,13 @@ export function AppDetailScreen({ project }: { project: Project }) {
                     <h2 className="m3x-headline m3x-item text-[18px] leading-[23px] break-words" style={at(1)}>
                         {project.name}
                     </h2>
+                    {/* Like a store listing's developer line: me for my own apps, the company for client work */}
                     <p className="m3x-item m3-label-lg text-primary" style={at(2)}>
-                        {about.fullName.trim()}
+                        {project.client ? `Built for ${project.client}` : about.fullName.trim()}
                     </p>
-                    <span className="m3x-item m3-label-sm mt-1 inline-block rounded-full bg-surface-container-high px-2 py-0.5 text-on-surface-variant" style={at(3)}>
-                        {PLATFORM_LABELS[project.platform]}
+                    <span className="m3x-item mt-1 flex flex-wrap gap-1" style={at(3)}>
+                        <span className="m3-label-sm rounded-full bg-surface-container-high px-2 py-0.5 text-on-surface-variant">{PLATFORM_LABELS[project.platform]}</span>
+                        <span className="m3-label-sm rounded-full bg-secondary-container px-2 py-0.5 text-on-secondary-container">{project.client ? "Client app" : "Personal project"}</span>
                     </span>
                 </div>
             </div>

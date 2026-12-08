@@ -1,5 +1,5 @@
 import { about, countryCount, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
-import { type Project, projects } from "../utils/projects.ts";
+import { type Project, storeAppCount } from "../utils/projects.ts";
 import { indent, type Line, t, wrap } from "./tokens.ts";
 
 const PACKAGE = "dev.kvrae.portfolio";
@@ -46,7 +46,7 @@ export function readmeCode(): Line[] {
         [],
         [t.p("| years building | apps on stores | countries |")],
         [t.p("|----------------|----------------|-----------|")],
-        [t.p("| "), t.num(`${yearsOfExperience}+`), t.p("             | "), t.num(projects.filter((p) => p.playstore).length), t.p("              | "), t.num(countryCount), t.p("         |")],
+        [t.p("| "), t.num(`${yearsOfExperience}+`), t.p("             | "), t.num(storeAppCount), t.p("              | "), t.num(countryCount), t.p("         |")],
         [],
         [t.tag("## Contact")],
         [],
@@ -118,6 +118,7 @@ export function projectCode(project: Project, objectName: string, pkg: string): 
         arg(1, "name", t.str(project.name)),
         arg(1, "description", t.str(project.description)),
         arg(1, "platform", [t.type("Platform"), t.p("."), t.prop(PLATFORM_ENUM[project.platform])]),
+        project.client ? arg(1, "client", t.str(project.client)) : arg(1, "personal", t.num(true)),
         ...(project.icon ? [arg(1, "icon", [t.type("R"), t.p("."), t.prop("mipmap"), t.p("."), t.prop("ic_launcher")])] : []),
         ...stringList(1, "stack", project.stack),
         ...(project.playstore ? [arg(1, "store", t.str(project.playstore))] : []),

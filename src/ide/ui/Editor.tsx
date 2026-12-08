@@ -14,6 +14,7 @@ import MineApp from "../apps/mine/MineApp.tsx";
 import BeadsLeadsApp from "../apps/beadsleads/BeadsLeadsApp.tsx";
 import { APP_BY_ID } from "../apps.ts";
 import { AppIconSmall } from "./RunConfigMenu.tsx";
+import { K_PATH } from "../../components/logoPath.ts";
 
 export type ViewMode = "code" | "split" | "design";
 
@@ -38,7 +39,7 @@ interface EditorProps extends PreviewContext {
 function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selectedLine: number | null; onLineSelect: (line: number) => void }) {
     const gutter = String(file.code.length).length;
     return (
-        <div className="h-full overflow-auto bg-ide-bg py-2 font-mono text-[14px] leading-[1.6]">
+        <div className="relative h-full overflow-auto py-2 font-mono text-[14px] leading-[1.6]">
             {file.code.map((line, i) => {
                 // Wrapped continuation lines align with the line's own indentation
                 const lead = line[0]?.[0] === "plain" ? (line[0][1].match(/^ */)?.[0].length ?? 0) : 0;
@@ -272,7 +273,7 @@ export default function Editor(props: EditorProps) {
                                 onMouseDown={(e) => { if (e.button === 1) { e.preventDefault(); onClose(id); } }}
                             >
                                 <button onClick={() => onSelect(id)} className="flex items-center gap-1.5 py-1" title={`${tab.name}: ${tab.label}`}>
-                                    <FileIcon lang={tab.lang} />
+                                    <FileIcon lang={tab.lang} appIcon={tab.appIcon} />
                                     {tab.name}
                                 </button>
                                 <button onClick={() => onClose(id)} className="rounded p-0.5 opacity-60 hover:bg-ide-hover hover:opacity-100" aria-label={`Close ${tab.name}`}>
@@ -308,7 +309,7 @@ export default function Editor(props: EditorProps) {
                             {segment} <FiChevronRight size={10} />
                         </span>
                     ))}
-                    <span className="inline-flex items-center gap-1 text-ide-text"><FileIcon lang={file.lang} /> {file.name}</span>
+                    <span className="inline-flex items-center gap-1 text-ide-text"><FileIcon lang={file.lang} appIcon={file.appIcon} /> {file.name}</span>
                     <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[11.5px] font-medium text-primary">{file.label}</span>
                 </nav>
             )}
@@ -324,7 +325,12 @@ export default function Editor(props: EditorProps) {
             ) : (
                 <div className="flex min-h-0 flex-1">
                     {effectiveMode !== "design" && (
-                        <div className={effectiveMode === "split" ? "w-1/2 min-w-0 border-r border-ide-border" : "w-full min-w-0"}>
+                        <div className={`relative isolate bg-ide-bg ${effectiveMode === "split" ? "w-1/2 min-w-0 border-r border-ide-border" : "w-full min-w-0"}`}>
+                            {/* My logo, big and faint behind the code; it stays put while the code scrolls */}
+                            <svg viewBox="0 0 127 131" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 w-[min(55%,380px)] -translate-x-1/2 -translate-y-1/2 opacity-[0.05]" fill="none" aria-hidden>
+                                <rect x="3.5" y="3.5" width="119.896" height="123.48" rx="10.5" stroke="#F4CE14" strokeWidth="7" />
+                                <path d={K_PATH} fill="#F4CE14" />
+                            </svg>
                             <CodeView file={file} selectedLine={selectedLine} onLineSelect={onLineSelect} />
                         </div>
                     )}

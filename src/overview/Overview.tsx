@@ -4,6 +4,7 @@ import { useAvatarSwap } from "../utils/useAvatarSwap.ts";
 import { cookiePath } from "../utils/shapes.ts";
 import {
     MdApps,
+    MdBusiness,
     MdArrowForward,
     MdCode,
     MdPlayArrow,
@@ -47,7 +48,7 @@ import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import { AppIcon } from "../components/ui.tsx";
 import { about, asset, countryCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
-import { isAndroidProject, PLATFORM_LABELS, projects, storeLabel } from "../utils/projects.ts";
+import { APP_GROUPS, isAndroidProject, ownerLabel, PLATFORM_LABELS, projects, storeAppCount, storeLabel } from "../utils/projects.ts";
 import { pascal } from "../ide/tokens.ts";
 import { APPS, type AppId } from "../ide/apps.ts";
 import useContactForm from "../utils/useContactForm.ts";
@@ -68,6 +69,8 @@ interface OverviewProps {
 
 const THEME_KEY = "kvrae-overview-theme";
 const androidApps = projects.filter(isAndroidProject);
+/** An app's place across both groups, for the staggered entrance and the cycling shapes and tones */
+const appIndex = (app: (typeof projects)[number]) => APP_GROUPS.flatMap((g) => g.apps).indexOf(app);
 const otherProjects = projects.filter((p) => !isAndroidProject(p));
 /** The app's live demo on the virtual phone, if it has one */
 const demoFor = (name: string) => APPS.find((a) => a.id !== "kvrae" && a.launchFile === `project-${pascal(name)}`);
@@ -298,7 +301,7 @@ function Section({ id, title, subtitle, action, children }: { id: SectionId; tit
 function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme: (e: MouseEvent<HTMLElement>) => void }) {
     const facts = [
         { to: yearsOfExperience, suffix: "+", label: "Years of experience" },
-        { to: projects.filter((p) => p.playstore).length, label: "Apps live on stores" },
+        { to: storeAppCount, label: "Apps live on stores" },
         { to: countryCount, label: "Countries worked with" },
     ];
     // Pixel avatar ("KvRae") or photo ("Karam Mannai"); the photo turns the card Android green
@@ -465,9 +468,23 @@ function Skills() {
 
 function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "onTryApp">) {
     return (
-        <Section id="apps" title="Android apps I've built" subtitle="Published apps and Android projects. Most can be tried right here, on a virtual phone in your browser.">
+        <Section id="apps" title="Android apps I've built" subtitle="My own apps and apps I built for clients. Most can be tried right here, on a virtual phone in your browser.">
+            {APP_GROUPS.map((group, g) => (
+            <div key={group.id} className={g ? "mt-10" : ""}>
+            {/* Group heading: my own apps, then the ones built for companies */}
+            <div className="ov-item mb-4 flex items-start gap-3" style={{ "--i": appIndex(group.apps[0]) } as CSSProperties}>
+                <ShapeIcon icon={group.id === "personal" ? MdPerson : MdBusiness} shape={group.id === "personal" ? "flower" : "cookie9"} tone={group.id === "personal" ? "tertiary" : "secondary"} size={44} />
+                <div className="min-w-0">
+                    <h3 className="flex items-center gap-2 text-xl font-bold leading-7 tracking-tight">
+                        {group.title}
+                        <span className="rounded-full bg-surface-container-highest px-2 py-0.5 text-xs font-semibold text-on-surface-variant">{group.apps.length}</span>
+                    </h3>
+                    <p className="text-sm leading-5 text-on-surface-variant">{group.text}</p>
+                </div>
+            </div>
             <ul className="grid gap-4 sm:grid-cols-2">
-                {androidApps.map((app, i) => {
+                {group.apps.map((app) => {
+                    const i = appIndex(app);
                     const demo = demoFor(app.name);
                     return (
                     <li
@@ -484,8 +501,16 @@ function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "on
                             </div>
                             <div className="min-w-0">
                                 <h3 className="truncate text-2xl font-bold leading-8 tracking-tight">{app.name}</h3>
-                                <span className="mt-1 inline-flex h-6 items-center rounded-full bg-tertiary-container px-2.5 text-xs font-semibold text-on-tertiary-container">
-                                    {PLATFORM_LABELS[app.platform]}
+                                <span className="mt-1 flex flex-wrap gap-1.5">
+                                    <span className="inline-flex h-6 items-center rounded-full bg-tertiary-container px-2.5 text-xs font-semibold text-on-tertiary-container">
+                                        {PLATFORM_LABELS[app.platform]}
+                                    </span>
+                                    {/* The company a client app was built for (the group heading already says which kind it is) */}
+                                    {app.client && (
+                                        <span className="inline-flex h-6 items-center rounded-full bg-secondary-container px-2.5 text-xs font-semibold text-on-secondary-container">
+                                            {ownerLabel(app)}
+                                        </span>
+                                    )}
                                 </span>
                             </div>
                         </div>
@@ -519,6 +544,8 @@ function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "on
                     );
                 })}
             </ul>
+            </div>
+            ))}
             {otherProjects.length > 0 && (
                 <div className="mt-6">
                     <h3 className="text-sm font-medium text-on-surface-variant">Also built</h3>

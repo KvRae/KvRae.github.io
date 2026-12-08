@@ -59,7 +59,7 @@ const projectLinks = (p) =>
 
 const projectEntry = (p) => `
         <article class="entry">
-            <div class="row"><h3>${esc(p.name)}${SEP}<span class="kind">${esc(p.description)}</span></h3>${projectLinks(p) ? `<span class="date">${projectLinks(p)}</span>` : ""}</div>
+            <div class="row"><h3>${esc(p.name)}${SEP}<span class="kind">${esc(p.description)}${SEP}${p.client ? `Client: ${esc(p.client)}` : "Personal project"}</span></h3>${projectLinks(p) ? `<span class="date">${projectLinks(p)}</span>` : ""}</div>
             <p class="tech"><strong>Technologies:</strong> ${p.stack.map(esc).join(", ")}</p>
         </article>`;
 

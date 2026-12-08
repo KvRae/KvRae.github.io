@@ -9,6 +9,9 @@ import type { Device } from "../devices.ts";
 
 export type BottomTab = "logcat" | "profiler" | "terminal" | "build";
 
+/** Time between two lines of the build output: the status bar's progress runner lasts as long as the build */
+export const BUILD_LINE_MS = 110;
+
 export interface BuildRequest {
     /** Device label at the time of the build, for the install/launch lines */
     device?: string;
@@ -150,7 +153,7 @@ function BuildLog({ build, done, onBuildFinished }: { build: BuildRequest | null
             }
             return;
         }
-        const id = setTimeout(() => setShown((n) => n + 1), 110);
+        const id = setTimeout(() => setShown((n) => n + 1), BUILD_LINE_MS);
         return () => clearTimeout(id);
     }, [build, shown, lines.length, onBuildFinished]);
 

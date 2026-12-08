@@ -1766,3 +1766,47 @@ html[data-theme-swap] * { transition: none !important; }
     .device-frame, .device-screen { transition: none; }
     .device-menu { animation: none; }
 }
+
+/* ---------- IDE extras: pizza cursor, build progress runner ---------- */
+
+/* A pizza slice for the pointer in the IDE (mouse only; text fields keep the text cursor). The hotspot is the tip. */
+@media (hover: hover) and (pointer: fine) {
+    .pizza-cursor, .pizza-cursor * {
+        cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2 L28 14 Q24.5 24.5 14 28 Z' fill='%23F6C445' stroke='%233B2410' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M28 14 Q24.5 24.5 14 28' fill='none' stroke='%23C8852E' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M29.6 13.2 Q26 26 13.2 29.6' fill='none' stroke='%233B2410' stroke-width='1.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='10.5' r='2.2' fill='%23C8372D'/%3E%3Ccircle cx='18.5' cy='17' r='2.5' fill='%23C8372D'/%3E%3Ccircle cx='10' cy='18' r='1.8' fill='%23C8372D'/%3E%3Ccircle cx='6.5' cy='8' r='0.9' fill='%23E9A23B'/%3E%3C/svg%3E") 2 2, auto !important;
+    }
+    .pizza-cursor :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
+}
+
+/* Status bar build progress: a chomper runs along a thin bar, eating the dots ahead of it */
+.build-track { background: rgba(255, 255, 255, 0.1); border-radius: 1px; }
+.build-fill {
+    width: 100%;
+    transform-origin: left;
+    background: var(--color-primary);
+    animation: build-fill var(--build-d) linear both;
+}
+@keyframes build-fill { from { transform: scaleX(0); } }
+.build-run { animation: build-run var(--build-d) linear both; }
+@keyframes build-run { from { left: -7px; } to { left: calc(100% - 7px); } }
+.build-mouth { transform-origin: 100px 100px; animation: build-chomp 260ms ease-in-out infinite alternate; }
+@keyframes build-chomp { from { transform: scaleY(0.05); } }
+/* Each dot is eaten as the chomper's mouth reaches it */
+.build-coin {
+    transform: translateX(-50%);
+    background: var(--color-primary);
+    animation: build-eat 80ms linear both;
+    animation-delay: calc(var(--build-d) * var(--at));
+}
+@keyframes build-eat { to { transform: translateX(-50%) scale(0); } }
+@media (prefers-reduced-motion: reduce) {
+    .build-mouth { animation: none; }
+}
+
+/* File and folder icons hop when their row is hovered */
+.group:hover > .file-icon, .group:hover .file-icon { animation: file-icon-hop 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes file-icon-hop {
+    40% { transform: translateY(-2px) rotate(-6deg) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .group:hover .file-icon { animation: none; }
+}

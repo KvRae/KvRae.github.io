@@ -1,7 +1,7 @@
 import { about, experience, profile, testimonials } from "../utils/content.ts";
 import { pascal } from "./tokens.ts";
 import { FILES } from "./files.tsx";
-import { projects } from "../utils/projects.ts";
+import { ownerLabel, projects } from "../utils/projects.ts";
 
 export type SearchKind = "File" | "Experience" | "Project" | "Skill" | "Testimonial" | "Contact";
 
@@ -28,7 +28,7 @@ export const SEARCH_INDEX: SearchItem[] = [
     ...experience.map((job) =>
         item("Experience", `${job.role} @ ${job.company}`, job.period, "experience", [job.summary, ...job.description, ...(job.stack ?? []), job.location].filter(Boolean).join(" "))
     ),
-    ...projects.map((p) => item("Project", p.name, p.stack.join(", "), `project-${pascal(p.name)}`, p.description)),
+    ...projects.map((p) => item("Project", p.name, p.stack.join(", "), `project-${pascal(p.name)}`, `${p.description} ${ownerLabel(p)}`)),
     ...profile.skills.flatMap((group) => group.items.map((skill) => item("Skill", skill, group.group, "gradle"))),
     item("Skill", profile.education.degree, profile.education.school, "education", profile.education.note),
     ...profile.languages.map((l) => item("Skill", l.language, l.level, "education")),

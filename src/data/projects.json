@@ -21,6 +21,7 @@
   },
   {
     "name": "Slikoo",
+    "client": "Slikoo",
     "description": "E-commerce mobile platform",
     "icon": "img/slikoo/icon.webp",
     "platform": "android",
@@ -31,6 +32,7 @@
   },
   {
     "name": "MINE",
+    "client": "iot squared",
     "description": "Android Indoor Navigation Module",
     "icon": "img/mine/icon.webp",
     "platform": "android",
@@ -40,7 +42,8 @@
   },
   {
     "name": "Ainan Salsabila",
-    "description": "Android parental-control app, built at Mafaza",
+    "client": "Mafaza",
+    "description": "Android parental-control app",
     "platform": "android",
     "icon": "img/ainan-salsabila/icon.webp",
     "stack": ["Kotlin", "Jetpack Compose", "XML Views", "Koin", "Ktor", "WorkManager", "VpnService", "Accessibility Service", "Firebase Crashlytics"],

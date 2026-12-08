@@ -1,7 +1,7 @@
 import { FiDownload, FiPlay } from "react-icons/fi";
 import { Logo } from "../components/ui.tsx";
 import { about, countryCount, resumeFileName, resumeUrl, currentRole, profile, yearsOfExperience } from "../utils/content.ts";
-import { projects } from "../utils/projects.ts";
+import { storeAppCount } from "../utils/projects.ts";
 
 interface ReadmePreviewProps {
     onOpen: (fileId: string) => void;
@@ -19,7 +19,7 @@ const QUICK_OPEN = [
 export default function ReadmePreview({ onOpen, onRun }: ReadmePreviewProps) {
     const stats = [
         [`${yearsOfExperience}+`, "years building"],
-        [String(projects.filter((p) => p.playstore).length), "apps on stores"],
+        [String(storeAppCount), "apps on stores"],
         [String(countryCount), "countries"],
     ];
 

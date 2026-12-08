@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { about, currentRole, downloadResume, experience, profile, resumeFileName, toolLanes, tools } from "../../utils/content.ts";
-import { projects } from "../../utils/projects.ts";
+import { APP_GROUPS } from "../../utils/projects.ts";
 import { FILES } from "../files.tsx";
 import { type AppId, APPS } from "../apps.ts";
 
@@ -77,7 +77,8 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
             case "experience":
                 return [{ kind: "out", text: experience.map((j) => `${j.period.padEnd(22)} ${j.role} @ ${j.company}`).join("\n") }];
             case "projects":
-                return [{ kind: "out", text: projects.map((p) => `${p.name.padEnd(26)} ${p.stack.join(", ")}`).join("\n") }];
+                // Grouped like everywhere else: my own apps, then the ones built for companies (with the company)
+                return [{ kind: "out", text: APP_GROUPS.map((g) => `# ${g.title}\n` + g.apps.map((p) => `${p.name.padEnd(18)} ${(p.client ?? "").padEnd(13)} ${p.stack.slice(0, 4).join(", ")}`).join("\n")).join("\n\n") }];
             case "skills":
                 return [{ kind: "out", text: profile.skills.map((g) => `${g.group}: ${g.items.join(", ")}`).join("\n") }];
             case "tools":
