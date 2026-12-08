@@ -314,8 +314,10 @@ const COMMAND = "./gradlew :portfolio:launch";
  */
 export function LaunchFill({ view, x, y }: { view: ViewChoice; x: number; y: number }) {
     const dev = view === "ide";
-    // Big enough that the shape's inner edge clears the farthest corner
-    const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    // Big enough that the shape's innermost edge clears the farthest corner. The shape is drawn 200px wide (outer
+    // radius 100); a fixed divisor left the deeper flower short of the far corner, so the page showed there.
+    const fillShape: ShapeName = dev ? "cookie9" : "flower";
+    const fillScale = coverRadius(fillShape, x, y) / 100;
     const count = dev ? CODE_TOKENS.length : 16;
     const tokens = Array.from({ length: count }, (_, i) => {
         const angle = (i / count) * Math.PI * 2 + (i % 2 ? 0.2 : -0.1);
@@ -326,9 +328,9 @@ export function LaunchFill({ view, x, y }: { view: ViewChoice; x: number; y: num
 
     return (
         <div className="pointer-events-none absolute inset-0 z-10" aria-hidden>
-            <div className="splash-fill absolute" style={{ left: x, top: y, width: 200, height: 200, "--fill-s": (reach / 78).toFixed(2) } as CSSProperties}>
+            <div className="splash-fill absolute" style={{ left: x, top: y, width: 200, height: 200, "--fill-s": fillScale.toFixed(2) } as CSSProperties}>
                 <svg viewBox="0 0 200 200" className="h-full w-full overflow-visible">
-                    <path d={shapePath(dev ? "cookie9" : "flower")} fill={dev ? "#f4ce14" : "#f6f1e4"} />
+                    <path d={shapePath(fillShape)} fill={dev ? "#f4ce14" : "#f6f1e4"} />
                 </svg>
             </div>
             {tokens.map((tk) => {
