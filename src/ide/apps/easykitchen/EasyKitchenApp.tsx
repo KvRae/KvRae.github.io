@@ -11,6 +11,7 @@ import { type Ek, EkContext, type EkState, INITIAL_STATE, type Route } from "./s
 // Kept outside React so the app survives the preview remounting (Code ↔ Split ↔ Design), like a running app
 let saved: EkState = INITIAL_STATE;
 let lastLaunch = 0;
+const THEME_KEY = "kvrae-easykitchen-theme";
 
 function renderRoute(route: Route) {
     switch (route.name) {
@@ -46,8 +47,15 @@ function renderRoute(route: Route) {
 export default function EasyKitchenApp({ device, launchKey }: { device: Device; launchKey: number }) {
     const [state, setState] = useState<EkState>(saved);
     const [motion, setMotion] = useState<"push" | "replace" | "back">("replace");
-    // The app follows the system theme: here, the emulator's (shared with the portfolio app); light by default
-    const dark = localStorage.getItem("kvrae-phone-theme") === "dark";
+    // The app's own theme switch (drawer and Home top bar) wins; until it is used, the app follows the
+    // system theme: here, the emulator's (shared with the portfolio app); light by default
+    const [ownTheme, setOwnTheme] = useState(() => localStorage.getItem(THEME_KEY));
+    const dark = (ownTheme ?? localStorage.getItem("kvrae-phone-theme")) === "dark";
+    const toggleTheme = useCallback(() => {
+        const next = dark ? "light" : "dark";
+        localStorage.setItem(THEME_KEY, next);
+        setOwnTheme(next);
+    }, [dark]);
 
     useEffect(() => {
         saved = state;
@@ -78,7 +86,7 @@ export default function EasyKitchenApp({ device, launchKey }: { device: Device; 
     const toggleBasket = useCallback((name: string) => setState((s) => ({ ...s, basket: s.basket.includes(name) ? s.basket.filter((b) => b !== name) : [...s.basket, name] })), []);
 
     const wide = device.rail;
-    const ek = useMemo<Ek>(() => ({ state, dark, wide, push, replace, back, update, toggleFavorite, toggleBasket }), [state, dark, wide, push, replace, back, update, toggleFavorite, toggleBasket]);
+    const ek = useMemo<Ek>(() => ({ state, dark, toggleTheme, wide, push, replace, back, update, toggleFavorite, toggleBasket }), [state, dark, toggleTheme, wide, push, replace, back, update, toggleFavorite, toggleBasket]);
     const route = state.stack[state.stack.length - 1];
     const screenKey = `${state.stack.length}-${route.name}-${"id" in route ? route.id : ""}`;
 

@@ -1,6 +1,6 @@
 import { type ComponentType, type ReactNode, useState } from "react";
 import type { IconType } from "react-icons";
-import { MdAdd, MdArrowBack, MdClear, MdFavorite, MdFavoriteBorder, MdPlace, MdRefresh, MdRestaurant, MdVisibility, MdVisibilityOff, MdWarning } from "react-icons/md";
+import { MdAdd, MdArrowBack, MdClear, MdDarkMode, MdFavorite, MdFavoriteBorder, MdLightMode, MdPlace, MdRefresh, MdRestaurant, MdVisibility, MdVisibilityOff, MdWarning } from "react-icons/md";
 import { categoryImage, ingredientImage, type Meal, thumb } from "./data.ts";
 import { useEk } from "./state.ts";
 import { asset } from "../../../utils/content.ts";
@@ -306,5 +306,18 @@ export function Dialog({ icon, title, text, confirm, onConfirm, onDismiss, dange
                 </div>
             </div>
         </div>
+    );
+}
+
+/** Mock addition: the app's light/dark switch (Home top bar, drawer, sign-in screens); the icon shows the theme it switches to */
+export function ThemeToggle({ className = "" }: { className?: string }) {
+    const { dark, toggleTheme } = useEk();
+    const label = dark ? "Light theme" : "Dark theme";
+    return (
+        <button type="button" onClick={toggleTheme} aria-label={label} title={label} className={`m3-state grid h-9 w-9 shrink-0 place-items-center rounded-full text-primary ${className}`}>
+            <span key={String(dark)} className="ek-pop grid place-items-center">
+                {dark ? <MdLightMode size={19} /> : <MdDarkMode size={19} />}
+            </span>
+        </button>
     );
 }

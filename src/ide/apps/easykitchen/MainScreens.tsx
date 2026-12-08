@@ -1,6 +1,6 @@
 import { type ComponentType, useEffect, useMemo, useRef, useState } from "react";
-import { MdClose, MdErrorOutline, MdFavorite, MdFilterList, MdInfo, MdLogout, MdRestaurant, MdRestaurantMenu, MdSchedule, MdSearch, MdSend } from "react-icons/md";
-import { AreaCard, CARD_GRID, CategoryCard, Dialog, EkIcon, FormButton, IngredientCard, MealCard, NoData, SearchField, SectionHeader, CoveredCard } from "./components.tsx";
+import { MdClose, MdDarkMode, MdErrorOutline, MdFavorite, MdFilterList, MdInfo, MdLightMode, MdLogout, MdRestaurant, MdRestaurantMenu, MdSchedule, MdSearch, MdSend } from "react-icons/md";
+import { AreaCard, CARD_GRID, CategoryCard, Dialog, EkIcon, ThemeToggle, FormButton, IngredientCard, MealCard, NoData, SearchField, SectionHeader, CoveredCard } from "./components.tsx";
 import { categories, ingredientImage, MEAL_BY_ID, matchIngredients, type Meal, meals, pantry, timeOfDay } from "./data.ts";
 import { BackupRestore, BookFilled, BookOutlined, BowlFilled, BowlOutline, ChefHatFilled, ChefHatOutlined, Refresh, RestaurantFilled, RestaurantOutline, RiceBowlFilled, SideNavigation } from "./icons.tsx";
 import { type ChatMessage, type EkTab, useEk } from "./state.ts";
@@ -27,11 +27,14 @@ export function MainShell() {
 
     const action =
         state.tab === "home" ? (
-            wide ? null : (
-                <TopAction label="Open menu" onClick={() => setDrawer(true)}>
-                    <SideNavigation size={19} />
-                </TopAction>
-            )
+            <span className="flex items-center gap-0.5">
+                <ThemeToggle className="mt-0.5" />
+                {!wide && (
+                    <TopAction label="Open menu" onClick={() => setDrawer(true)}>
+                        <SideNavigation size={19} />
+                    </TopAction>
+                )}
+            </span>
         ) : state.tab === "meals" ? (
             <TopAction label="Saved meals" onClick={() => push({ name: "saved" })}>
                 <MdFavorite size={19} />
@@ -165,7 +168,7 @@ function TopAction({ label, onClick, children }: { label: string; onClick: () =>
 
 /** Drawer.kt: gradient icon header, the four destinations, About and Disconnect at the bottom */
 function Drawer({ onClose, onSelect, onLogout }: { onClose: () => void; onSelect: (tab: EkTab) => void; onLogout: () => void }) {
-    const { state } = useEk();
+    const { state, dark, toggleTheme } = useEk();
     return (
         <div className="absolute inset-0 z-30" onClick={onClose}>
             <div className="ek-scrim absolute inset-0 bg-black/40" />
@@ -192,6 +195,13 @@ function Drawer({ onClose, onSelect, onLogout }: { onClose: () => void; onSelect
                 })}
                 <div className="flex-1" />
                 <hr className="my-2.5 border-outline-variant" />
+                <button type="button" role="switch" aria-checked={dark} onClick={toggleTheme} className="m3-state flex items-center gap-3 rounded-[8px] p-2 text-left text-[12.5px] font-medium text-on-surface">
+                    {dark ? <MdDarkMode size={16} /> : <MdLightMode size={16} />}
+                    <span className="flex-1">Dark theme</span>
+                    <span className={`relative h-[18px] w-[32px] shrink-0 rounded-full border-2 transition-colors duration-200 ${dark ? "border-primary bg-primary" : "border-outline bg-surface-container-highest"}`}>
+                        <span className={`absolute top-1/2 -translate-y-1/2 rounded-full transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.8,0.64,1)] ${dark ? "left-[15px] h-[11px] w-[11px] bg-on-primary" : "left-[3px] h-[8px] w-[8px] bg-outline"}`} />
+                    </span>
+                </button>
                 <a href="https://kvrae.github.io/EasyKitchenWebsite/" target="_blank" rel="noopener noreferrer" className="m3-state flex items-center gap-3 rounded-[8px] p-2 text-[12.5px] font-medium text-on-surface">
                     <MdInfo size={16} /> About EasyKitchen
                 </a>

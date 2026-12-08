@@ -50,6 +50,8 @@ export const INITIAL_STATE: EkState = {
 export interface Ek {
     state: EkState;
     dark: boolean;
+    /** The app's light/dark switch, kept across Runs */
+    toggleTheme: () => void;
     /** Foldable/tablet: navigation rail instead of the bottom bar (M3 adaptive navigation) */
     wide: boolean;
     push: (route: Route) => void;

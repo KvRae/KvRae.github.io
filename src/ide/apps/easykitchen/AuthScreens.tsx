@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MdAccountCircle, MdArrowBack, MdArrowForward, MdCheckCircle, MdEmail, MdLock, MdLogin } from "react-icons/md";
 import { asset } from "../../../utils/content.ts";
-import { FormButton, TextField } from "./components.tsx";
+import { FormButton, TextField, ThemeToggle } from "./components.tsx";
 import { ChefHatFilled, Ingredients, RestaurantFilled } from "./icons.tsx";
 import { useEk } from "./state.ts";
 
@@ -113,7 +113,8 @@ export function LoginScreen() {
         replace({ name: "main" });
     };
     return (
-        <div className="phone-scroll flex h-full flex-col items-center overflow-y-auto bg-surface px-4 pb-3 medium:px-[calc(50%-160px)]">
+        <div className="phone-scroll relative flex h-full flex-col items-center overflow-y-auto bg-surface px-4 pb-3 medium:px-[calc(50%-160px)]">
+            <ThemeToggle className="absolute right-2 top-2" />
             <Logo className="mt-6 h-[104px] w-[104px]" />
             <div className="ek-fade-in mt-2 flex w-full flex-1 flex-col items-center">
                 <h2 className="text-[21px] font-bold text-on-surface">Welcome Back</h2>
@@ -185,6 +186,7 @@ export function RegisterScreen() {
     };
     return (
         <div className="phone-scroll relative flex h-full flex-col items-center overflow-y-auto bg-surface pb-5 medium:px-[calc(50%-176px)]">
+            <ThemeToggle className="absolute right-2 top-2" />
             <span className="mt-5 grid h-[78px] w-[78px] place-items-center overflow-hidden">
                 <Logo className="h-[104px] w-[104px] max-w-none" />
             </span>
