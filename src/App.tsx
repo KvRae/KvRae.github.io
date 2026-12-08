@@ -200,12 +200,11 @@ export default function App() {
         ];
     }, []);
 
-    // The splash ends with a Launch button: that choice replaces the welcome dialog
-    const [splashChoices, setSplashChoices] = useState<{ primary: SplashChoice; secondary?: SplashChoice }>(() => {
-        if (isOverviewHash()) return { primary: { label: "Simple mode", view: "overview" } };
-        if (initialId) return { primary: { label: "Developer mode", view: "ide" } };
-        return FULL_CHOICES;
-    });
+    // The splash ends with both mode cards (that choice replaces the welcome dialog). A link to the profile
+    // (#overview) puts Simple mode first, so Enter picks it; the other card is always offered too.
+    const [splashChoices, setSplashChoices] = useState<{ primary: SplashChoice; secondary?: SplashChoice }>(() =>
+        isOverviewHash() ? { primary: FULL_CHOICES.secondary!, secondary: FULL_CHOICES.primary } : FULL_CHOICES
+    );
 
     // Replay intro: the page closes into a circle on the clicked control, then the splash plays again
     const [closing, setClosing] = useState<{ x: number; y: number; r: number } | null>(null);
