@@ -185,8 +185,10 @@ export function ExtendedFab({ icon: Icon, label, onClick, expanded }: { icon: Ic
 
 export function AssistChip({ children, icon: Icon }: { children: ReactNode; icon?: IconType }) {
     return (
-        <span className="m3-label-lg inline-flex h-7 items-center gap-1.5 rounded-[10px] border border-outline-variant px-2.5 text-on-surface">
-            {Icon && <Icon size={14} className="text-primary" />}
+        // One line normally; a long label ("Android Profiler (CPU, memory, network, energy)") wraps inside the border
+        // instead of spilling out of a fixed-height chip
+        <span className="m3-label-lg inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-[10px] border border-outline-variant px-2.5 py-1 text-on-surface">
+            {Icon && <Icon size={14} className="shrink-0 text-primary" />}
             {children}
         </span>
     );
