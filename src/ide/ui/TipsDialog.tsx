@@ -1,6 +1,8 @@
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiArrowRight, FiMousePointer, FiX } from "react-icons/fi";
 
+export type Reveal = "phone" | "menu";
+
 interface Tip {
     title: string;
     body: string;
@@ -8,6 +10,9 @@ interface Tip {
     targets?: string[];
     /** Short call to action, per target (the hint must match what is actually highlighted) */
     hints?: Record<string, string>;
+    /** The target isn't on screen yet: "phone" when it only exists on a phone screen (README is a document, Code
+     *  mode hides the phone), "menu" when phones keep it in the ☰ drawer. The tour asks the app to bring it up. */
+    reveal?: Reveal;
     /** Clicking the target opens something on top (search): end the tour instead of moving on */
     closeOnTargetClick?: boolean;
 }
@@ -24,6 +29,7 @@ const TIPS: Tip[] = [
         body: "Each file shows up here as a screen of a working phone app. Tap the tabs at the bottom of the phone to move around.",
         targets: ["phone"],
         hints: { phone: "Try tapping the phone" },
+        reveal: "phone",
     },
     {
         title: "Code, app, or both",
@@ -60,7 +66,8 @@ const TIPS: Tip[] = [
         title: "Tell me what you think",
         body: "Liked something, or spotted a bug? Leave a quick rating and a few words. It goes straight to me.",
         targets: ["feedback"],
-        hints: { feedback: "Click to leave feedback" },
+        hints: { feedback: "Tap to leave feedback" },
+        reveal: "menu",
         closeOnTargetClick: true,
     },
     {
@@ -116,8 +123,9 @@ function placeCard(hole: Rect | null, card: { width: number; height: number }) {
     if (hole.top - GAP - card.height >= MARGIN) return { side: "top" as Side, top: hole.top - GAP - card.height, left: clampX(cx - card.width / 2) };
     if (right + GAP + card.width <= vw - MARGIN) return { side: "right" as Side, top: clampY(cy - card.height / 2), left: right + GAP };
     if (hole.left - GAP - card.width >= MARGIN) return { side: "left" as Side, top: clampY(cy - card.height / 2), left: hole.left - GAP - card.width };
-    // No room around it (a big target on a small screen): float over its lower part
-    return { side: "center" as Side, top: clampY(vh - card.height - MARGIN), left: clampX(cx - card.width / 2) };
+    // No room around it (a big target on a small screen, like the phone on a phone): float over its upper part, so
+    // its bottom stays visible (the phone's navigation tabs, which the tip asks you to tap)
+    return { side: "center" as Side, top: clampY(MARGIN), left: clampX(cx - card.width / 2) };
 }
 
 /**
@@ -125,7 +133,12 @@ function placeCard(hole: Rect | null, card: { width: number; height: number }) {
  * about and points at it. The highlighted control stays clickable; clicking it moves on.
  * `onClose(dontShowAgain)` lets the parent persist the choice.
  */
-export default function TipsDialog({ onClose }: { onClose: (dontShowAgain: boolean) => void }) {
+/** onReveal brings a tip's target up (see Tip.reveal) and may return how to put things back when the tip ends */
+export default function TipsDialog({ onClose, onReveal }: { onClose: (dontShowAgain: boolean) => void; onReveal?: (what: Reveal) => (() => void) | void }) {
+    const onRevealRef = useRef(onReveal);
+    useEffect(() => {
+        onRevealRef.current = onReveal;
+    });
     const [index, setIndex] = useState(0);
     const [dontShow, setDontShow] = useState(false);
     const [hole, setHole] = useState<Rect | null>(null);
@@ -149,20 +162,34 @@ export default function TipsDialog({ onClose }: { onClose: (dontShowAgain: boole
             setTargetName(found?.name ?? null);
             setHole(found ? padded(found.el.getBoundingClientRect()) : null);
         };
+        // Nothing to point at yet: bring it up (a phone screen, the phone drawer), then measure again once it has
+        // laid out. Through a ref, so the app re-rendering doesn't undo and redo it.
+        const restore = tip.reveal && !findTarget(tip) ? onRevealRef.current?.(tip.reveal) : undefined;
         measure();
         const settle = setTimeout(measure, 350);
+        const settleLate = setTimeout(measure, 800);
         window.addEventListener("resize", measure);
         return () => {
             clearTimeout(settle);
+            clearTimeout(settleLate);
+            restore?.();
             window.removeEventListener("resize", measure);
         };
     }, [tip]);
 
+    // Keep the card's size current: its hint line appears only once a target is found, which can be after the tip
+    // opens (the phone tip brings a phone screen up first), and a stale height pushed the card off a phone's screen
     useLayoutEffect(() => {
         const card = cardRef.current;
         if (!card) return;
-        const { offsetWidth: width, offsetHeight: height } = card;
-        setCardSize((s) => (s.width === width && s.height === height ? s : { width, height }));
+        const update = () => {
+            const { offsetWidth: width, offsetHeight: height } = card;
+            setCardSize((s) => (s.width === width && s.height === height ? s : { width, height }));
+        };
+        update();
+        const ro = new ResizeObserver(update);
+        ro.observe(card);
+        return () => ro.disconnect();
     }, [index]);
 
     useEffect(() => nextRef.current?.focus({ preventScroll: true }), [index]);

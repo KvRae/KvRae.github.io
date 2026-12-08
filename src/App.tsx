@@ -45,6 +45,8 @@ const fileIdFromHash = () => {
     return name ? FILES.find((f) => f.name.toLowerCase() === name)?.id ?? null : null;
 };
 
+/** The portfolio app's own screens (not README, a document; not project files, which other apps launch into) */
+const isPortfolioScreen = (id: string) => !!FILE_BY_ID[id] && !FILE_BY_ID[id].previewIsDocument && !id.startsWith("project-");
 const isOverviewHash = () => window.location.hash.slice(1).toLowerCase() === OVERVIEW_HASH;
 
 /** A deep link decides the view; otherwise the last choice, otherwise the simple overview */
@@ -131,6 +133,17 @@ export default function App() {
             if (!isDesktop) setLeftTool(null);
         },
         [isDesktop]
+    );
+
+    // While the portfolio app is running, opening one of its own screens (About, Experience, Education, Skills,
+    // Reviews, Contact) takes you there on the emulator: the phone is shown if the editor is on code only. While
+    // another app runs, files just open (that app stays on the emulator).
+    const navigate = useCallback(
+        (id: string) => {
+            openFile(id);
+            if (runningApp === DEFAULT_APP.id && isPortfolioScreen(id)) setMode((m) => (m === "code" ? "split" : m));
+        },
+        [openFile, runningApp]
     );
 
     const closeFile = (id: string) => {
@@ -280,7 +293,7 @@ export default function App() {
 
     const openInIde = (id: string) => {
         changeView("ide");
-        openFile(id);
+        navigate(id);
     };
 
     const contact = () => {
@@ -299,6 +312,17 @@ export default function App() {
             }
         }
     };
+
+    // The tour's phone tip: open a file that has a phone screen (README is a document) with the phone visible
+    const showPhone = useCallback(() => {
+        if (!activeId || FILE_BY_ID[activeId]?.previewIsDocument) openFile("about");
+        setMode((m) => (m === "code" ? "split" : m));
+        if (!isDesktop) {
+            setLeftTool(null);
+            setRightTool(null);
+            setBottomOpen(false);
+        }
+    }, [activeId, openFile, isDesktop]);
 
     const closeTips = (dontShowAgain: boolean) => {
         sessionStorage.setItem(TIPS_SEEN_KEY, "1");
@@ -319,12 +343,12 @@ export default function App() {
             const id = fileIdFromHash();
             if (id) {
                 changeView("ide");
-                openFile(id);
+                navigate(id);
             }
         };
         window.addEventListener("hashchange", onHashChange);
         return () => window.removeEventListener("hashchange", onHashChange);
-    }, [openFile, changeView]);
+    }, [navigate, changeView]);
 
     // Search Everywhere: Shift pressed twice on its own, or Ctrl/Cmd+K (IDE view only)
     useEffect(() => {
@@ -481,9 +505,9 @@ export default function App() {
         leftTool === "git" ? (
             <GitPanel onHide={hideLeft} />
         ) : leftTool === "resources" ? (
-            <ResourcePanel onHide={hideLeft} onOpen={openFile} />
+            <ResourcePanel onHide={hideLeft} onOpen={navigate} />
         ) : (
-            <ProjectTree activeId={activeId ?? ""} onOpen={openFile} onHide={hideLeft} />
+            <ProjectTree activeId={activeId ?? ""} onOpen={navigate} onHide={hideLeft} />
         );
     // Phones: the drawer holds every tool window and action (the toolbar has no room and there is no right stripe);
     // anything that isn't a tool window closes it first, so its result is visible
@@ -578,11 +602,11 @@ export default function App() {
                             mode={mode}
                             isDesktop={isDesktop}
                             selectedLine={selectedLine}
-                            onSelect={(id) => { setActiveId(id); setSelectedLine(null); }}
+                            onSelect={navigate}
                             onClose={closeFile}
                             onModeChange={setMode}
                             onLineSelect={setSelectedLine}
-                            onOpen={openFile}
+                            onOpen={navigate}
                             onRun={() => startBuild(true)}
                             onFeedback={openFeedback}
                             launchKey={launchKey}
@@ -600,7 +624,7 @@ export default function App() {
                                 build={build}
                                 buildDone={build?.id === finishedBuild}
                                 onBuildFinished={onBuildFinished}
-                                onOpen={openFile}
+                                onOpen={navigate}
                                 onRun={(id) => (id ? changeApp(APP_BY_ID[id]) : startBuild(true))}
                                 onBuild={() => startBuild(false)}
                                 onSearch={() => setSearchOpen(true)}
@@ -629,8 +653,19 @@ export default function App() {
             </>
             )}
 
-            {searchOpen && <SearchEverywhere onOpen={openFile} onClose={() => setSearchOpen(false)} />}
-            {tipsOpen && <TipsDialog onClose={closeTips} />}
+            {searchOpen && <SearchEverywhere onOpen={navigate} onClose={() => setSearchOpen(false)} />}
+            {tipsOpen && (
+                <TipsDialog
+                    onClose={closeTips}
+                    onReveal={(what) => {
+                        if (what === "phone") return showPhone();
+                        // Phones keep Feedback (and the other tools) in the drawer: open it for the tip, close it after
+                        setRightTool(null);
+                        setLeftTool("project");
+                        return () => setLeftTool(null);
+                    }}
+                />
+            )}
             {welcomeOpen && <WelcomeDialog onChoose={chooseView} />}
             {feedbackOpen && (
                 <FeedbackDialog
