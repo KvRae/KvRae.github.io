@@ -4,10 +4,11 @@ import { APP_BY_ID, APP_KEY, type AppId, DEFAULT_APP, type RunApp } from "./ide/
 import ProjectTree from "./ide/ui/ProjectTree.tsx";
 import { DeviceManagerPanel, GitPanel, GradlePanel, ResourcePanel, type StripeItem, ToolStripe } from "./ide/ui/ToolWindows.tsx";
 import { FiActivity, FiDownload, FiFolder, FiHelpCircle, FiImage, FiList, FiMessageSquare, FiRotateCcw, FiSmartphone, FiTerminal, FiTool } from "react-icons/fi";
-import { FaLinkedin } from "react-icons/fa6";
+import { FaGithub, FaLinkedin } from "react-icons/fa6";
 import { about, resumeFileName, resumeUrl } from "./utils/content.ts";
 import { MdDevices } from "react-icons/md";
-import { VscGitCommit, VscSymbolStructure } from "react-icons/vsc";
+import { VscDebugAlt, VscGitCommit, VscSymbolStructure } from "react-icons/vsc";
+import { codeLines, type DebugSession, defaultBreakpoint } from "./ide/debug.ts";
 import Editor, { type ViewMode } from "./ide/ui/Editor.tsx";
 import BottomPanel, { type BottomTab, type BuildRequest } from "./ide/ui/BottomPanel.tsx";
 import StatusBar from "./ide/ui/StatusBar.tsx";
@@ -99,6 +100,11 @@ export default function App() {
         initialId && initialId !== "readme" ? ["readme", initialId] : ["readme", "about"]
     );
     const [activeId, setActiveId] = useState<string | null>(initialId ?? "readme");
+    // Read when a debug build finishes (that callback stays stable)
+    const activeIdRef = useRef(activeId);
+    useEffect(() => {
+        activeIdRef.current = activeId;
+    }, [activeId]);
     const [mode, setMode] = useState<ViewMode>("split");
     const [selectedLine, setSelectedLine] = useState<number | null>(null);
 
@@ -124,7 +130,23 @@ export default function App() {
     const [app, setApp] = useState<RunApp>(() => APP_BY_ID[localStorage.getItem(APP_KEY) as AppId] ?? DEFAULT_APP);
     // null once stopped: the emulator then shows its idle home screen
     const [runningApp, setRunningApp] = useState<AppId | null>(app.id);
-    const stopApp = useCallback(() => setRunningApp(null), []);
+    // Mock debugger: breakpoints per file, and the session (paused line, console)
+    const [breakpoints, setBreakpoints] = useState<Record<string, number[]>>({});
+    const [debugSession, setDebugSession] = useState<DebugSession | null>(null);
+    const breakpointsRef = useRef(breakpoints);
+    useEffect(() => {
+        breakpointsRef.current = breakpoints;
+    }, [breakpoints]);
+    const stopApp = useCallback(() => {
+        setRunningApp(null);
+        setDebugSession(null);
+    }, []);
+    const toggleBreakpoint = useCallback((fileId: string, line: number) => {
+        setBreakpoints((b) => {
+            const lines = b[fileId] ?? [];
+            return { ...b, [fileId]: lines.includes(line) ? lines.filter((l) => l !== line) : [...lines, line].sort((x, y) => x - y) };
+        });
+    }, []);
 
     const openFile = useCallback(
         (id: string) => {
@@ -382,16 +404,43 @@ export default function App() {
     }, [view]);
 
     const startBuild = useCallback(
-        (run: boolean, target: RunApp = app) => {
+        (run: boolean, target: RunApp = app, debug = false) => {
             if (status === "building") return;
             window.clearTimeout(collapseTimer.current);
             setStatus("building");
             setBottomTab("build");
             setBottomOpen(true);
-            setBuild({ id: Date.now(), run, device: deviceLabel(device), app: target });
+            if (debug) setDebugSession(null);
+            setBuild({ id: Date.now(), run, device: deviceLabel(device), app: target, debug });
         },
         [status, device, app]
     );
+    const startDebug = useCallback(() => startBuild(true, app, true), [startBuild, app]);
+
+    // Debugger steps: resume runs to the next breakpoint in the file (or on), step over moves to the next statement
+    const resumeDebug = useCallback(() => {
+        setDebugSession((s) => {
+            if (!s || s.line === null) return s;
+            const next = (breakpoints[s.fileId] ?? []).find((l) => l > s.line!);
+            const name = FILE_BY_ID[s.fileId]?.name;
+            return next
+                ? { ...s, line: next, console: [...s.console, `Breakpoint reached at ${name}:${next}`] }
+                : { ...s, line: null, console: [...s.console, "Resumed: the app is running"] };
+        });
+    }, [breakpoints]);
+    const stepOver = useCallback(() => {
+        setDebugSession((s) => {
+            if (!s || s.line === null) return s;
+            const next = codeLines(s.fileId).find((l) => l > s.line!);
+            const name = FILE_BY_ID[s.fileId]?.name;
+            return next
+                ? { ...s, line: next, console: [...s.console, `Step over: ${name}:${next}`] }
+                : { ...s, line: null, console: [...s.console, "End of the method: the app is running"] };
+        });
+    }, []);
+    const stopDebug = useCallback(() => {
+        setDebugSession((s) => (s ? null : s));
+    }, []);
 
     const changeApp = useCallback(
         (next: RunApp) => {
@@ -413,7 +462,32 @@ export default function App() {
             setFinishedBuild(request.id);
             setStatus("success");
             // "Launching" the app opens the profile in its preview
-            if (request.run) {
+            if (request.run && request.debug) {
+                // Debug: launch, then pause on the first breakpoint of the file being looked at (the app's launch file
+                // otherwise), setting one on its first declaration if it has none
+                const launched = request.app ?? DEFAULT_APP;
+                setRunningApp(launched.id);
+                setLaunchKey(request.id);
+                const current = activeIdRef.current;
+                const fileId = current && !FILE_BY_ID[current]?.previewIsDocument ? current : launched.launchFile;
+                const existing = breakpointsRef.current[fileId] ?? [];
+                const line = existing[0] ?? defaultBreakpoint(fileId);
+                if (!existing.length && line) setBreakpoints((b) => ({ ...b, [fileId]: [line] }));
+                openFile(fileId);
+                // The paused line must be visible: code beside the phone on desktop, code alone on a phone
+                setMode((m) => (window.innerWidth >= 1024 ? (m === "design" ? "split" : m) : "code"));
+                setDebugSession({
+                    app: launched,
+                    fileId,
+                    line,
+                    console: [
+                        "Connected to the target VM, address: 'localhost:5005', transport: 'socket'",
+                        line ? `Breakpoint reached at ${FILE_BY_ID[fileId]?.name}:${line}` : "Running",
+                    ],
+                });
+                setBottomTab("debug");
+                setBottomOpen(true);
+            } else if (request.run) {
                 const launched = request.app ?? DEFAULT_APP;
                 setRunningApp(launched.id);
                 openFile(launched.launchFile);
@@ -437,6 +511,15 @@ export default function App() {
             } else if (e.key === "F9" && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
                 startBuild(false);
+            } else if (e.key === "F9" && e.shiftKey) {
+                e.preventDefault();
+                startDebug();
+            } else if (e.key === "F8" && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                stepOver();
+            } else if (e.key === "F9" && !e.shiftKey) {
+                e.preventDefault();
+                resumeDebug();
             } else if (e.key === "F2" && (e.ctrlKey || e.metaKey)) {
                 // Stop, as in the IDE
                 e.preventDefault();
@@ -445,7 +528,7 @@ export default function App() {
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [startBuild, stopApp, view]);
+    }, [startBuild, startDebug, stepOver, resumeDebug, stopApp, view]);
 
     const activeFile = activeId ? FILE_BY_ID[activeId] : null;
 
@@ -479,6 +562,7 @@ export default function App() {
         { id: "profiler", label: "Profiler", icon: FiActivity, active: bottomOpen && bottomTab === "profiler", onClick: () => toggleBottom("profiler") },
         { id: "terminal", label: "Terminal", icon: FiTerminal, active: bottomOpen && bottomTab === "terminal", onClick: () => toggleBottom("terminal") },
         { id: "build", label: "Build", icon: FiTool, active: bottomOpen && bottomTab === "build", onClick: () => toggleBottom("build") },
+        { id: "debug", label: "Debug", icon: VscDebugAlt, active: bottomOpen && bottomTab === "debug", onClick: () => toggleBottom("debug") },
     ];
     const rightItems: StripeItem[] = [
         { id: "gradle", label: "Gradle", icon: VscSymbolStructure, active: rightTool === "gradle", onClick: () => toggleRight("gradle") },
@@ -539,6 +623,7 @@ export default function App() {
         ...actionItems,
         { id: "resume", label: "Download my résumé (PDF)", icon: FiDownload, onClick: download },
         { id: "linkedin", label: "LinkedIn", icon: FaLinkedin, onClick: () => window.open(about.socials.linkedin, "_blank", "noopener,noreferrer") },
+        { id: "github", label: "GitHub", icon: FaGithub, onClick: () => window.open(about.socials.github, "_blank", "noopener,noreferrer") },
     ].map(thenClose);
     const drawerOpen = !isDesktop && (leftTool !== null || rightTool !== null);
 
@@ -578,6 +663,8 @@ export default function App() {
                 onAppChange={changeApp}
                 runningName={runningApp ? APP_BY_ID[runningApp].name : null}
                 onStop={stopApp}
+                onDebug={startDebug}
+                rerun={runningApp === app.id}
             />
 
             {view === "overview" ? (
@@ -620,6 +707,9 @@ export default function App() {
                             device={device}
                             runningApp={runningApp}
                             onRunApp={(id) => changeApp(APP_BY_ID[id])}
+                            breakpoints={breakpoints}
+                            onToggleBreakpoint={toggleBreakpoint}
+                            paused={debugSession?.line ? { fileId: debugSession.fileId, line: debugSession.line } : null}
                         />
                     </div>
                     {bottomOpen && (
@@ -639,6 +729,11 @@ export default function App() {
                                 onReplayIntro={replayIntro}
                                 device={device}
                                 onDeviceChange={changeDevice}
+                                debug={debugSession}
+                                onDebug={startDebug}
+                                onResume={resumeDebug}
+                                onStepOver={stepOver}
+                                onStopDebug={stopDebug}
                             />
                         </div>
                     )}

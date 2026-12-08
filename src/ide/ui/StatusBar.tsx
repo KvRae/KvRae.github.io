@@ -37,7 +37,7 @@ function stepLabel(line: string) {
 }
 
 function BuildRunner({ build }: { build: BuildRequest }) {
-    const lines = useMemo(() => buildOutput(build.run, build.device, build.app), [build]);
+    const lines = useMemo(() => buildOutput(build.run, build.device, build.app, build.debug), [build]);
     const duration = lines.length * BUILD_LINE_MS;
     // The step under the bar follows the build output as it streams (one line every BUILD_LINE_MS)
     const [line, setLine] = useState(0);

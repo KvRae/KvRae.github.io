@@ -5,9 +5,11 @@ import { buildOutput, careerLog, type LogLevel } from "../logcat.ts";
 import Terminal from "./Terminal.tsx";
 import DeviceMenu from "./DeviceMenu.tsx";
 import ProfilerPanel from "./ProfilerPanel.tsx";
+import DebugPanel from "./DebugPanel.tsx";
+import type { DebugSession } from "../debug.ts";
 import type { Device } from "../devices.ts";
 
-export type BottomTab = "logcat" | "profiler" | "terminal" | "build";
+export type BottomTab = "logcat" | "profiler" | "terminal" | "build" | "debug";
 
 /** Time between two lines of the build output: the status bar's progress runner lasts as long as the build */
 export const BUILD_LINE_MS = 110;
@@ -19,6 +21,8 @@ export interface BuildRequest {
     run: boolean;
     /** App being built (run configuration) */
     app?: RunApp;
+    /** Run under the debugger: launch waiting for it, then pause on a breakpoint */
+    debug?: boolean;
 }
 
 interface BottomPanelProps {
@@ -37,6 +41,11 @@ interface BottomPanelProps {
     onReplayIntro: (origin?: { x: number; y: number }) => void;
     device: Device;
     onDeviceChange: (device: Device) => void;
+    debug: DebugSession | null;
+    onDebug: () => void;
+    onResume: () => void;
+    onStepOver: () => void;
+    onStopDebug: () => void;
 }
 
 const TAB_LABELS: Record<BottomTab, { name: string; hint: string }> = {
@@ -44,6 +53,7 @@ const TAB_LABELS: Record<BottomTab, { name: string; hint: string }> = {
     profiler: { name: "Profiler", hint: "my tools" },
     terminal: { name: "Terminal", hint: "type help" },
     build: { name: "Build", hint: "build output" },
+    debug: { name: "Debug", hint: "breakpoints" },
 };
 
 const LOG = careerLog();
@@ -131,7 +141,7 @@ function Logcat({ device, onDeviceChange }: { device: Device; onDeviceChange: (d
 }
 
 function BuildLog({ build, done, onBuildFinished }: { build: BuildRequest | null; done: boolean; onBuildFinished: (r: BuildRequest) => void }) {
-    const lines = useMemo(() => (build ? buildOutput(build.run, build.device, build.app) : []), [build]);
+    const lines = useMemo(() => (build ? buildOutput(build.run, build.device, build.app, build.debug) : []), [build]);
     // A finished build (the panel was closed and reopened) shows its whole output instead of playing it again
     const [shown, setShown] = useState(() => (done ? lines.length : 0));
     const [prevBuild, setPrevBuild] = useState(build);
@@ -179,11 +189,11 @@ function BuildLog({ build, done, onBuildFinished }: { build: BuildRequest | null
     );
 }
 
-export default function BottomPanel({ tab, onTabChange, onCollapse, build, buildDone, onBuildFinished, onOpen, onRun, onBuild, onSearch, onFeedback, onReplayIntro, device, onDeviceChange }: BottomPanelProps) {
+export default function BottomPanel({ tab, onTabChange, onCollapse, build, buildDone, onBuildFinished, onOpen, onRun, onBuild, onSearch, onFeedback, onReplayIntro, device, onDeviceChange, debug, onDebug, onResume, onStepOver, onStopDebug }: BottomPanelProps) {
     return (
         <div className="flex h-full flex-col border-t border-ide-border bg-ide-panel text-ide-text">
-            <div data-tour="bottom-tabs" className="flex h-9 shrink-0 items-center gap-1 border-b border-ide-border px-2 text-[13px]">
-                {(["logcat", "profiler", "terminal", "build"] as const).map((t) => (
+            <div data-tour="bottom-tabs" className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-ide-border px-2 text-[13px]">
+                {(["logcat", "profiler", "terminal", "build", "debug"] as const).map((t) => (
                     <button
                         key={t}
                         onClick={() => onTabChange(t)}
@@ -204,6 +214,9 @@ export default function BottomPanel({ tab, onTabChange, onCollapse, build, build
                 <div className={tab === "profiler" ? "h-full" : "hidden"}><ProfilerPanel active={tab === "profiler"} device={device} onOpen={onOpen} /></div>
                 <div className={tab === "terminal" ? "h-full" : "hidden"}><Terminal onOpen={onOpen} onRun={onRun} onBuild={onBuild} onSearch={onSearch} onFeedback={onFeedback} onReplayIntro={onReplayIntro} /></div>
                 <div className={tab === "build" ? "h-full" : "hidden"}><BuildLog build={build} done={buildDone} onBuildFinished={onBuildFinished} /></div>
+                <div className={tab === "debug" ? "h-full" : "hidden"}>
+                    <DebugPanel session={debug} onDebug={onDebug} onResume={onResume} onStepOver={onStepOver} onStop={onStopDebug} onOpen={onOpen} />
+                </div>
             </div>
         </div>
     );

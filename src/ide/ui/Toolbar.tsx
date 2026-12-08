@@ -1,7 +1,7 @@
-import { FiBriefcase, FiChevronDown, FiCode, FiDownload, FiMail, FiMenu, FiPlay, FiSearch, FiSquare, FiTool } from "react-icons/fi";
+import { FiBriefcase, FiChevronDown, FiCode, FiDownload, FiMail, FiMenu, FiPlay, FiRotateCw, FiSearch, FiSquare, FiTool } from "react-icons/fi";
 import type { ViewChoice } from "../../overview/WelcomeDialog.tsx";
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
-import { VscSourceControl } from "react-icons/vsc";
+import { VscDebugAlt, VscSourceControl } from "react-icons/vsc";
 import { useState } from "react";
 import { Logo } from "../../components/ui.tsx";
 import AndroidHead from "../../components/AndroidHead.tsx";
@@ -29,9 +29,12 @@ interface ToolbarProps {
     /** Name of the app running on the emulator (null when stopped): shows the Stop button */
     runningName: string | null;
     onStop: () => void;
+    onDebug: () => void;
+    /** The selected app is already running: Run becomes Rerun */
+    rerun: boolean;
 }
 
-export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onGit, view, onViewChange, onContact, device, onDeviceChange, app, onAppChange, runningName, onStop }: ToolbarProps) {
+export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSearch, onGit, view, onViewChange, onContact, device, onDeviceChange, app, onAppChange, runningName, onStop, onDebug, rerun }: ToolbarProps) {
     const ide = view === "ide";
     // Tap toggles the logo flip on touch screens; hover/focus flips it on desktop
     const [logoFlipped, setLogoFlipped] = useState(false);
@@ -96,9 +99,20 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
                 data-tour="run"
                 disabled={building}
                 className="inline-flex items-center gap-1.5 rounded px-2 py-1 font-medium text-ide-run hover:bg-ide-hover disabled:opacity-50"
-                title={`Run '${app.name}' (Shift+F10)`}
+                title={rerun ? `Rerun '${app.name}' (Shift+F10)` : `Run '${app.name}' (Shift+F10)`}
+                aria-label={rerun ? `Rerun '${app.name}'` : `Run '${app.name}'`}
             >
-                <FiPlay /> <span className="hidden md:inline">Run</span>
+                {/* Once the selected app is running, Run restarts it */}
+                {rerun ? <FiRotateCw /> : <FiPlay />} <span className="hidden md:inline">{rerun ? "Rerun" : "Run"}</span>
+            </button>
+            <button
+                onClick={onDebug}
+                disabled={building}
+                className="rounded p-1.5 text-ide-run hover:bg-ide-hover disabled:opacity-50"
+                aria-label={`Debug '${app.name}'`}
+                title={`Debug '${app.name}' (Shift+F9): pauses on a breakpoint`}
+            >
+                <VscDebugAlt size={15} />
             </button>
             {/* Stop: only while an app runs on the emulator */}
             {runningName && (
@@ -157,7 +171,7 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
             >
                 <FiDownload size={13} /> Résumé
             </a>
-            <a href={about.socials.github} target="_blank" rel="noopener noreferrer" className="hidden rounded p-1.5 text-ide-muted hover:bg-ide-hover hover:text-ide-text min-[375px]:block" aria-label="GitHub">
+            <a href={about.socials.github} target="_blank" rel="noopener noreferrer" className="hidden rounded p-1.5 text-ide-muted hover:bg-ide-hover hover:text-ide-text sm:block" aria-label="GitHub">
                 <FaGithub />
             </a>
             <a href={about.socials.linkedin} target="_blank" rel="noopener noreferrer" className="hidden rounded p-1.5 text-ide-muted hover:bg-ide-hover hover:text-ide-text sm:block" aria-label="LinkedIn">

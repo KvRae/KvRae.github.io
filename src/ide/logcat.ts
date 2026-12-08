@@ -74,7 +74,7 @@ export function careerLog(now = new Date()): LogEntry[] {
 
 const kotlinFiles = FILES.filter((f) => f.lang === "kotlin").length;
 
-export function buildOutput(run: boolean, device = "Medium Phone API 35", app: RunApp = DEFAULT_APP): string[] {
+export function buildOutput(run: boolean, device = "Medium Phone API 35", app: RunApp = DEFAULT_APP, debug = false): string[] {
     const m = app.module;
     const lines = [
         `> Configure project :${m}`,
@@ -91,7 +91,8 @@ export function buildOutput(run: boolean, device = "Medium Phone API 35", app: R
         "34 actionable tasks: 9 executed, 25 up-to-date",
     ];
     if (run) {
-        lines.push("", `Installing APK '${m}-debug.apk' on '${device}'`, `Launching '${app.name}' on ${device}.`, `$ adb shell am start -n ${app.pkg}/${app.activity}`);
+        lines.push("", `Installing APK '${m}-debug.apk' on '${device}'`, `Launching '${app.name}' on ${device}.`, `$ adb shell am start ${debug ? "-D " : ""}-n ${app.pkg}/${app.activity}`);
+        if (debug) lines.push("Connected to the target VM, address: 'localhost:5005', transport: 'socket'");
     }
     return lines;
 }

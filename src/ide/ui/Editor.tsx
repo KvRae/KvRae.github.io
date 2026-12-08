@@ -35,24 +35,64 @@ interface EditorProps extends PreviewContext {
     /** App the emulator is running (run configuration); null once stopped */
     runningApp: AppId | null;
     onRunApp: (id: AppId) => void;
+    breakpoints: Record<string, number[]>;
+    onToggleBreakpoint: (fileId: string, line: number) => void;
+    /** Where the debugger is paused, if anywhere */
+    paused: { fileId: string; line: number } | null;
 }
 
-function CodeView({ file, selectedLine, onLineSelect }: { file: IdeFile; selectedLine: number | null; onLineSelect: (line: number) => void }) {
+interface CodeViewProps {
+    file: IdeFile;
+    selectedLine: number | null;
+    onLineSelect: (line: number) => void;
+    /** Breakpoint lines of this file; clicking a line number toggles one */
+    breakpoints: number[];
+    onToggleBreakpoint: (line: number) => void;
+    /** Line the debugger is paused on in this file */
+    pausedLine: number | null;
+}
+
+function CodeView({ file, selectedLine, onLineSelect, breakpoints, onToggleBreakpoint, pausedLine }: CodeViewProps) {
     const gutter = String(file.code.length).length;
+    const scrollRef = useRef<HTMLDivElement>(null);
+    // Bring the paused line into view
+    useEffect(() => {
+        if (pausedLine) scrollRef.current?.querySelector(`[data-line="${pausedLine}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, [pausedLine, file.id]);
     return (
-        <div className="relative h-full overflow-auto py-2 font-mono text-[14px] leading-[1.6]">
+        <div ref={scrollRef} className="relative h-full overflow-auto py-2 font-mono text-[14px] leading-[1.6]">
             {file.code.map((line, i) => {
                 // Wrapped continuation lines align with the line's own indentation
                 const lead = line[0]?.[0] === "plain" ? (line[0][1].match(/^ */)?.[0].length ?? 0) : 0;
                 return (
                 <div
                     key={i}
+                    data-line={i + 1}
                     onClick={() => onLineSelect(i + 1)}
-                    className={`flex ${selectedLine === i + 1 ? "bg-ide-line" : ""}`}
+                    className={`flex ${pausedLine === i + 1 ? "bg-[#2d4f7c]/70" : breakpoints.includes(i + 1) ? "bg-[#e5534b]/15" : selectedLine === i + 1 ? "bg-ide-line" : ""}`}
                 >
-                    <span className="sticky left-0 shrink-0 select-none bg-inherit pl-3 pr-4 text-right text-ide-gutter" style={{ width: `${gutter + 3}ch` }}>
-                        {i + 1}
-                    </span>
+                    {/* Line number; click it to set or clear a breakpoint (a red dot), as in the IDE */}
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleBreakpoint(i + 1);
+                        }}
+                        className="group/bp sticky left-0 shrink-0 select-none bg-inherit pl-3 pr-4 text-right text-ide-gutter hover:text-ide-text"
+                        style={{ width: `${gutter + 3}ch` }}
+                        aria-label={`${breakpoints.includes(i + 1) ? "Remove" : "Add"} breakpoint on line ${i + 1}`}
+                        title={breakpoints.includes(i + 1) ? "Remove breakpoint" : "Add breakpoint"}
+                    >
+                        <span className="relative inline-block">
+                            {breakpoints.includes(i + 1) ? (
+                                <span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#e5534b] shadow-[0_0_0_2px_rgba(229,83,75,0.25)]" />
+                            ) : (
+                                <span className="absolute left-1/2 top-1/2 hidden h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#e5534b]/40 group-hover/bp:block" />
+                            )}
+                            <span className={breakpoints.includes(i + 1) ? "invisible" : "group-hover/bp:invisible"}>{i + 1}</span>
+                        </span>
+                        {pausedLine === i + 1 && <span className="absolute left-0.5 top-1/2 -translate-y-1/2 text-[11px] text-[#7fb2ff]">▶</span>}
+                    </button>
                     {/* Soft-wrap long lines, keeping the indent */}
                     <span className="min-w-0 whitespace-pre-wrap break-words pr-6" style={{ paddingLeft: `${lead}ch`, textIndent: `-${lead}ch` }}>
                         {line.length === 0 ? " " : line.map(([kind, value], j) => <span key={j} className={TOKEN_CLASS[kind]}>{value}</span>)}
@@ -338,7 +378,14 @@ export default function Editor(props: EditorProps) {
                                 <rect x="3.5" y="3.5" width="119.896" height="123.48" rx="10.5" stroke="#F4CE14" strokeWidth="7" />
                                 <path d={K_PATH} fill="#F4CE14" />
                             </svg>
-                            <CodeView file={file} selectedLine={selectedLine} onLineSelect={onLineSelect} />
+                            <CodeView
+                                file={file}
+                                selectedLine={selectedLine}
+                                onLineSelect={onLineSelect}
+                                breakpoints={props.breakpoints[file.id] ?? []}
+                                onToggleBreakpoint={(line) => props.onToggleBreakpoint(file.id, line)}
+                                pausedLine={props.paused?.fileId === file.id ? props.paused.line : null}
+                            />
                         </div>
                     )}
                     {effectiveMode !== "code" && (
