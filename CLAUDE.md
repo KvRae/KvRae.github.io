@@ -101,7 +101,7 @@ There is no test suite.
     - Left bottom: Logcat, Profiler, Terminal and Build, which toggle the bottom panel on that tab.
     - Right: Gradle (assembleDebug / installDebug per run configuration), Device Manager and Running Devices (shows or hides the emulator). Below them are Feedback, Tip of the Day and Replay intro, moved off the toolbar.
     - Below 1280px, opening a tool window on one side closes the other.
-  - At widths of 1024px and up the stripes, Project and bottom panel are shown. Below that the stripes hide, the menu button opens a drawer with the left stripe and its tool window, Split falls back to Design, and the bottom panel opens on demand. Shortcuts: Shift+F10 runs, Ctrl/Cmd+F9 builds.
+  - At widths of 1024px and up the stripes, Project and bottom panel are shown. Below that the stripes hide and the menu button opens a drawer whose single stripe holds every tool window and action (left and right tool windows, the bottom panel tabs, Feedback, Tips, Replay intro, Résumé and LinkedIn; actions close the drawer), with the open tool window beside it, Split falls back to Design, and the bottom panel opens on demand. Shortcuts: Shift+F10 runs, Ctrl/Cmd+F9 builds.
 
 ## Styling
 

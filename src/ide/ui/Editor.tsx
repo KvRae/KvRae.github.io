@@ -248,18 +248,24 @@ export default function Editor(props: EditorProps) {
     // Split needs width; phones fall back to Design
     const effectiveMode: ViewMode = mode === "split" && !isDesktop ? "design" : mode;
     const ctx = { onOpen, onRun, onFeedback };
+    // Keep the open file's tab in view: on a phone the strip is narrower than a couple of tabs
+    const tabsRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        tabsRef.current?.querySelector("[data-active]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }, [activeId, openTabs.length]);
 
     return (
         <div className="flex h-full min-w-0 flex-col bg-ide-bg">
             {/* Tabs */}
             <div className="flex h-10 shrink-0 items-stretch border-b border-ide-border bg-ide-panel">
-                <div className="flex min-w-0 flex-1 overflow-x-auto">
+                <div ref={tabsRef} className="flex min-w-0 flex-1 overflow-x-auto">
                     {openTabs.map((id) => {
                         const tab = FILE_BY_ID[id];
                         const active = id === activeId;
                         return (
                             <div
                                 key={id}
+                                data-active={active || undefined}
                                 className={`group flex shrink-0 items-center gap-1.5 border-r border-ide-border pl-3 pr-1.5 text-[14px] ${
                                     active ? "border-b-2 border-b-primary bg-ide-bg text-white" : "text-ide-muted hover:bg-ide-hover"
                                 }`}

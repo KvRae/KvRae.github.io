@@ -3,7 +3,9 @@ import Toolbar from "./ide/ui/Toolbar.tsx";
 import { APP_BY_ID, APP_KEY, type AppId, DEFAULT_APP, type RunApp } from "./ide/apps.ts";
 import ProjectTree from "./ide/ui/ProjectTree.tsx";
 import { DeviceManagerPanel, GitPanel, GradlePanel, ResourcePanel, type StripeItem, ToolStripe } from "./ide/ui/ToolWindows.tsx";
-import { FiActivity, FiFolder, FiHelpCircle, FiImage, FiList, FiMessageSquare, FiRotateCcw, FiSmartphone, FiTerminal, FiTool } from "react-icons/fi";
+import { FiActivity, FiDownload, FiFolder, FiHelpCircle, FiImage, FiList, FiMessageSquare, FiRotateCcw, FiSmartphone, FiTerminal, FiTool } from "react-icons/fi";
+import { FaLinkedin } from "react-icons/fa6";
+import { about, resumeFileName, resumeUrl } from "./utils/content.ts";
 import { MdDevices } from "react-icons/md";
 import { VscGitCommit, VscSymbolStructure } from "react-icons/vsc";
 import Editor, { type ViewMode } from "./ide/ui/Editor.tsx";
@@ -283,7 +285,19 @@ export default function App() {
 
     const contact = () => {
         if (view === "overview") document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
-        else openFile("manifest");
+        else {
+            // Show the contact screen itself: the portfolio on the emulator (not another app that's running), the
+            // phone visible (not code only) and, on a phone, nothing covering it
+            openFile("manifest");
+            setRunningApp(DEFAULT_APP.id);
+            setMode((m) => (m === "code" ? "split" : m));
+            if (!isDesktop) {
+                setLeftTool(null);
+                setRightTool(null);
+                window.clearTimeout(collapseTimer.current);
+                setBottomOpen(false);
+            }
+        }
     };
 
     const closeTips = (dontShowAgain: boolean) => {
@@ -471,9 +485,48 @@ export default function App() {
         ) : (
             <ProjectTree activeId={activeId ?? ""} onOpen={openFile} onHide={hideLeft} />
         );
+    // Phones: the drawer holds every tool window and action (the toolbar has no room and there is no right stripe);
+    // anything that isn't a tool window closes it first, so its result is visible
+    const closeDrawer = () => {
+        setLeftTool(null);
+        setRightTool(null);
+    };
+    const thenClose = (item: StripeItem): StripeItem => ({
+        ...item,
+        onClick: (e) => {
+            item.onClick(e);
+            closeDrawer();
+        },
+    });
+    const download = () => {
+        const a = document.createElement("a");
+        a.href = resumeUrl;
+        a.download = resumeFileName;
+        a.click();
+    };
+    const drawerTop = [...leftItems, ...rightItems.filter((i) => i.id !== "running")];
+    const drawerBottom = [
+        ...bottomItems,
+        ...actionItems,
+        { id: "resume", label: "Download my résumé (PDF)", icon: FiDownload, onClick: download },
+        { id: "linkedin", label: "LinkedIn", icon: FaLinkedin, onClick: () => window.open(about.socials.linkedin, "_blank", "noopener,noreferrer") },
+    ].map(thenClose);
+    const drawerOpen = !isDesktop && (leftTool !== null || rightTool !== null);
+
     const rightPanel =
         rightTool === "gradle" ? (
-            <GradlePanel onHide={hideRight} building={status === "building"} onBuild={(a) => startBuild(false, a)} onRun={changeApp} />
+            <GradlePanel
+                onHide={hideRight}
+                building={status === "building"}
+                onBuild={(a) => {
+                    startBuild(false, a);
+                    if (!isDesktop) closeDrawer();
+                }}
+                onRun={(a) => {
+                    changeApp(a);
+                    if (!isDesktop) closeDrawer();
+                }}
+            />
         ) : (
             <DeviceManagerPanel onHide={hideRight} device={device} onChange={changeDevice} />
         );
@@ -484,7 +537,7 @@ export default function App() {
                 building={status === "building"}
                 onRun={() => startBuild(true)}
                 onBuild={() => startBuild(false)}
-                onToggleTree={() => setLeftTool((t) => (t ? null : "project"))}
+                onToggleTree={() => (leftTool || rightTool ? closeDrawer() : setLeftTool("project"))}
                 onSearch={() => setSearchOpen(true)}
                 onGit={() => setLeftTool((t) => (t === "git" ? null : "git"))}
                 view={view}
@@ -504,19 +557,15 @@ export default function App() {
             <>
             <div className="relative flex min-h-0 flex-1">
                 {isDesktop && <ToolStripe side="left" top={leftItems} bottom={bottomItems} />}
-                {/* Tool window: side panel on desktop, overlay drawer (with its stripe) on phones */}
-                {leftTool && (
+                {/* Tool window: side panel on desktop */}
+                {isDesktop && leftTool && <aside className="w-80 shrink-0 border-r border-ide-border">{leftPanel}</aside>}
+                {/* Phones: an overlay drawer with one stripe of every tool, and the open tool window beside it */}
+                {drawerOpen && (
                     <>
-                        {!isDesktop && <div className="absolute inset-0 z-20 bg-black/50" onClick={() => setLeftTool(null)} />}
-                        <aside
-                            className={
-                                isDesktop
-                                    ? "w-80 shrink-0 border-r border-ide-border"
-                                    : "absolute inset-y-0 left-0 z-30 flex w-[22rem] max-w-[90vw] border-r border-ide-border shadow-2xl"
-                            }
-                        >
-                            {!isDesktop && <ToolStripe side="left" top={leftItems} bottom={[]} />}
-                            <div className="min-w-0 flex-1 h-full">{leftPanel}</div>
+                        <div className="absolute inset-0 z-20 bg-black/50" onClick={closeDrawer} />
+                        <aside className="absolute inset-y-0 left-0 z-30 flex w-[22rem] max-w-[90vw] border-r border-ide-border shadow-2xl">
+                            <ToolStripe side="left" top={drawerTop} bottom={drawerBottom} className="overflow-y-auto" />
+                            <div className="h-full min-w-0 flex-1 bg-ide-panel">{leftTool ? leftPanel : rightPanel}</div>
                         </aside>
                     </>
                 )}

@@ -352,7 +352,8 @@ export function LaunchFill({ view, x, y }: { view: ViewChoice; x: number; y: num
                     </span>
                 );
             })}
-            <div className="absolute inset-0 grid place-items-center px-6">
+            {/* Flex, not a grid: a grid track grows to the card's nowrap text, which pushed the résumé card off a phone */}
+            <div className="absolute inset-0 flex items-center justify-center px-6">
                 {dev ? (
                     <div className="splash-center-in w-[min(26rem,100%)] overflow-hidden rounded-[28px] bg-[#1d1a0b] text-left shadow-2xl" style={{ "--delay": "260ms" } as CSSProperties}>
                         <div className="flex items-center gap-1.5 px-4 pt-3.5 pb-2">
@@ -668,9 +669,10 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                 </div>
             ))}
 
-            <div className={`relative flex flex-col items-center ${exit ? "splash-exit-content" : ""}`}>
+            {/* Centred in the space above the footer, which stays in the flow so the mode cards never run into it on a phone */}
+            <div className={`relative my-auto flex flex-col items-center pt-6 [@media(max-height:720px)]:pt-2 ${exit ? "splash-exit-content" : ""}`}>
                 {/* App icon: the logo on an M3 Expressive shape that changes with it, with pulse rings in that shape */}
-                <div ref={iconRef} className={`relative grid place-items-center ${exit ? "splash-exit-icon" : ""}`}>
+                <div ref={iconRef} className={`relative grid place-items-center max-sm:[zoom:0.8] [@media(max-height:720px)]:[zoom:0.6] ${exit ? "splash-exit-icon" : ""}`}>
                     {[0, 1].map((n) => (
                         <span key={n} className="splash-ring absolute h-32 w-32" style={{ animationDelay: `${0.7 + n * 0.9}s` }} aria-hidden>
                             {/* A static outline: only this HTML wrapper scales, the SVG itself never animates */}
@@ -707,7 +709,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
 
                 {/* The title follows the logo (KvRae, Android, Kotlin, Java): old letters blur away as new ones rise in */}
                 <h1
-                    className="relative mt-9 flex h-[1.15em] items-center justify-center text-5xl font-extrabold tracking-[-0.03em] text-white sm:text-6xl transition-[text-shadow] duration-700"
+                    className="relative mt-6 flex h-[1.15em] sm:mt-9 [@media(max-height:720px)]:mt-4 items-center justify-center text-5xl font-extrabold tracking-[-0.03em] text-white sm:text-6xl transition-[text-shadow] duration-700"
                     style={{ textShadow: `0 0 32px rgba(${rgb},0.45)` }}
                     aria-label={FACE_TITLE[face]}
                 >
@@ -766,7 +768,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                 </div>
 
                 {/* Progress while loading; the modes to launch into when ready */}
-                <div className="mt-10 flex min-h-28 flex-col items-center">
+                <div className="mt-6 flex min-h-28 flex-col items-center sm:mt-10 [@media(max-height:720px)]:mt-3">
                     {ready ? (
                         /* Two ways in, as modes: the primary one is filled gold (Enter picks it), the other tonal */
                         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-stretch">
@@ -792,20 +794,21 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                                             {/* The whole card, or on hover a mini preview of the screen it opens with a line saying what
                                                 it is, in the same spot (cross-fade) */}
                                             <span className="mode-swap grid w-full">
-                                                <span className="mode-swap-text flex items-center gap-4 sm:flex-col sm:items-start" data-on={hovered.view !== choice.view}>
-                                                    <span className="relative grid h-14 w-14 shrink-0 place-items-center">
+                                                {/* Phones: icon and title on one row, the text below at full width; wider: icon above the text */}
+                                                <span className="mode-swap-text grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 sm:flex sm:flex-col sm:items-start sm:gap-4" data-on={hovered.view !== choice.view}>
+                                                    <span className="relative grid h-11 w-11 shrink-0 place-items-center sm:h-14 sm:w-14">
                                                         <svg viewBox="0 0 200 200" className={`m3x-wiggle absolute inset-0 h-full w-full ${main ? "fill-on-primary/15" : "fill-white/10"}`} aria-hidden>
                                                             <path d={shapePath(mode.shape)} />
                                                         </svg>
-                                                        <mode.icon size={24} className="relative" />
+                                                        <mode.icon size={22} className="relative" />
                                                     </span>
-                                                    <span className="min-w-0 flex-1">
+                                                    <span className="min-w-0 flex-1 max-sm:contents">
                                                         <span className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
                                                             {choice.label}
                                                             <FiArrowRight className="transition-transform duration-300 group-hover:translate-x-1" />
                                                         </span>
-                                                        <span className={`mt-1 block text-sm leading-5 ${main ? "text-on-primary/80" : "text-ide-muted"}`}>{mode.text}</span>
-                                                        <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[11.5px] ${main ? "bg-on-primary/10" : "bg-white/[0.06] text-ide-muted"}`}>
+                                                        <span className={`col-span-2 mt-2 block text-sm leading-5 sm:mt-1 [@media(max-height:720px)]:text-[13px] [@media(max-height:720px)]:leading-[18px] ${main ? "text-on-primary/80" : "text-ide-muted"}`}>{mode.text}</span>
+                                                        <span className={`mt-2 hidden items-center gap-1.5 rounded-full px-2 py-0.5 font-mono sm:inline-flex text-[11.5px] ${main ? "bg-on-primary/10" : "bg-white/[0.06] text-ide-muted"}`}>
                                                             {mode.tag}
                                                         </span>
                                                     </span>
@@ -849,11 +852,12 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
             {exit && !reduced && <LaunchFill view={exit.view} x={exit.x} y={exit.y} />}
 
             <div
-                className={`splash-rise absolute bottom-8 flex flex-col items-center gap-1 text-[13px] text-ide-gutter transition-opacity duration-200 ${exit ? "!opacity-0" : ""}`}
+                className={`splash-rise relative flex shrink-0 flex-col items-center gap-1 pb-8 pt-4 text-[13px] text-ide-gutter transition-opacity duration-200 ${exit ? "!opacity-0" : ""}`}
                 style={{ animationDelay: "1400ms" }}
             >
                 <span className="font-mono">{about.fullName.trim()} · portfolio.apk</span>
-                <span>{ready ? `Press Enter for ${primary.label.toLowerCase()}` : "Tap or press any key to skip"}</span>
+                {/* No Enter key to press on a touch screen */}
+                <span className={ready ? "[@media(hover:none)]:hidden" : ""}>{ready ? `Press Enter for ${primary.label.toLowerCase()}` : "Tap or press any key to skip"}</span>
             </div>
         </div>
     );

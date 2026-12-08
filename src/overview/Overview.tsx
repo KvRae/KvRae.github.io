@@ -390,15 +390,16 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                     <a
                         href={resumeUrl}
                         download={resumeFileName}
-                        className="m3-state m3x-press inline-flex h-14 items-center justify-center gap-2 rounded-full bg-on-primary-container px-5 text-[15px] font-semibold text-primary-container shadow-md"
+                        className="m3-state m3x-press inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-on-primary-container px-5 text-[15px] font-semibold text-primary-container shadow-md"
                     >
-                        <MdDownload size={20} /> Download résumé
+                        {/* Short label on phones, so the group stays on one line */}
+                        <MdDownload size={20} /> <span className="sm:hidden">Résumé</span><span className="max-sm:hidden">Download résumé</span>
                     </a>
                     <a
                         href={about.socials.linkedin}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="m3-state m3x-press inline-flex h-14 items-center justify-center gap-2 rounded-full bg-on-primary-container/12 px-5 text-[15px] font-semibold"
+                        className="m3-state m3x-press inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-on-primary-container/12 px-5 text-[15px] font-semibold"
                     >
                         <FaLinkedin size={18} /> LinkedIn
                     </a>
@@ -568,7 +569,7 @@ function Experience() {
                                 <span className="min-w-0 flex-1">
                                     <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-on-surface-variant">
                                         {job.period}
-                                        {job.location && <span className="opacity-80">· {job.location}</span>}
+                                        {job.location && <span className="inline-flex items-center gap-0.5 opacity-80"><MdPlace size={13} className="shrink-0" /> {job.location}</span>}
                                         {current && <span className="rounded-full bg-tertiary-container px-2 py-0.5 font-semibold text-on-tertiary-container">Current role</span>}
                                     </span>
                                     <span className="mt-0.5 block text-[17px] font-bold tracking-tight">{job.role}</span>
@@ -579,7 +580,7 @@ function Experience() {
                                 </span>
                             </button>
                             <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                                <div className="overflow-hidden pl-[84px] pr-6">
+                                <div className="overflow-hidden pl-5 pr-5 sm:pl-[84px] sm:pr-6">
                                     {job.summary && <p className={`mb-2 text-sm font-medium leading-6 ${expanded ? "ov-bullet" : ""}`}>{job.summary}</p>}
                                     <ul className="space-y-2">
                                         {job.description.map((point, j) => (
@@ -876,12 +877,13 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
                 </div>
             </div>
 
-            {/* Extended FAB (phones and tablets): shrinks to an icon once you scroll */}
+            {/* Extended FAB (tablets): shrinks to an icon once you scroll. Phones have Contact in the navigation bar, and
+                the FAB would sit over the text of a narrow screen */}
             <button
                 type="button"
                 onClick={() => goTo("contact")}
                 aria-label="Contact me"
-                className={`m3-state ov-press ov-fab-in absolute bottom-[92px] right-4 z-20 flex h-14 items-center rounded-[18px] bg-primary-container text-on-primary-container shadow-lg transition-[opacity,scale] duration-300 lg:hidden ${active === "contact" ? "pointer-events-none scale-75 opacity-0" : ""}`}
+                className={`m3-state ov-press ov-fab-in absolute bottom-[92px] right-4 z-20 flex h-14 items-center rounded-[18px] bg-primary-container text-on-primary-container shadow-lg transition-[opacity,scale] duration-300 max-sm:hidden lg:hidden ${active === "contact" ? "pointer-events-none scale-75 opacity-0" : ""}`}
             >
                 <span className="grid h-14 w-14 place-items-center"><MdOutlineMail size={24} /></span>
                 <span className={`overflow-hidden whitespace-nowrap text-sm font-semibold transition-[max-width,padding] duration-300 ${scrolled ? "max-w-0" : "-ml-2 max-w-32 pr-5"}`}>Contact me</span>
