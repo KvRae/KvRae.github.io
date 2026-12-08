@@ -301,7 +301,7 @@ function Section({ id, title, subtitle, action, children }: { id: SectionId; tit
 function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme: (e: MouseEvent<HTMLElement>) => void }) {
     const facts = [
         { to: yearsOfExperience, suffix: "+", label: "Years of experience" },
-        { to: storeAppCount, label: "Apps live on stores" },
+        { to: storeAppCount, label: "My apps on stores" },
         { to: countryCount, label: "Countries worked with" },
     ];
     // Pixel avatar ("KvRae") or photo ("Karam Mannai"); the photo turns the card Android green

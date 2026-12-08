@@ -97,7 +97,7 @@ export function HomeScreen() {
     const { open } = usePhone();
     const stats = [
         [`${yearsOfExperience}+`, "Years"],
-        [String(storeAppCount), "Live apps"],
+        [String(storeAppCount), "My apps on stores"],
         [String(countryCount), "Countries"],
     ];
     const statShapes: ShapeName[] = ["cookie9", "flower", "sunny"];
@@ -149,7 +149,7 @@ export function HomeScreen() {
                         <ShapeIcon shape={statShapes[i]} tone={toneAt(i)} size={58}>
                             <span className="text-[21px] font-extrabold leading-none tracking-tight">{value}</span>
                         </ShapeIcon>
-                        <p className="m3-label-md mt-1.5 truncate text-on-surface-variant">{label}</p>
+                        <p className="m3-label-md mt-1.5 text-center leading-tight text-on-surface-variant">{label}</p>
                     </div>
                 ))}
             </div>

@@ -19,7 +19,7 @@ const QUICK_OPEN = [
 export default function ReadmePreview({ onOpen, onRun }: ReadmePreviewProps) {
     const stats = [
         [`${yearsOfExperience}+`, "years building"],
-        [String(storeAppCount), "apps on stores"],
+        [String(storeAppCount), "my apps on stores"],
         [String(countryCount), "countries"],
     ];
 
