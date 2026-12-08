@@ -42,7 +42,7 @@ const FACE_CAPTION: Record<Face, { text: string; color: string }> = {
     k: { text: profile.tagline, color: "#f4ce14" },
     android: { text: "Native apps for phones, foldables and tablets", color: "#3ddc84" },
     kotlin: { text: "Written in Kotlin, with Jetpack Compose UIs", color: "#b69cff" },
-    java: { text: "Fluent in Java, from legacy code to Kotlin", color: "#ffa552" },
+    java: { text: "Comfortable in Java codebases, moving them to Kotlin", color: "#ffa552" },
     kmp: { text: "Learning Kotlin Multiplatform and starting to build with it", color: "#e58cff" },
 };
 
