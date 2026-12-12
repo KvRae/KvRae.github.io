@@ -571,7 +571,8 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
     // Hovering a mode card swaps its text for a miniature of the screen it opens (fade); each hover replays it
     const [hovered, setHovered] = useState<{ view: ViewChoice | null; id: number }>({ view: null, id: 0 });
     const showPreview = (view: ViewChoice) => (e: PointerEvent<HTMLElement>) => {
-        if (e.pointerType !== "mouse" || launchedRef.current) return;
+        // Same condition as the mini's CSS (sm:[@media(hover:hover)]): otherwise the text fades out with nothing in its place
+        if (e.pointerType !== "mouse" || launchedRef.current || !window.matchMedia("(hover: hover) and (min-width: 40rem)").matches) return;
         setHovered((h) => (h.view === view ? h : { view, id: h.id + 1 }));
     };
     const hidePreview = () => setHovered((h) => (h.view ? { ...h, view: null } : h));
