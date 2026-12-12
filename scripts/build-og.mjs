@@ -11,6 +11,7 @@ const read = (name) => JSON.parse(readFileSync(join(root, "src/data", name), "ut
 const about = read("about.json");
 const experience = read("experience.json");
 const projects = read("projects.json");
+const { homepage } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
 const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const years = new Date().getFullYear() - Math.min(...experience.map((e) => +e.period.match(/\d{4}/)[0]));
@@ -44,7 +45,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8">
     <div class="where">${esc(about.location)} · ${years}+ years · ${projects.length} apps</div>
     <div class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
   </div>
-  <div class="url">kvrae.github.io</div>
+  <div class="url">${esc(homepage.replace(/^https?:\/\//, ""))}</div>
 </body></html>`;
 
 const chrome = [
