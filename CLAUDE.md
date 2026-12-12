@@ -16,6 +16,7 @@ npm run build     # tsc -b (type-check, project references) then vite build → 
 npm run lint      # ESLint (flat config, eslint.config.js)
 npm run preview   # serve the built dist/
 npm run resume    # regenerate public/resume.pdf from src/data (needs Chrome/Chromium; CHROME_PATH to override)
+npm run og        # regenerate public/og.png, the link-preview image (same Chrome requirement)
 ```
 
 There is no test suite.
@@ -24,6 +25,16 @@ There is no test suite.
 
 - `.github/workflows/deploy.yml` on this branch deploys to GitHub Pages (kvrae.github.io) on every push to **`android-site`**, so pushing this branch publishes the live site. `react-v2` still has its own copy of the workflow triggering on `react-v2`, and whichever branch was pushed last wins.
 - `vite.config.ts` sets `base: './'`. Resolve public files with `asset()` from `utils/content.ts`, not hardcoded `/img/...` URLs, so paths work under any deploy path.
+
+## SEO
+
+- `scripts/seo.mjs` (a Vite plugin) builds the SEO layer from `src/data` at build time, so the JSON stays the only source.
+  - `<head>`: title, description, canonical, Open Graph and Twitter tags, and JSON-LD (Person, WebSite, ProfilePage).
+  - `#root`: a plain HTML résumé, so crawlers and link previews that don't run JavaScript can read the page. `createRoot` replaces it on mount. The `.seo-static` styles in `index.html` keep the moment before mount dark.
+  - `dist/robots.txt` (all crawlers allowed, AI search/assistant bots named explicitly) and `dist/sitemap.xml`.
+  - For AI assistants and recruiting tools: `llms.txt` (llmstxt.org: short Markdown map), `llms-full.txt` (the whole profile in Markdown) and `resume.json` (JSON Resume schema), linked from `<head>` as alternates.
+- Don't put meta tags in `index.html` by hand: the plugin drops them.
+- `public/og.png` (1200×630) is the link-preview image, made with `npm run og` (headless Chrome, like the résumé). It is committed, so rerun it after changing the name, photo or role.
 
 ## Architecture
 

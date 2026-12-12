@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "resume": "node scripts/build-resume.mjs"
+    "resume": "node scripts/build-resume.mjs",
+    "og": "node scripts/build-og.mjs"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
