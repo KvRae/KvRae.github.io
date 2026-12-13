@@ -12,7 +12,11 @@
       .seo-static a { color: #f4ce14; }
       .seo-static h1, .seo-static h2 { color: #f4ce14; }
       html:has(.seo-static), body:has(.seo-static) { background: #15130a; }
+      /* With JavaScript on, the app (splash) replaces it: keep it in the HTML for crawlers but don't flash it */
+      @media (scripting: enabled) { .seo-static { visibility: hidden; } }
+      html.js .seo-static { visibility: hidden; }
     </style>
+    <script>document.documentElement.classList.add("js")</script>
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Karam Mannai · Android Engineer" />
     <meta property="og:description" content="Android engineer building with Kotlin and Jetpack Compose." />
