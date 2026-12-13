@@ -1799,12 +1799,42 @@ html[data-theme-swap] * { transition: none !important; }
 
 /* ---------- IDE extras: pizza cursor, build progress runner ---------- */
 
-/* A pizza slice for the pointer in the IDE (mouse only; text fields keep the text cursor). The hotspot is the tip. */
+/* Pizza pointer in the IDE (mouse only). Sprites in assets/cursors, 32px, hotspot on the slice's tip:
+   slice (default), slice-hover (over anything clickable: sparkle and steam), slice-bite (pressed: a bite out of the
+   crust), pineapple-no (disabled: pineapple not allowed), slice-grab/-grabbing (draggable: cheese pulls), pizza-baking
+   (while a build runs). Text fields keep the text cursor. Clicks also drop crumbs (.pizza-crumb, PizzaCrumbs.tsx).
+   The clickable lists use :where() so the rules win by order: hover < pressed < grab < baking < disabled < text. */
 @media (hover: hover) and (pointer: fine) {
     .pizza-cursor, .pizza-cursor * {
-        cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2 L28 14 Q24.5 24.5 14 28 Z' fill='%23F6C445' stroke='%233B2410' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M28 14 Q24.5 24.5 14 28' fill='none' stroke='%23C8852E' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M29.6 13.2 Q26 26 13.2 29.6' fill='none' stroke='%233B2410' stroke-width='1.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='10.5' r='2.2' fill='%23C8372D'/%3E%3Ccircle cx='18.5' cy='17' r='2.5' fill='%23C8372D'/%3E%3Ccircle cx='10' cy='18' r='1.8' fill='%23C8372D'/%3E%3Ccircle cx='6.5' cy='8' r='0.9' fill='%23E9A23B'/%3E%3C/svg%3E") 2 2, auto !important;
+        cursor: url("./assets/cursors/slice.svg") 2 2, auto !important;
     }
-    .pizza-cursor :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
+    .pizza-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer),
+    .pizza-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer) * {
+        cursor: url("./assets/cursors/slice-hover.svg") 2 2, pointer !important;
+    }
+    .pizza-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer):active,
+    .pizza-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer):active * {
+        cursor: url("./assets/cursors/slice-bite.svg") 2 2, pointer !important;
+    }
+    .pizza-cursor .cursor-grab, .pizza-cursor .cursor-grab * { cursor: url("./assets/cursors/slice-grab.svg") 16 16, grab !important; }
+    .pizza-cursor .cursor-grabbing, .pizza-cursor .cursor-grabbing * { cursor: url("./assets/cursors/slice-grabbing.svg") 16 16, grabbing !important; }
+    .pizza-cursor[data-baking], .pizza-cursor[data-baking] * { cursor: url("./assets/cursors/pizza-baking.svg") 2 2, progress !important; }
+    .pizza-cursor :is(:disabled, [aria-disabled="true"]), .pizza-cursor :is(:disabled, [aria-disabled="true"]) * {
+        cursor: url("./assets/cursors/pineapple-no.svg") 16 16, not-allowed !important;
+    }
+    .pizza-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+}
+
+/* Crumbs that fly off the slice on a click (PizzaCrumbs). Transform and opacity only. */
+.pizza-crumb {
+    position: fixed; z-index: 2147483647; pointer-events: none; border-radius: 40%;
+    border: 0.5px solid #3b2410;
+    animation: pizza-crumb 620ms cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+@keyframes pizza-crumb {
+    0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
+    55% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); opacity: 1; }
+    100% { transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) + 14px)) rotate(calc(var(--r) * 1.6)) scale(0.6); opacity: 0; }
 }
 
 /* Status bar build progress (BuildRunner): an M3 Expressive pill with a wavy progress bar. The wave is revealed by
