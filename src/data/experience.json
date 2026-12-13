@@ -1,6 +1,6 @@
 [
   {
-    "logoUrl": "/img/micla-pixel.jpg",
+    "logoUrl": "/img/logos/micla.jpg",
     "role": "Software Engineer (Android/Backend)",
     "company": "MICLA Engineering & Design",
     "period": "May 2026 – Present",
@@ -31,7 +31,7 @@
     ]
   },
   {
-    "logoUrl": "/img/oxton-pixel.jpg",
+    "logoUrl": "/img/logos/oxton.jpg",
     "role": "Android Developer",
     "company": "Oxton Digital",
     "period": "Feb 2026 – May 2026",
@@ -57,7 +57,7 @@
     ]
   },
   {
-    "logoUrl": "/img/mfz-pixel.png",
+    "logoUrl": "/img/logos/mafaza.jpg",
     "role": "Android Developer",
     "company": "Mafaza",
     "period": "Oct 2025 – Feb 2026",
@@ -75,7 +75,7 @@
     ]
   },
   {
-    "logoUrl": "/img/nexura-pixel.png",
+    "logoUrl": "/img/logos/nexaura.jpg",
     "role": "Mobile Application Developer",
     "company": "Nexaura Technologies",
     "period": "Sep 2025 – Sep 2025",
@@ -91,7 +91,7 @@
     ]
   },
   {
-    "logoUrl": "/img/pp-pixel.png",
+    "logoUrl": "/img/logos/plutopal.jpg",
     "role": "Mobile Developer (UI Focused)",
     "company": "Plutopal.ai",
     "period": "Nov 2024 – Aug 2025",
@@ -110,7 +110,7 @@
     ]
   },
   {
-    "logoUrl": "/img/mtk-pixel.png",
+    "logoUrl": "/img/logos/iotsquared.jpg",
     "role": "Android Engineer",
     "company": "iot squared Tunisia",
     "period": "Jan 2024 – Jul 2024",
@@ -130,7 +130,7 @@
     ]
   },
   {
-    "logoUrl": "/img/slk-pixel.png",
+    "logoUrl": "/img/logos/slikoo.jpg",
     "role": "Android Engineer",
     "company": "Slikoo",
     "period": "Jul 2023 – Dec 2023",
@@ -149,7 +149,7 @@
     ]
   },
   {
-    "logoUrl": "/img/tt-pixel.png",
+    "logoUrl": "/img/logos/tunisie-telecom.jpg",
     "role": "Mobile Developer",
     "company": "Tunisie Telecom",
     "period": "Jul 2022 – Sep 2022",
