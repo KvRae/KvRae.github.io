@@ -46,6 +46,7 @@ import {
     MdGroups,
     MdOutlineArchitecture,
     MdEmojiEvents,
+    MdPeopleAlt,
 } from "react-icons/md";
 import { RiToolsFill, RiToolsLine } from "react-icons/ri";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
@@ -63,6 +64,7 @@ import { clipTo, type Tone, TONE_CLASS, TONES } from "../ide/phone/tones.ts";
 import { SHAPE_NAMES, type ShapeName } from "../utils/shapes.ts";
 import { coverRadius, shapeKeyframes } from "../utils/shapeReveal.ts";
 import { ACHIEVEMENT_TOTAL, unlock, unlockedCount, useAchievements } from "../utils/achievements.ts";
+import { fetchVisitorTotal } from "../utils/analytics.ts";
 
 // The intro reel loads only when someone opens it
 const ReelDialog = lazy(() => import("../reel/ReelDialog.tsx"));
@@ -947,7 +949,10 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
                         <M3Button className="ov-nudge relative mt-5 !h-12 !text-base" onClick={() => onOpenInIde("readme")}>
                             Open Developer mode <MdArrowForward size={18} className="ov-nudge-arrow" />
                         </M3Button>
-                        <AchievementsChip onClick={onAchievements} />
+                        <div className="relative mt-4 flex flex-wrap items-center justify-center gap-2">
+                            <AchievementsChip onClick={onAchievements} />
+                            <VisitorsChip />
+                        </div>
                     </footer>
                 </div>
             </div>
@@ -1000,7 +1005,7 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
 function AchievementsChip({ onClick }: { onClick: () => void }) {
     const count = unlockedCount(useAchievements());
     return (
-        <p className="relative mt-4">
+        <p>
             <button
                 type="button"
                 onClick={onClick}
@@ -1012,6 +1017,27 @@ function AchievementsChip({ onClick }: { onClick: () => void }) {
                     <span className="font-bold tabular-nums text-on-surface">{count}/{ACHIEVEMENT_TOTAL}</span> easter eggs found
                 </span>
             </button>
+        </p>
+    );
+}
+
+/** The footer's visitor count (GoatCounter's public total); hidden until it loads, so it never shows a 0 or an error */
+function VisitorsChip() {
+    const [total, setTotal] = useState<string | null>(null);
+    useEffect(() => {
+        let live = true;
+        void fetchVisitorTotal().then((t) => live && setTotal(t));
+        return () => {
+            live = false;
+        };
+    }, []);
+    if (!total) return null;
+    return (
+        <p className="ov-item inline-flex h-9 items-center gap-2 rounded-full border border-outline-variant pl-1.5 pr-4 text-sm font-medium text-on-surface-variant" style={{ "--i": 0 } as CSSProperties} data-visitors>
+            <ShapeIcon icon={MdPeopleAlt} shape="cookie9" tone="tertiary" size={26} />
+            <span>
+                <span className="font-bold tabular-nums text-on-surface">{total}</span> visitors so far
+            </span>
         </p>
     );
 }

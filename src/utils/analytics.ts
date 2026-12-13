@@ -69,3 +69,18 @@ export function initAnalytics() {
         if (count === ACHIEVEMENT_TOTAL) send({ path: "achievement/all", title: "Found all achievements", event: true });
     });
 }
+
+/**
+ * The site's total visitor count from GoatCounter's public counter ("12,345"), or null while loading, when analytics
+ * is off, or when the dashboard's "Allow adding visitor counts on your website" setting is off (it answers 403 then).
+ * Fetched once per page load.
+ */
+let totalPromise: Promise<string | null> | null = null;
+export function fetchVisitorTotal(): Promise<string | null> {
+    if (!GOATCOUNTER_CODE) return Promise.resolve(null);
+    totalPromise ??= fetch(`https://${GOATCOUNTER_CODE}.goatcounter.com/counter/TOTAL.json`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { count?: string } | null) => (d?.count && d.count !== "0" ? d.count : null))
+        .catch(() => null);
+    return totalPromise;
+}
