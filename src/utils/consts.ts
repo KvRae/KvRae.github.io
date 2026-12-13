@@ -6,4 +6,4 @@ export const EMAIL_PUBLIC_KEY = "VoL9XPAeT3tF8_eV3";
 
 // GoatCounter (free, cookieless visitor stats: visits, referrers, countries, devices, plus achievement events).
 // The site code from goatcounter.com, e.g. "kvrae" for kvrae.goatcounter.com; empty turns analytics off.
-export const GOATCOUNTER_CODE = "";
+export const GOATCOUNTER_CODE = "kvrae";
