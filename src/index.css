@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&family=Poppins:wght@400;500;600;700;800&family=El+Messiri:wght@400..700&family=Almarai:wght@300;400;700&family=Fredoka:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&family=Poppins:wght@400;500;600;700;800&family=El+Messiri:wght@400..700&family=Almarai:wght@300;400;700&family=Fredoka:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&display=swap");
 @import "tailwindcss";
 
 /* BeadsLeads' own typeface (Candy Beans, shipped with the Unity game), only inside that app's screens */
@@ -28,7 +28,8 @@
 
 /* Material 3-inspired dark tonal palette seeded from the KvRae gold (#F4CE14) */
 @theme {
-    --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+    /* Bricolage Grotesque: SIL Open Font License, free for any use. If it can't load, each platform's own UI font takes over. */
+    --font-sans: "Bricolage Grotesque", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
     --font-mono: "Fira Code", ui-monospace, monospace;
     /* The phone app keeps the Android system font */
     --font-phone: "Roboto Flex", system-ui, sans-serif;

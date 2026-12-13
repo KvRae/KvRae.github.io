@@ -19,11 +19,11 @@ const photo = pathToFileURL(join(root, "public", about.photo.replace(/^\//, ""))
 const tags = ["Kotlin", "Jetpack Compose", "Kotlin Multiplatform", "Offline-first", "Real-time"];
 
 const html = `<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; box-sizing: border-box; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
-  body { font-family: "Plus Jakarta Sans", sans-serif; background: #15130a; color: #efe8d2; display: flex; align-items: center; gap: 64px; padding: 0 80px; position: relative; }
+  body { font-family: "Bricolage Grotesque", sans-serif; background: #15130a; color: #efe8d2; display: flex; align-items: center; gap: 64px; padding: 0 80px; position: relative; }
   .blob { position: absolute; border-radius: 42% 58% 61% 39% / 45% 42% 58% 55%; background: #f4ce14; opacity: .08; }
   .photo { flex: none; width: 360px; height: 360px; border-radius: 44% 56% 52% 48% / 50% 46% 54% 50%; overflow: hidden; background: #f4ce14; box-shadow: 0 0 0 10px #2c2810; }
   .photo img { width: 100%; height: 100%; object-fit: cover; }
