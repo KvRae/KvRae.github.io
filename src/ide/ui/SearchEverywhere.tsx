@@ -50,7 +50,7 @@ export default function SearchEverywhere({ onOpen, onClose }: SearchEverywherePr
     };
 
     return (
-        <div className="pizza-cursor fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-3 pt-[12vh]" onClick={onClose}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-3 pt-[12vh]" onClick={onClose}>
             <div
                 role="dialog"
                 aria-modal="true"

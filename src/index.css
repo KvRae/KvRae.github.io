@@ -1799,23 +1799,78 @@ html[data-theme-swap] * { transition: none !important; }
 
 /* ---------- IDE extras: pizza cursor, build progress runner ---------- */
 
-/* Ice-cream cone pointer in the Profile view (mouse only), in the pizza's sticker style, hotspot on the cone's tip:
-   cone (default), cone-hover (clickable: sprinkles, a cherry and sparkles), cone-bite (pressed), pineapple-no (disabled).
-   Clicks drop sprinkles (CursorCrumbs). It comes before the pizza rules so dialogs (.pizza-cursor) inside it keep the pizza. */
+/* Dumbbell pointer in the Profile view (GymCursor.tsx), in the pizza's sticker style. Native cursors can't animate,
+   so once GymCursor mounts (html[data-gym-live]) the system cursor is hidden and a sprite follows the mouse; its
+   hotspot is the gold end cap. States (.gym-sprite[data-state]): idle sways, pump curls with a +1 and sweat over
+   anything clickable, slam squashes with impact lines on a press, heavy sags and trembles with a no badge on disabled
+   controls, text hides it (text fields keep the text cursor). Until it mounts, the static dumbbell.svg is the cursor.
+   Dialogs render inside the app root, so they follow the view: dumbbell here, pizza in the IDE. */
 @media (hover: hover) and (pointer: fine) {
-    .cone-cursor, .cone-cursor * { cursor: url("./assets/cursors/cone.svg") 2 2, auto !important; }
-    .cone-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer),
-    .cone-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer) * {
-        cursor: url("./assets/cursors/cone-hover.svg") 2 2, pointer !important;
-    }
-    .cone-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer):active,
-    .cone-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer):active * {
-        cursor: url("./assets/cursors/cone-bite.svg") 2 2, pointer !important;
-    }
-    .cone-cursor :is(:disabled, [aria-disabled="true"]), .cone-cursor :is(:disabled, [aria-disabled="true"]) * {
-        cursor: url("./assets/cursors/pineapple-no.svg") 16 16, not-allowed !important;
-    }
-    .cone-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+    .gym-cursor, .gym-cursor * { cursor: url("./assets/cursors/dumbbell.svg") 3 3, auto !important; }
+    .gym-cursor :is(:disabled, [aria-disabled="true"]), .gym-cursor :is(:disabled, [aria-disabled="true"]) * { cursor: not-allowed !important; }
+    .gym-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+    html[data-gym-live] .gym-cursor, html[data-gym-live] .gym-cursor * { cursor: none !important; }
+    html[data-gym-live] .gym-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+}
+.gym-sprite {
+    position: fixed; left: 0; top: 0; z-index: 2147483647; width: 36px; height: 36px;
+    pointer-events: none; will-change: transform; transition: opacity 120ms;
+}
+.gym-sprite[data-hidden], .gym-sprite[data-state="text"] { opacity: 0; }
+.gym-pose, .gym-shake { position: absolute; inset: 0; transform-origin: 3.4px 3.4px; }
+.gym-bell { display: block; width: 36px; height: 36px; transform-origin: 14px 14px; }
+.gym-rep, .gym-sweat, .gym-impact, .gym-no { position: absolute; opacity: 0; }
+.gym-rep {
+    left: 28px; top: -2px; font: 800 11px/1 var(--font-sans); color: #F4CE14;
+    text-shadow: -1px -1px 0 #3B2410, 1px -1px 0 #3B2410, -1px 1px 0 #3B2410, 1px 1px 0 #3B2410;
+}
+.gym-sweat { left: 34px; top: 12px; }
+.gym-impact { left: 22px; top: 22px; transform-origin: 6px 6px; }
+.gym-no { left: 24px; top: 24px; }
+
+.gym-sprite[data-state="idle"] .gym-pose { animation: gym-sway 2.6s ease-in-out infinite alternate; }
+.gym-sprite[data-state="pump"] .gym-pose { animation: gym-curl 900ms cubic-bezier(0.45, 0, 0.3, 1) infinite; }
+.gym-sprite[data-state="pump"] .gym-rep { animation: gym-rep 900ms ease-out infinite; }
+.gym-sprite[data-state="pump"] .gym-sweat { animation: gym-sweat 1800ms ease-in 300ms infinite; }
+.gym-sprite[data-state="slam"] .gym-pose { animation: gym-tilt 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.gym-sprite[data-state="slam"] .gym-bell { animation: gym-slam 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.gym-sprite[data-state="slam"] .gym-impact { animation: gym-impact 340ms ease-out both; }
+.gym-sprite[data-state="heavy"] .gym-pose { animation: gym-sag 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.gym-sprite[data-state="heavy"] .gym-shake { animation: gym-tremble 140ms steps(2) infinite; }
+.gym-sprite[data-state="heavy"] .gym-no { animation: gym-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+@keyframes gym-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes gym-curl { 0%, 100% { transform: rotate(0); } 45%, 55% { transform: rotate(-32deg); } }
+@keyframes gym-rep {
+    0%, 40% { opacity: 0; transform: translateY(2px) scale(0.6); }
+    50% { opacity: 1; transform: translateY(0) scale(1.1); }
+    100% { opacity: 0; transform: translateY(-9px) scale(1); }
+}
+@keyframes gym-sweat {
+    0%, 45% { opacity: 0; transform: translate(0, 0) rotate(20deg); }
+    55% { opacity: 1; }
+    100% { opacity: 0; transform: translate(5px, 9px) rotate(40deg); }
+}
+@keyframes gym-tilt { 0% { transform: rotate(-10deg); } 100% { transform: rotate(0); } }
+@keyframes gym-slam {
+    0% { transform: scale(1); }
+    35% { transform: rotate(45deg) scale(1.08, 0.8) rotate(-45deg); }
+    70% { transform: rotate(45deg) scale(0.97, 1.05) rotate(-45deg); }
+    100% { transform: scale(1); }
+}
+@keyframes gym-impact {
+    0% { opacity: 0; transform: scale(0.5); }
+    30% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes gym-sag { from { transform: rotate(0); } to { transform: rotate(26deg); } }
+@keyframes gym-tremble { from { transform: translate(-0.6px, 0.3px); } to { transform: translate(0.6px, -0.3px); } }
+@keyframes gym-pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .gym-sprite * { animation: none !important; }
+    .gym-sprite[data-state="heavy"] .gym-pose { transform: rotate(26deg); }
+    .gym-sprite[data-state="heavy"] .gym-no { opacity: 1; }
 }
 
 /* Pizza pointer in the IDE (mouse only). Sprites in assets/cursors, 32px, hotspot on the slice's tip:
@@ -1844,12 +1899,13 @@ html[data-theme-swap] * { transition: none !important; }
     .pizza-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
 }
 
-/* Crumbs (pizza) or sprinkles (cone) that fly off the pointer on a click (CursorCrumbs). Transform and opacity only. */
+/* Crumbs (pizza) or chalk dust (dumbbell) that fly off the pointer on a click (CursorCrumbs). Transform and opacity only. */
 .pizza-crumb {
     position: fixed; z-index: 2147483647; pointer-events: none; border-radius: 40%;
     border: 0.5px solid #3b2410;
     animation: pizza-crumb 620ms cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
 }
+.pizza-chalk { border-radius: 50%; border-color: rgba(59, 36, 16, 0.35); }
 @keyframes pizza-crumb {
     0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
     55% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); opacity: 1; }
