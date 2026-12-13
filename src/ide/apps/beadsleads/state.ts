@@ -51,6 +51,8 @@ export interface BlState {
     sound: boolean;
     beadColor: 0 | 1;
     bg: 0 | 1;
+    /** Move timer (mock addition): index into TIMER_SECONDS */
+    timer: number;
     stats: { played: number; won: number };
     match: Match;
     series: Series;
@@ -59,6 +61,9 @@ export interface BlState {
     /** Bumped to play the circle wipe between scenes */
     wipe: number;
 }
+
+/** Seconds per move for each MOVE TIMER option; 0 is off */
+export const TIMER_SECONDS = [0, 10, 20] as const;
 
 export const STATS_KEY = "kvrae-beadsleads-stats";
 
@@ -100,6 +105,7 @@ export const freshState = (): BlState => ({
     sound: true,
     beadColor: 0,
     bg: 0,
+    timer: 1,
     stats: loadStats(),
     match: newMatch("cpu"),
     series: NO_SERIES,

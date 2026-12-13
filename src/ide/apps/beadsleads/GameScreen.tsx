@@ -1,11 +1,11 @@
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { MdHome, MdPause, MdPlayArrow, MdReplay, MdVolumeOff, MdVolumeUp } from "react-icons/md";
 import { screenScale } from "../../../utils/screenScale.ts";
 import { img } from "./assets.ts";
 import { Backdrop, BeadDot, Btn, LevelDots, Note, Panel, RoundBtn } from "./components.tsx";
-import { apply, canMove, cpuMove, EMPTY, hasMoves, movable, nearestPoint, owner, pointXY, positionKey, verdict, winningLine } from "./game.ts";
+import { apply, canMove, cpuMove, EMPTY, hasMoves, movable, nearestPoint, owner, pointXY, positionKey, randomMove, verdict, winningLine } from "./game.ts";
 import { useSize } from "./hooks.ts";
-import { type BlState, newMatch, STATS_KEY, useBl } from "./state.ts";
+import { type BlState, newMatch, STATS_KEY, TIMER_SECONDS, useBl } from "./state.ts";
 import { S } from "./strings.ts";
 
 const CARD_H = 44;
@@ -87,8 +87,30 @@ const Thinking = () => (
     </span>
 );
 
+/** The move timer under a player's name: seconds left, and a bar that empties, turning red for the last 3 seconds */
+function countdown({ left, limit }: { left: number; limit: number }) {
+    const secs = Math.max(0, Math.ceil(left / 1000));
+    const urgent = secs <= 3;
+    return {
+        secs: (
+            <span aria-hidden key={urgent ? secs : "calm"} className={`ml-1 inline-block tabular-nums ${urgent ? "bl-pop text-[var(--bl-red-d)]" : ""}`}>
+                · {secs}s
+            </span>
+        ),
+        bar: (
+            <span aria-hidden className="pointer-events-none absolute inset-x-2.5 bottom-[3px] h-[4px] overflow-hidden rounded-full bg-[var(--bl-ink)]/15">
+                <span
+                    className={`block h-full rounded-full transition-[width] duration-100 ease-linear ${urgent ? "bg-[var(--bl-red)]" : secs <= limit / 2000 ? "bg-[var(--bl-yellow)]" : "bg-[var(--bl-green-d)]"}`}
+                    style={{ width: `${Math.max(0, Math.min(1, left / limit)) * 100}%` }}
+                />
+            </span>
+        ),
+    };
+}
+
 /** A player's card: their bead, name, what they're doing and their wins this sitting. Lights up on their turn. */
-function PlayerCard({ player, name, status, active, wins, thinking, tall, style }: { player: 1 | 2; name: string; status: string; active: boolean; wins: number; thinking: boolean; tall: boolean; style: CSSProperties }) {
+function PlayerCard({ player, name, status, active, wins, thinking, tall, style, clock }: { player: 1 | 2; name: string; status: string; active: boolean; wins: number; thinking: boolean; tall: boolean; style: CSSProperties; clock?: { left: number; limit: number } }) {
+    const timer = clock ? countdown(clock) : null;
     const badge = (
         <span aria-label={`${wins}`} className={`grid h-7 min-w-7 shrink-0 place-items-center rounded-full border-[3px] border-[var(--bl-ink)] bg-[var(--bl-yellow)] px-1 font-candy text-[14px] leading-none text-on-surface ${tall ? "absolute -top-3 -right-2" : ""}`}>
             {wins}
@@ -108,8 +130,10 @@ function PlayerCard({ player, name, status, active, wins, thinking, tall, style 
                 <p className={`mt-1 flex items-center truncate font-fredoka text-[10.5px] leading-none font-bold uppercase tracking-wide ${active ? "text-[var(--bl-green-d)]" : "text-on-surface-variant"}`}>
                     {status}
                     {thinking && <Thinking />}
+                    {timer?.secs}
                 </p>
                 {badge}
+                {timer?.bar}
             </div>
         );
     return (
@@ -124,9 +148,11 @@ function PlayerCard({ player, name, status, active, wins, thinking, tall, style 
                 <p className={`mt-0.5 flex items-center truncate font-fredoka text-[10.5px] font-bold uppercase tracking-wide ${active ? "text-[var(--bl-green-d)]" : "text-on-surface-variant"}`}>
                     {status}
                     {thinking && <Thinking />}
+                    {timer?.secs}
                 </p>
             </div>
             {badge}
+            {timer?.bar}
         </div>
     );
 }
@@ -207,6 +233,45 @@ export default function GameScreen() {
         }, think);
         return () => clearTimeout(timer);
     }, [cpu, m.turn, done, m.paused, m.moves, m.level, update, play]);
+
+    // Move timer (mock addition): a human player who runs out of time gets a random legal move played for them.
+    // It restarts on every move, stops while paused, and isn't used before the first move of a two-player game
+    // (either player may start) or on the CPU's turn.
+    const limit = TIMER_SECONDS[state.timer] * 1000;
+    const clockTurn = limit > 0 && live && m.turn !== null && !(cpu && m.turn === 2) ? m.turn : null;
+    const clockKey = `${m.moves}-${m.turn}-${limit}`;
+    const [clock, setClock] = useState({ key: clockKey, left: limit });
+    const left = clock.key === clockKey ? clock.left : limit;
+    const leftRef = useRef(left);
+    leftRef.current = left;
+    useEffect(() => {
+        if (clockTurn === null) return;
+        const moves = m.moves;
+        const start = performance.now();
+        const from = leftRef.current;
+        let secs = Math.ceil(from / 1000);
+        const timer = setInterval(() => {
+            const rest = from - (performance.now() - start);
+            setClock({ key: clockKey, left: Math.max(0, rest) });
+            const now = Math.ceil(rest / 1000);
+            // A tick for each of the last 3 seconds
+            if (now < secs && now > 0 && now <= 3) play("click");
+            secs = now;
+            if (rest > 0) return;
+            clearInterval(timer);
+            setDrag(null);
+            setSelected(null);
+            update((s) => {
+                const cur = s.match;
+                if (cur.moves !== moves || cur.turn !== clockTurn || cur.winner || cur.draw || cur.paused) return s;
+                const [bead, to] = randomMove(cur.beads, clockTurn);
+                return commit(s, bead, to);
+            });
+            play("drag");
+            setNotice({ text: S.timeUp, key: Date.now() });
+        }, 100);
+        return () => clearInterval(timer);
+    }, [clockTurn, clockKey, m.moves, update, play]);
 
     // The winning line draws itself, confetti flies, then the result card
     useEffect(() => {
@@ -329,6 +394,7 @@ export default function GameScreen() {
                                     thinking={active && cpu && p === 2}
                                     wins={p === 1 ? state.series.p1 : state.series.p2}
                                     style={g.card(p)}
+                                    clock={clockTurn === p ? { left, limit } : undefined}
                                 />
                             );
                         })}

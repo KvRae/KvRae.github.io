@@ -15,6 +15,7 @@ import {
     MdSettings,
     MdSmartToy,
     MdStar,
+    MdTimer,
     MdVolumeOff,
     MdVolumeUp,
 } from "react-icons/md";
@@ -258,7 +259,7 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (on: boolean) 
 }
 
 /** Two-option setting as a segmented choice (the app used dropdowns), same options */
-function Choice({ value, options, onChange, label, swatch }: { value: number; options: readonly string[]; onChange: (v: 0 | 1) => void; label: string; swatch?: (i: number) => ReactNode }) {
+function Choice({ value, options, onChange, label, swatch }: { value: number; options: readonly string[]; onChange: (v: number) => void; label: string; swatch?: (i: number) => ReactNode }) {
     const { click } = useBl();
     return (
         <div role="radiogroup" aria-label={label} className="flex rounded-full border-[3px] border-[var(--bl-ink)] bg-[#e9d9bf] p-[3px] shadow-[inset_0_3px_0_rgb(59_35_20/0.15)]">
@@ -270,7 +271,7 @@ function Choice({ value, options, onChange, label, swatch }: { value: number; op
                     aria-checked={value === i}
                     onClick={() => {
                         click();
-                        onChange(i as 0 | 1);
+                        onChange(i);
                     }}
                     className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 font-candy text-[13px] uppercase transition-all duration-200 ${value === i ? "bg-[var(--bl-yellow)] text-on-surface shadow-[0_2px_0_var(--bl-ink)] ring-2 ring-[var(--bl-ink)]" : "text-on-surface-variant hover:text-on-surface"}`}
                 >
@@ -407,7 +408,7 @@ export function MenuScene() {
                             <Choice
                                 value={state.beadColor}
                                 options={S.beadOptions}
-                                onChange={(beadColor) => set({ beadColor })}
+                                onChange={(v) => set({ beadColor: v as 0 | 1 })}
                                 label={S.beadColors}
                                 swatch={(i) => (
                                     <span aria-hidden className={`flex -space-x-1 ${i === 1 ? "bl-lemon" : "bl-default"}`}>
@@ -422,13 +423,21 @@ export function MenuScene() {
                             <Choice
                                 value={state.bg}
                                 options={S.bgOptions}
-                                onChange={(bg) => set({ bg })}
+                                onChange={(v) => set({ bg: v as 0 | 1 })}
                                 label={S.background}
                                 swatch={(i) => <span aria-hidden className="h-3.5 w-3.5 rounded-full border-2 border-[var(--bl-ink)] bg-cover" style={{ backgroundImage: `url(${img(i === 0 ? "bg-default.webp" : "bg-classic.webp")})` }} />}
                             />
                         </Row>
+                        <Row i={4} className="flex flex-col gap-2">
+                            <Label className="flex items-center gap-1.5">
+                                <MdTimer aria-hidden size={18} />
+                                {S.moveTimer}
+                            </Label>
+                            <Choice value={state.timer} options={S.timerOptions} onChange={(timer) => set({ timer })} label={S.moveTimer} />
+                            <p className="font-fredoka text-[11.5px] leading-tight font-semibold text-on-surface-variant">{S.timerNote}</p>
+                        </Row>
                     </div>
-                    <Back i={4} onClick={() => open("main")} />
+                    <Back i={5} onClick={() => open("main")} />
                 </Panel>
             )}
 

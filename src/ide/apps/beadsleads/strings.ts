@@ -58,6 +58,11 @@ export const S = {
     background: "BACKGROUND:",
     beadOptions: ["DEFAULT", "LEMON"],
     bgOptions: ["Default", "Classic"],
+    // Move timer (mock addition)
+    moveTimer: "MOVE TIMER:",
+    timerOptions: ["OFF", "10 S", "20 S"],
+    timerNote: "Out of time? A random move is played for you.",
+    timeUp: "Time's up! A random move was played",
     user: "USER:",
     guestName: "N/A",
     guestChip: "Guest",

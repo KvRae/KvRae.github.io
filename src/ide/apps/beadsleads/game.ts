@@ -233,3 +233,9 @@ export function verdict(beads: Beads, turn: 1 | 2) {
     const v = table()[maskOf(beads, turn) | (maskOf(beads, turn === 1 ? 2 : 1) << 9)];
     return { winner: (v > 0 ? turn : v < 0 ? (turn === 1 ? 2 : 1) : 0) as 0 | 1 | 2, plies: Math.abs(v) };
 }
+
+/** Any legal move for a player, picked at random: played for them when their move timer runs out */
+export function randomMove(beads: Beads, player: 1 | 2): [number, number] {
+    const list = beadsOf(player).flatMap((b) => Array.from({ length: 9 }, (_, to) => (canMove(beads, b, to) ? [[b, to] as [number, number]] : [])).flat());
+    return pick(list);
+}
