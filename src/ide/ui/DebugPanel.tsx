@@ -3,6 +3,7 @@ import { FiChevronDown, FiChevronRight, FiCornerDownRight, FiPlay, FiSquare } fr
 import { VscDebugAlt, VscDebugStepOver } from "react-icons/vsc";
 import { type DebugSession, type DebugVar, debugFrames, debugVariables, lineText } from "../debug.ts";
 import { FILE_BY_ID } from "../files.tsx";
+import RubberDuck from "./RubberDuck.tsx";
 
 interface DebugPanelProps {
     session: DebugSession | null;
@@ -45,16 +46,22 @@ function Variable({ v, depth = 0 }: { v: DebugVar; depth?: number }) {
 
 /** Debug tool window: a toolbar to resume, step and stop, the frames and variables while paused, and a console. */
 export default function DebugPanel({ session, onDebug, onResume, onStepOver, onStop, onOpen }: DebugPanelProps) {
-    const [view, setView] = useState<"vars" | "console">("vars");
+    const [view, setView] = useState<"vars" | "console" | "duck">("vars");
     const vars = useMemo(() => (session ? debugVariables(session.fileId, session.app) : []), [session]);
 
     if (!session) {
         return (
-            <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center text-[13px] text-ide-muted">
-                <p>No debug session. Start one to pause on a breakpoint and look at the values inside the app.</p>
-                <button type="button" onClick={onDebug} className="inline-flex items-center gap-1.5 rounded border border-ide-border px-3 py-1 text-ide-text hover:bg-ide-hover">
-                    <VscDebugAlt className="text-ide-run" /> Debug the app
-                </button>
+            <div className="flex h-full flex-col sm:flex-row">
+                <div className="flex shrink-0 flex-col items-center justify-center gap-3 p-4 text-center text-[13px] text-ide-muted sm:w-[min(40%,320px)] sm:border-r sm:border-ide-border">
+                    <p>No debug session. Start one to pause on a breakpoint and look at the values inside the app.</p>
+                    <button type="button" onClick={onDebug} className="inline-flex items-center gap-1.5 rounded border border-ide-border px-3 py-1 text-ide-text hover:bg-ide-hover">
+                        <VscDebugAlt className="text-ide-run" /> Debug the app
+                    </button>
+                </div>
+                {/* No debugger needed for this one */}
+                <div className="min-h-0 flex-1">
+                    <RubberDuck />
+                </div>
             </div>
         );
     }
@@ -76,9 +83,9 @@ export default function DebugPanel({ session, onDebug, onResume, onStepOver, onS
                     <FiSquare size={12} className="fill-current" />
                 </button>
                 <span className="mx-1 h-4 w-px bg-ide-border" />
-                {(["vars", "console"] as const).map((v) => (
+                {(["vars", "console", "duck"] as const).map((v) => (
                     <button key={v} type="button" onClick={() => setView(v)} className={`rounded px-2 py-0.5 ${view === v ? "bg-ide-selected text-white" : "text-ide-muted hover:bg-ide-hover"}`}>
-                        {v === "vars" ? "Threads & Variables" : "Console"}
+                        {v === "vars" ? "Threads & Variables" : v === "console" ? "Console" : "Duck"}
                     </button>
                 ))}
                 <span className="ml-auto hidden truncate pl-2 font-mono text-[12px] text-ide-muted sm:inline">
@@ -92,7 +99,11 @@ export default function DebugPanel({ session, onDebug, onResume, onStepOver, onS
                 </span>
             </div>
 
-            {view === "console" ? (
+            {view === "duck" ? (
+                <div className="min-h-0 flex-1">
+                    <RubberDuck />
+                </div>
+            ) : view === "console" ? (
                 <div className="min-h-0 flex-1 overflow-auto p-2 font-mono text-[13px] leading-[1.7]">
                     {session.console.map((line, i) => (
                         <div key={i} className={line.startsWith("Connected") || line.startsWith("Disconnected") ? "text-ide-muted" : line.includes("Breakpoint") ? "text-[#e5534b]" : "text-ide-text"}>

@@ -1,4 +1,4 @@
-import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, type Ref, useEffect, useState } from "react";
 import { MdBatteryFull, MdSignalCellularAlt, MdWifi } from "react-icons/md";
 import { DEFAULT_DEVICE, type Device } from "../ide/devices.ts";
 
@@ -32,6 +32,12 @@ interface PhoneMockupProps {
      */
     immersive?: boolean;
     className?: string;
+    /** Replaces the status bar's right-hand icons (e.g. airplane mode) */
+    statusIcons?: ReactNode;
+    /** Makes the status bar a handle (e.g. to pull down a notification shade) */
+    onStatusBarPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
+    /** The screen element (the .phone-screen that hosts overlays) */
+    screenRef?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -49,6 +55,9 @@ export default function PhoneMockup({
     overlay,
     immersive = false,
     className = "",
+    statusIcons,
+    onStatusBarPointerDown,
+    screenRef,
 }: PhoneMockupProps) {
     const time = useTunisClock();
     const tablet = device.id === "tablet";
@@ -65,18 +74,26 @@ export default function PhoneMockup({
             {/* Tablets keep the camera in the bezel */}
             {tablet && <span className="absolute left-1/2 top-[5px] h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#1c1c1f] ring-1 ring-white/10" />}
             <div
+                ref={screenRef}
                 className={`${themeClass} @container/phone phone-screen device-screen relative flex flex-col overflow-hidden bg-surface ${fontClass} text-on-surface ${device.screen}`}
                 onPointerDown={onPointerDown}
                 style={immersive ? ({ "--phone-inset-top": "34px", "--phone-inset-bottom": "20px" } as CSSProperties) : undefined}
             >
                 {/* Status bar */}
-                <div className={`flex shrink-0 items-center justify-between px-6 pb-1 pt-3 text-[11px] font-medium transition-colors duration-300 ${immersive ? "pointer-events-none absolute inset-x-0 top-0 z-40 text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.6)]" : "bg-surface text-on-surface"}`}>
+                <div
+                    onPointerDown={onStatusBarPointerDown}
+                    className={`flex shrink-0 items-center justify-between px-6 pb-1 pt-3 text-[11px] font-medium transition-colors duration-300 ${immersive ? "pointer-events-none absolute inset-x-0 top-0 z-40 text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.6)]" : "bg-surface text-on-surface"} ${onStatusBarPointerDown ? "cursor-grab touch-none select-none" : ""}`}
+                >
                     <span>{time}</span>
                     {!tablet && <span className="absolute left-1/2 top-3 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-black ring-1 ring-white/10" />}
                     <span className="flex items-center gap-1">
-                        <MdWifi size={13} />
-                        <MdSignalCellularAlt size={13} />
-                        <MdBatteryFull size={13} className="rotate-90" />
+                        {statusIcons ?? (
+                            <>
+                                <MdWifi size={13} />
+                                <MdSignalCellularAlt size={13} />
+                                <MdBatteryFull size={13} className="rotate-90" />
+                            </>
+                        )}
                     </span>
                 </div>
 

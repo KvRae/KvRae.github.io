@@ -23,6 +23,8 @@ export interface BuildRequest {
     app?: RunApp;
     /** Run under the debugger: launch waiting for it, then pause on a breakpoint */
     debug?: boolean;
+    /** God mode (Konami code): the build output appears at once */
+    fast?: boolean;
 }
 
 interface BottomPanelProps {
@@ -163,7 +165,7 @@ function BuildLog({ build, done, onBuildFinished }: { build: BuildRequest | null
             }
             return;
         }
-        const id = setTimeout(() => setShown((n) => n + 1), BUILD_LINE_MS);
+        const id = setTimeout(() => setShown((n) => n + 1), build.fast ? 0 : BUILD_LINE_MS);
         return () => clearTimeout(id);
     }, [build, shown, lines.length, onBuildFinished]);
 

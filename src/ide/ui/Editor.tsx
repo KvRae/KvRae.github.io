@@ -208,9 +208,11 @@ interface PreviewPaneProps {
     device: Device;
     runningApp: AppId | null;
     onRunApp: (id: AppId) => void;
+    /** Opens a file with its code in view (the phone's long-press "See the code") */
+    onShowCode: (fileId: string) => void;
 }
 
-function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, onRunApp }: PreviewPaneProps) {
+function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, onRunApp, onShowCode }: PreviewPaneProps) {
     // README is a document; every other preview is the emulator, showing whichever app was run last
     // After Stop nothing runs: the emulator shows its idle home screen
     const stopped = !file.previewIsDocument && runningApp === null;
@@ -274,7 +276,7 @@ function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, onRunAp
                         )
                     ) : (
                         // The phone stays mounted; only the screen inside it changes (keyed, so its state resets)
-                        <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} onFeedback={ctx.onFeedback} onRunApp={onRunApp} device={device} launchKey={launchKey}>
+                        <PhoneShell screenKey={file.id} tab={file.phoneTab ?? "home"} detail={!!file.phoneDetail} onOpen={ctx.onOpen} onFeedback={ctx.onFeedback} onRunApp={onRunApp} device={device} launchKey={launchKey} onShowCode={onShowCode}>
                             {file.renderPreview(ctx)}
                         </PhoneShell>
                     )}
@@ -311,6 +313,11 @@ export default function Editor(props: EditorProps) {
     // Split needs width; phones fall back to Design
     const effectiveMode: ViewMode = mode === "split" && !isDesktop ? "design" : mode;
     const ctx = { onOpen, onRun, onFeedback };
+    // From the phone: open a file and make sure its code shows (Design has none: Split on desktop, Code on phones)
+    const showCode = (fileId: string) => {
+        onOpen(fileId);
+        if (effectiveMode === "design") onModeChange(isDesktop ? "split" : "code");
+    };
     // Keep the open file's tab in view: on a phone the strip is narrower than a couple of tabs
     const tabsRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -409,7 +416,7 @@ export default function Editor(props: EditorProps) {
                     )}
                     {effectiveMode !== "code" && (
                         <div className={effectiveMode === "split" ? "w-1/2 min-w-0" : "w-full min-w-0"}>
-                            <PreviewPane file={file} ctx={ctx} launchKey={props.launchKey} device={props.device} runningApp={props.runningApp} onRunApp={props.onRunApp} />
+                            <PreviewPane file={file} ctx={ctx} launchKey={props.launchKey} device={props.device} runningApp={props.runningApp} onRunApp={props.onRunApp} onShowCode={showCode} />
                         </div>
                     )}
                 </div>

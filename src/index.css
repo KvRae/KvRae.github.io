@@ -2027,3 +2027,161 @@ html[data-theme-swap] * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
     .group:hover .file-icon { animation: none; }
 }
+
+/* ---------- Terminal and debugger easter eggs ---------- */
+/* rm -rf /: the terminal shudders while things are "removed" */
+.egg-term-shake { animation: egg-term-shake 420ms ease-in-out 3; }
+@keyframes egg-term-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-3px) rotate(-0.15deg); }
+    40% { transform: translateX(3px) rotate(0.15deg); }
+    60% { transform: translateX(-2px); }
+    80% { transform: translateX(2px); }
+}
+/* Rubber duck: floats at rest, bobs while it listens, its answers pop in */
+.egg-duck-float { animation: egg-duck-float 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes egg-duck-float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-2px) rotate(-2deg); }
+}
+.egg-duck-listen { animation: egg-duck-listen 520ms ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes egg-duck-listen {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    30% { transform: translateY(-4px) rotate(-6deg); }
+    65% { transform: translateY(-1px) rotate(4deg); }
+}
+.egg-duck-bubble { animation: egg-duck-say 220ms cubic-bezier(0.2, 0, 0, 1) both; transform-origin: 0% 100%; }
+.egg-duck-say { animation: egg-duck-say 260ms cubic-bezier(0.2, 0, 0, 1) both; transform-origin: 0% 50%; }
+@keyframes egg-duck-say { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
+@media (prefers-reduced-motion: reduce) {
+    .egg-term-shake, .egg-duck-float, .egg-duck-listen, .egg-duck-bubble, .egg-duck-say { animation: none; }
+}
+
+/* ---------- App easter eggs ---------- */
+/* Friday deploy dialog, not-found screen, toast (AppEasterEggs.tsx) */
+.egg-app-pop { animation: egg-app-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes egg-app-pop { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+.egg-app-line { animation: egg-app-line 320ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes egg-app-line { from { opacity: 0; transform: translateX(-8px); } }
+.egg-app-spin { animation: egg-app-spin 24s linear infinite; }
+@keyframes egg-app-spin { to { transform: rotate(360deg); } }
+.egg-app-toast { animation: egg-app-toast-in 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both, egg-app-toast-out 300ms ease-in 3.7s forwards; }
+@keyframes egg-app-toast-in { from { opacity: 0; transform: translateY(16px) scale(0.94); } }
+@keyframes egg-app-toast-out { to { opacity: 0; transform: translateY(8px); } }
+/* God mode: the cat chases a pizza slice across the screen and catches it (3.2s, transform/opacity only) */
+.egg-app-chase-lane { position: absolute; left: 0; top: 58%; width: 100%; height: 80px; }
+.egg-app-chase-pizza, .egg-app-chase-cat, .egg-app-chase-nom { position: absolute; left: 0; will-change: transform; }
+.egg-app-chase-pizza { top: 14px; animation: egg-app-chase-pizza 3.2s cubic-bezier(0.45, 0, 0.55, 1) both; }
+@keyframes egg-app-chase-pizza {
+    0% { transform: translateX(-60px); }
+    68% { transform: translateX(72vw); opacity: 1; }
+    74% { transform: translateX(73vw) scale(0.2); opacity: 0; }
+    100% { transform: translateX(73vw) scale(0); opacity: 0; }
+}
+.egg-app-chase-spin { animation: egg-app-wobble 280ms ease-in-out infinite alternate; }
+@keyframes egg-app-wobble { from { transform: translateY(-6px) rotate(-14deg); } to { transform: translateY(4px) rotate(10deg); } }
+.egg-app-chase-cat { top: 0; animation: egg-app-chase-cat 3.2s cubic-bezier(0.45, 0, 0.55, 1) both; }
+@keyframes egg-app-chase-cat {
+    0% { transform: translateX(-160px); }
+    68% { transform: translateX(calc(72vw - 70px)); }
+    74% { transform: translateX(calc(73vw - 24px)) scale(1.2); }
+    84% { transform: translateX(calc(73vw - 24px)) scale(1); }
+    100% { transform: translateX(calc(100vw + 60px)); }
+}
+.egg-app-chase-hop { animation: egg-app-hop 240ms ease-in-out infinite alternate; }
+@keyframes egg-app-hop { from { transform: translateY(0) rotate(4deg); } to { transform: translateY(-16px) rotate(-6deg); } }
+.egg-app-chase-nom { top: -26px; transform: translateX(73vw); }
+.egg-app-chase-nom > span:first-child { display: inline-block; animation: egg-app-nom 3.2s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes egg-app-nom {
+    0%, 72% { opacity: 0; transform: translateY(10px) scale(0.4); }
+    78%, 92% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-14px) scale(1); }
+}
+.egg-app-crumb {
+    position: absolute; left: 18px; top: 40px; width: 6px; height: 6px; border-radius: 2px;
+    background: var(--color-primary);
+    animation: egg-app-crumb 3.2s ease-out both;
+}
+.egg-app-crumb:nth-child(odd) { background: var(--color-syn-kw); }
+@keyframes egg-app-crumb {
+    0%, 72% { opacity: 0; transform: rotate(calc(var(--i) * 72deg)) translateX(0); }
+    76% { opacity: 1; }
+    92%, 100% { opacity: 0; transform: rotate(calc(var(--i) * 72deg)) translateX(36px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .egg-app-pop, .egg-app-line, .egg-app-spin, .egg-app-toast, .egg-app-chase-lane * { animation: none; }
+}
+
+/* ---------- Birthday screen ---------- */
+/* June 8 (BirthdayScreen.tsx): pieces rise in, shapes turn, flames flicker (a teardrop) and leave a puff of smoke,
+   confetti falls once the last candle is out, the cat (party hat on) and the pizza slide in. Transform/opacity only. */
+.egg-bday-rise { animation: egg-bday-rise 600ms cubic-bezier(0.2, 0.8, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 110ms + 100ms); }
+@keyframes egg-bday-rise { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
+.egg-bday-spin { animation: egg-bday-spin 40s linear infinite; }
+.egg-bday-spin-rev { animation: egg-bday-spin 52s linear infinite reverse; }
+@keyframes egg-bday-spin { to { transform: rotate(360deg); } }
+.egg-bday-flame { border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; transform-origin: 50% 100%; box-shadow: 0 0 14px 4px color-mix(in srgb, var(--color-primary) 45%, transparent); animation: egg-bday-flicker 700ms ease-in-out infinite alternate; }
+@keyframes egg-bday-flicker { from { transform: scale(0.92, 1) rotate(-4deg); } to { transform: scale(1.06, 1.08) rotate(4deg); } }
+.egg-bday-smoke { animation: egg-bday-smoke 1.1s ease-out both; }
+@keyframes egg-bday-smoke { from { opacity: 1; transform: translateY(0) scaleY(0.6); } to { opacity: 0; transform: translateY(-22px) scaleY(1.4) translateX(4px); } }
+.egg-bday-candle { background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--color-on-secondary) 35%, transparent) 5px 8px); }
+.egg-bday-hat { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.egg-bday-cat { animation: egg-bday-cat 900ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms both, egg-bday-bob 1.4s ease-in-out 1.1s infinite alternate; }
+@keyframes egg-bday-cat { from { opacity: 0; transform: translateX(-60px) rotate(-20deg); } }
+@keyframes egg-bday-bob { to { transform: translateY(-6px) rotate(4deg); } }
+.egg-bday-pizza { animation: egg-bday-pizza 900ms cubic-bezier(0.34, 1.56, 0.64, 1) 350ms both, egg-bday-bob 1.6s ease-in-out 1.25s infinite alternate-reverse; }
+@keyframes egg-bday-pizza { from { opacity: 0; transform: translateX(60px) rotate(30deg); } }
+.egg-bday-confetti { opacity: 0; animation: egg-bday-confetti 2.6s cubic-bezier(0.25, 0.4, 0.5, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes egg-bday-confetti {
+    0% { opacity: 1; transform: translate(0, -20px) rotate(0); }
+    100% { opacity: 0; transform: translate(var(--x, 0), 100vh) rotate(var(--r, 360deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .egg-bday *, .egg-bday-rise { animation: none !important; }
+    .egg-bday-confetti { display: none; }
+}
+
+/* ---------- Phone easter eggs ---------- */
+/* The portfolio phone's Developer options, notification shade, "isn't responding" dialog, shortcuts and toast
+   (ide/phone/eggs.tsx, wired in PhoneShell). Layout bounds use Android's debug colours on purpose. */
+.egg-phone-bounds .phone-screen * { outline: 1px solid rgb(255 64 170 / 0.55); outline-offset: -1px; }
+.egg-phone-bounds .phone-screen :is(button, a, input, textarea, [role="switch"]) { outline-color: rgb(64 150 255 / 0.95); }
+.egg-phone-tap {
+    position: absolute; z-index: 60; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none;
+    border-radius: 9999px; background: color-mix(in srgb, var(--color-on-surface) 45%, transparent);
+    border: 2px solid color-mix(in srgb, var(--color-surface) 70%, transparent);
+    animation: egg-phone-tap 160ms ease-out both; transition: opacity 300ms, scale 300ms;
+}
+.egg-phone-tap.is-up { opacity: 0; scale: 0.6; }
+@keyframes egg-phone-tap { from { scale: 0.4; opacity: 0; } }
+.egg-phone-toast { animation: egg-phone-toast 2400ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes egg-phone-toast {
+    0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+    8%, 88% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+}
+.egg-phone-strict {
+    box-shadow: inset 0 0 0 4px var(--color-error), inset 0 0 18px 2px color-mix(in srgb, var(--color-error) 60%, transparent);
+    animation: egg-phone-strict 900ms ease-out both;
+}
+@keyframes egg-phone-strict { 0%, 100% { opacity: 0; } 15%, 45% { opacity: 1; } 30% { opacity: 0.35; } }
+.egg-phone-shade { transition: transform 360ms cubic-bezier(0.05, 0.7, 0.1, 1); }
+.egg-phone-scrim { transition: opacity 300ms ease; }
+.egg-phone-note { transition: transform 320ms cubic-bezier(0.2, 0, 0, 1), opacity 320ms ease; }
+.egg-phone-offline { animation: egg-phone-offline 360ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes egg-phone-offline { from { opacity: 0; transform: translateY(-100%); } }
+.egg-phone-fade { animation: egg-phone-fade 200ms ease both; }
+@keyframes egg-phone-fade { from { opacity: 0; } }
+.egg-phone-dialog { animation: egg-phone-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.egg-phone-popup { animation: egg-phone-pop 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes egg-phone-pop { from { opacity: 0; transform: scale(0.8); } }
+/* "Close app": the app shrinks away before relaunching */
+.egg-phone-closing { animation: egg-phone-closing 260ms cubic-bezier(0.3, 0, 0.8, 0.15) both; }
+@keyframes egg-phone-closing { to { opacity: 0; transform: scale(0.86); border-radius: 32px; } }
+@media (prefers-reduced-motion: reduce) {
+    .egg-phone-toast, .egg-phone-offline, .egg-phone-fade, .egg-phone-dialog, .egg-phone-popup, .egg-phone-tap { animation: none; }
+    .egg-phone-shade, .egg-phone-scrim, .egg-phone-note, .egg-phone-tap { transition: none; }
+    /* No flashing: the red edge just shows for a moment */
+    .egg-phone-strict { animation: egg-phone-strict-still 1200ms steps(1) both; }
+    @keyframes egg-phone-strict-still { 0% { opacity: 0.8; } 100% { opacity: 0; } }
+}

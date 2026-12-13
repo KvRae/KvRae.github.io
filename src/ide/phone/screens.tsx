@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import {
     MdCalendarToday,
@@ -30,6 +30,9 @@ import {
     MdScience,
     MdCloudQueue,
     MdGroups,
+    MdInfoOutline,
+    MdDeveloperMode,
+    MdNumbers,
 } from "react-icons/md";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import { AppIcon } from "../../components/ui.tsx";
@@ -58,6 +61,7 @@ import { usePhone } from "./nav.ts";
 import { Shape, ShapeIcon, VerifiedBadge } from "./shapes.tsx";
 import { clipTo, type Tone, TONE_CLASS, TONES } from "./tones.ts";
 import { SHAPE_NAMES, type ShapeName } from "../../utils/shapes.ts";
+import { BUILD_TAPS, buildTapToast, type Shortcut, useLongPress } from "./eggs.ts";
 
 const projectFileId = (project: Project) => `project-${pascal(project.name)}`;
 const androidApps = projects.filter(isAndroidProject);
@@ -84,6 +88,10 @@ const SKILL_ICONS: [RegExp, IconType][] = [
     [/backend|devops/i, MdCloudQueue],
     [/collab/i, MdGroups],
 ];
+/** About's Build number row: the site's latest commit */
+const head = __GIT_LOG__[0];
+const BUILD_NUMBER = head ? `kvrae.portfolio · ${head.date.slice(0, 10)} · ${head.hash}` : "kvrae.portfolio · dev build";
+
 const skillIcon = (group: string) => SKILL_ICONS.find(([re]) => re.test(group))?.[1] ?? MdCode;
 
 function ThemeToggle() {
@@ -171,34 +179,9 @@ export function HomeScreen() {
             <div key={group.id}>
             <SectionHeader>{group.title}</SectionHeader>
             <div className="phone-scroll flex snap-x gap-2 overflow-x-auto px-3 pb-1">
-                {group.apps.map((project) => {
-                    const i = androidApps.indexOf(project);
-                    const playable = runnableApp(project);
-                    return (
-                        <button
-                            key={project.name}
-                            type="button"
-                            onClick={() => open(projectFileId(project))}
-                            className="m3-state m3x-press m3x-item flex w-[124px] shrink-0 snap-start flex-col items-start rounded-[26px] bg-surface-container p-3 text-left"
-                            style={at(i)}
-                        >
-                            <span className="relative grid h-[60px] w-[60px] place-items-center">
-                                <Shape name={shapeAt(i)} className={`m3x-wiggle absolute inset-0 h-full w-full ${TONE_CLASS[toneAt(i)].fill}`} />
-                                <span className="relative">
-                                    <AppIcon name={project.name} icon={project.icon} size="sm" />
-                                </span>
-                            </span>
-                            <p className="m3x-title mt-2 w-full truncate text-[13.5px]">{project.name}</p>
-                            {playable ? (
-                                <span className="m3-label-sm mt-1 inline-flex items-center gap-0.5 rounded-full bg-tertiary-container py-0.5 pl-1 pr-2 text-on-tertiary-container">
-                                    <MdPlayArrow size={12} /> Try it here
-                                </span>
-                            ) : (
-                                <p className="m3-label-sm mt-1 w-full truncate text-on-surface-variant">{project.client ?? (project.playstore ? "On the store" : PLATFORM_LABELS[project.platform])}</p>
-                            )}
-                        </button>
-                    );
-                })}
+                {group.apps.map((project) => (
+                    <HomeAppCard key={project.name} project={project} />
+                ))}
             </div>
             </div>
             ))}
@@ -234,7 +217,89 @@ export function HomeScreen() {
                     />
                 </li>
             </ListGroup>
+
+            <AppInfo />
         </Screen>
+    );
+}
+
+/** About this app: Build number (tap it 7 times) and, once unlocked, Developer options */
+function AppInfo() {
+    const { dev, setDev, toast, openDevOptions } = usePhone();
+    const taps = useRef(0);
+    const tapBuild = () => {
+        if (dev.unlocked) return toast("No need, you are already a developer.");
+        taps.current += 1;
+        const message = buildTapToast(taps.current);
+        if (message) toast(message);
+        if (taps.current >= BUILD_TAPS) {
+            taps.current = 0;
+            setDev({ unlocked: true });
+        }
+    };
+
+    return (
+        <>
+            <SectionHeader>About this app</SectionHeader>
+            <ListGroup>
+                <li>
+                    <ListItem leading={<LeadingIcon icon={MdInfoOutline} shape="squircle" tone="secondary" />} headline="Version" supporting="1.0 · made with Kotlin on the brain" />
+                </li>
+                {/* Tapping fast here is expected, so it never counts as rage clicking */}
+                <li data-egg-calm>
+                    <ListItem leading={<LeadingIcon icon={MdNumbers} shape="cookie4" tone="primary" />} headline="Build number" supporting={<span className="block truncate">{BUILD_NUMBER}</span>} onClick={tapBuild} />
+                </li>
+                {dev.unlocked && (
+                    <li className="m3x-pop">
+                        <ListItem
+                            leading={<LeadingIcon icon={MdDeveloperMode} shape="sunny" tone="tertiary" />}
+                            headline="Developer options"
+                            supporting="Unlocked. Handle with care."
+                            trailing={<MdChevronRight size={20} />}
+                            onClick={openDevOptions}
+                        />
+                    </li>
+                )}
+            </ListGroup>
+        </>
+    );
+}
+
+/** An app on Home's rows: tap opens it, a long press shows its shortcuts */
+function HomeAppCard({ project }: { project: Project }) {
+    const { open, runApp, showCode, showShortcuts } = usePhone();
+    const i = androidApps.indexOf(project);
+    const playable = runnableApp(project);
+    const longPress = useLongPress<HTMLButtonElement>((el) => {
+        const items: Shortcut[] = [{ icon: MdInfoOutline, label: "App info", onClick: () => open(projectFileId(project)) }];
+        if (playable) items.push({ icon: MdPlayArrow, label: "Run", onClick: () => runApp(playable.id) });
+        items.push({ icon: MdCode, label: "See the code", onClick: () => showCode(projectFileId(project)) });
+        showShortcuts(el, { title: project.name, items });
+    });
+
+    return (
+        <button
+            type="button"
+            onClick={() => open(projectFileId(project))}
+            {...longPress}
+            className="m3-state m3x-press m3x-item flex w-[124px] shrink-0 snap-start select-none flex-col items-start rounded-[26px] bg-surface-container p-3 text-left [-webkit-touch-callout:none]"
+            style={at(i)}
+        >
+            <span className="relative grid h-[60px] w-[60px] place-items-center">
+                <Shape name={shapeAt(i)} className={`m3x-wiggle absolute inset-0 h-full w-full ${TONE_CLASS[toneAt(i)].fill}`} />
+                <span className="relative">
+                    <AppIcon name={project.name} icon={project.icon} size="sm" />
+                </span>
+            </span>
+            <p className="m3x-title mt-2 w-full truncate text-[13.5px]">{project.name}</p>
+            {playable ? (
+                <span className="m3-label-sm mt-1 inline-flex items-center gap-0.5 rounded-full bg-tertiary-container py-0.5 pl-1 pr-2 text-on-tertiary-container">
+                    <MdPlayArrow size={12} /> Try it here
+                </span>
+            ) : (
+                <p className="m3-label-sm mt-1 w-full truncate text-on-surface-variant">{project.client ?? (project.playstore ? "On the store" : PLATFORM_LABELS[project.platform])}</p>
+            )}
+        </button>
     );
 }
 

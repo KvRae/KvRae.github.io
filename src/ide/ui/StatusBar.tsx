@@ -41,14 +41,15 @@ const WAVE = `M0 5 Q3 1.5 6 5 ${Array.from({ length: Math.ceil(WAVE_W / 6) }, (_
  */
 function BuildRunner({ build }: { build: BuildRequest }) {
     const lines = useMemo(() => buildOutput(build.run, build.device, build.app, build.debug), [build]);
-    const duration = lines.length * BUILD_LINE_MS;
+    const lineMs = build.fast ? 0 : BUILD_LINE_MS;
+    const duration = lines.length * lineMs;
     // The step follows the build output as it streams (one line every BUILD_LINE_MS)
     const [line, setLine] = useState(0);
     useEffect(() => {
         const started = performance.now();
-        const id = window.setInterval(() => setLine(Math.min(Math.floor((performance.now() - started) / BUILD_LINE_MS), lines.length - 1)), BUILD_LINE_MS / 2);
+        const id = window.setInterval(() => setLine(lineMs ? Math.min(Math.floor((performance.now() - started) / lineMs), lines.length - 1) : lines.length - 1), Math.max(16, lineMs / 2));
         return () => window.clearInterval(id);
-    }, [lines]);
+    }, [lines, lineMs]);
     const step = lines.slice(0, line + 1).map(stepLabel).filter(Boolean).pop() ?? "Starting build";
     const pct = Math.round(((line + 1) / lines.length) * 100);
 

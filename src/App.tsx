@@ -25,6 +25,9 @@ import Overview from "./overview/Overview.tsx";
 import FeedbackDialog from "./components/FeedbackDialog.tsx";
 import { DEFAULT_DEVICE, type Device, DEVICE_BY_ID, deviceLabel } from "./ide/devices.ts";
 import WelcomeDialog, { type ViewChoice } from "./overview/WelcomeDialog.tsx";
+import { CatChase, EggToast, FridayDialog, NotFoundScreen } from "./ide/ui/AppEasterEggs.tsx";
+import { BirthdayScreen } from "./ide/ui/BirthdayScreen.tsx";
+import { confirmFriday, markBirthdaySeen, shouldAskFriday, shouldShowBirthday, useKonami } from "./utils/easterEggs.ts";
 
 const BOOTED_KEY = "kvrae-booted"; // session: splash already shown
 const FULL_CHOICES: { primary: SplashChoice; secondary?: SplashChoice } = {
@@ -43,15 +46,36 @@ const OVERVIEW_HASH = "overview";
 type LeftTool = "project" | "git" | "resources";
 type RightTool = "gradle" | "devices";
 
+/** The hash without "#", decoded (as typed if it isn't valid percent-encoding) */
+const hashName = () => {
+    const raw = window.location.hash.slice(1);
+    try {
+        return decodeURIComponent(raw);
+    } catch {
+        return raw;
+    }
+};
+
 /** "#Experience.kt" -> "experience" (deep links to a file) */
 const fileIdFromHash = () => {
-    const name = decodeURIComponent(window.location.hash.slice(1)).toLowerCase();
+    const name = hashName().toLowerCase();
     return name ? FILES.find((f) => f.name.toLowerCase() === name)?.id ?? null : null;
 };
 
 /** The portfolio app's own screens (not README, a document; not project files, which other apps launch into) */
 const isPortfolioScreen = (id: string) => !!FILE_BY_ID[id] && !FILE_BY_ID[id].previewIsDocument && !id.startsWith("project-");
 const isOverviewHash = () => window.location.hash.slice(1).toLowerCase() === OVERVIEW_HASH;
+/** "#Nope.kt": a link to a file that doesn't exist (shows the not-found screen) */
+const missingFromHash = () => {
+    const name = hashName().trim();
+    return name && !isOverviewHash() && !fileIdFromHash() ? name : null;
+};
+/** Wait until Monday: one of these, at random */
+const MONDAY_JOKES = [
+    "Wise. The bugs will still be there on Monday, well rested.",
+    "Deploy postponed to Monday. Enjoy your weekend!",
+    "Good call. Monday you will thank Friday you.",
+];
 
 /** A deep link decides the view; otherwise the last choice, otherwise the simple overview */
 const initialView = (): ViewChoice => {
@@ -61,7 +85,7 @@ const initialView = (): ViewChoice => {
 };
 
 /** First visit without a deep link: ask how they'd like to browse */
-const shouldWelcome = () => !localStorage.getItem(WELCOMED_KEY) && !isOverviewHash() && !fileIdFromHash();
+const shouldWelcome = () => !localStorage.getItem(WELCOMED_KEY) && !isOverviewHash() && !fileIdFromHash() && !missingFromHash();
 
 const shouldShowTips = () => !localStorage.getItem(TIPS_DISMISSED_KEY) && !sessionStorage.getItem(TIPS_SEEN_KEY);
 
@@ -90,9 +114,11 @@ export default function App() {
     }, [covered]);
     // Decided once on load: the hash is rewritten as soon as the app mounts
     const [needsWelcome] = useState(shouldWelcome);
+    // A link to a page that doesn't exist (#Nope.kt) shows the not-found screen until the visitor picks a view
+    const [missing, setMissing] = useState(missingFromHash);
     const [view, setView] = useState<ViewChoice>(initialView);
     const [welcomeOpen, setWelcomeOpen] = useState(() => !booting && needsWelcome);
-    const [tipsOpen, setTipsOpen] = useState(() => !booting && !welcomeOpen && view === "ide" && shouldShowTips());
+    const [tipsOpen, setTipsOpen] = useState(() => !booting && !welcomeOpen && !missing && view === "ide" && shouldShowTips());
     const [searchOpen, setSearchOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
     const openFeedback = useCallback(() => setFeedbackOpen(true), []);
@@ -154,6 +180,7 @@ export default function App() {
     const openFile = useCallback(
         (id: string) => {
             if (!FILE_BY_ID[id]) return;
+            setMissing(null);
             setOpenTabs((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]));
             setActiveId(id);
             setSelectedLine(null);
@@ -356,20 +383,28 @@ export default function App() {
         setTipsOpen(false);
     };
 
-    // The address bar follows the view and open file, so either can be shared as a link
+    // The address bar follows the view and open file, so either can be shared as a link (the broken link stays
+    // while the not-found screen shows)
     useEffect(() => {
+        if (missing) return;
         const name = view === "overview" ? OVERVIEW_HASH : activeId ? FILE_BY_ID[activeId]?.name : null;
         const url = name ? `#${encodeURIComponent(name)}` : window.location.pathname + window.location.search;
         window.history.replaceState(null, "", url);
-    }, [activeId, view]);
+    }, [activeId, view, missing]);
 
     useEffect(() => {
         const onHashChange = () => {
-            if (isOverviewHash()) return changeView("overview");
+            if (isOverviewHash()) {
+                setMissing(null);
+                return changeView("overview");
+            }
             const id = fileIdFromHash();
             if (id) {
+                setMissing(null);
                 changeView("ide");
                 navigate(id);
+            } else {
+                setMissing(missingFromHash());
             }
         };
         window.addEventListener("hashchange", onHashChange);
@@ -406,17 +441,39 @@ export default function App() {
         };
     }, [view]);
 
+    // Easter eggs: God mode (Konami code) builds instantly; a short note above the status bar; the Friday deploy check
+    const [godMode, setGodMode] = useState(false);
+    // June 8 (or ?birthday): Karam's birthday screen, once per session, after the splash
+    const [birthday, setBirthday] = useState(shouldShowBirthday);
+    const closeBirthday = useCallback(() => {
+        markBirthdaySeen();
+        setBirthday(false);
+    }, []);
+    const [chasing, setChasing] = useState(false);
+    const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+    const showToast = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
+    const [fridayRun, setFridayRun] = useState<{ target: RunApp; debug: boolean } | null>(null);
+    useKonami(() => {
+        const on = !godMode;
+        setGodMode(on);
+        showToast(on ? "God mode on: builds take 0 ms, bugs fear you" : "God mode off: builds are back to mortal speed");
+        if (on && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setChasing(true);
+    });
+
     const startBuild = useCallback(
-        (run: boolean, target: RunApp = app, debug = false) => {
+        (run: boolean, target: RunApp = app, debug = false, noFriday = false) => {
             if (status === "building") return;
+            // Running (not Make Project) on a Friday asks first, once per session; not for runs from the Profile's
+            // "Try it live", whose visitors are recruiters who didn't ask for a developer joke
+            if (run && !noFriday && shouldAskFriday()) return setFridayRun({ target, debug });
             window.clearTimeout(collapseTimer.current);
             setStatus("building");
             setBottomTab("build");
             setBottomOpen(true);
             if (debug) setDebugSession(null);
-            setBuild({ id: Date.now(), run, device: deviceLabel(device), app: target, debug });
+            setBuild({ id: Date.now(), run, device: deviceLabel(device), app: target, debug, fast: godMode });
         },
-        [status, device, app]
+        [status, device, app, godMode]
     );
     const startDebug = useCallback(() => startBuild(true, app, true), [startBuild, app]);
 
@@ -446,10 +503,10 @@ export default function App() {
     }, []);
 
     const changeApp = useCallback(
-        (next: RunApp) => {
+        (next: RunApp, noFriday = false) => {
             localStorage.setItem(APP_KEY, next.id);
             setApp(next);
-            startBuild(true, next);
+            startBuild(true, next, false, noFriday);
         },
         [startBuild]
     );
@@ -498,7 +555,7 @@ export default function App() {
                 setLaunchKey(request.id);
                 // Then the panel gets out of the way, so the emulator takes the editor's full height
                 window.clearTimeout(collapseTimer.current);
-                collapseTimer.current = window.setTimeout(() => setBottomOpen(false), RUN_COLLAPSE_DELAY);
+                collapseTimer.current = window.setTimeout(() => setBottomOpen(false), request.fast ? 0 : RUN_COLLAPSE_DELAY);
             }
         },
         [openFile]
@@ -678,7 +735,7 @@ export default function App() {
 
             {view === "overview" ? (
                 <main className="min-h-0 flex-1">
-                    <Overview onOpenInIde={openInIde} onTryApp={(id) => { changeView("ide"); changeApp(APP_BY_ID[id]); }} onFeedback={openFeedback} />
+                    <Overview onOpenInIde={openInIde} onTryApp={(id) => { changeView("ide"); changeApp(APP_BY_ID[id], true); }} onFeedback={openFeedback} />
                 </main>
             ) : (
             <>
@@ -779,6 +836,44 @@ export default function App() {
                 />
             )}
             {welcomeOpen && <WelcomeDialog onChoose={chooseView} />}
+            {missing && (
+                <NotFoundScreen
+                    name={missing}
+                    onProfile={() => {
+                        setMissing(null);
+                        changeView("overview");
+                    }}
+                    onIde={() => {
+                        setMissing(null);
+                        changeView("ide");
+                        if (shouldShowTips()) setTipsOpen(true);
+                    }}
+                />
+            )}
+            {fridayRun && (
+                <FridayDialog
+                    onShip={() => {
+                        confirmFriday();
+                        setFridayRun(null);
+                        startBuild(true, fridayRun.target, fridayRun.debug);
+                    }}
+                    onWait={() => {
+                        setFridayRun(null);
+                        showToast(MONDAY_JOKES[Math.floor(Math.random() * MONDAY_JOKES.length)]);
+                    }}
+                />
+            )}
+            {toast && <EggToast key={toast.id} message={toast.text} onDone={() => setToast(null)} />}
+            {chasing && <CatChase onDone={() => setChasing(false)} />}
+            {birthday && !booting && !missing && !welcomeOpen && (
+                <BirthdayScreen
+                    onClose={closeBirthday}
+                    onWish={() => {
+                        closeBirthday();
+                        openFeedback();
+                    }}
+                />
+            )}
             {feedbackOpen && (
                 <FeedbackDialog
                     // Match the page underneath: the Overview's chosen theme, dark in the IDE
