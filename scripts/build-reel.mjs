@@ -1,7 +1,11 @@
-// Records the intro reel (src/reel) to public/intro.mp4: 1920×1080, H.264 video with its Opus soundtrack.
+// Records the intro reel (src/reel) to public/intro.mp4: 1920×1080, H.264 video with an AAC soundtrack.
 // `npm run reel`. It starts Vite, opens index.html?reel-export in headless Chrome, seeks the reel frame by frame,
 // screenshots each frame and has Chrome's own encoder (WebCodecs) build the MP4, so it needs nothing but Chrome
 // (CHROME_PATH to override).
+// Chrome on Linux can only encode the soundtrack as Opus, which many players can't play inside an MP4 (QuickTime,
+// Safari on Mac and iPhone, phone galleries, LinkedIn and WhatsApp uploads: the video plays silent). So the
+// soundtrack is then converted to AAC with ffmpeg if it's installed, else GStreamer (gst-launch-1.0 with avenc_aac);
+// the video is copied as is. With neither, the Opus file is kept and a warning says so.
 //
 // Options:
 //   --fps 30            frame rate
@@ -10,8 +14,8 @@
 //   --out path          output file (default public/intro.mp4)
 //   --stills 1,4.5,12   only save those moments (seconds) as PNGs in --stills-dir (default .reel-stills/), to check
 //                       frames without encoding
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -156,8 +160,44 @@ try {
         const bytes = Buffer.from(b64, "base64");
         mkdirSync(dirname(out), { recursive: true });
         writeFileSync(out, bytes);
+        if (audio) toAac(out);
         console.log(`\nWrote ${out} (${(bytes.length / 1e6).toFixed(1)} MB, ${duration.toFixed(1)} s, ${Math.round((Date.now() - began) / 1000)} s to render)`);
     }
 } finally {
     await cleanup();
+}
+
+/** Converts the MP4's Opus soundtrack to AAC in place (see the note at the top); the video is copied untouched */
+function toAac(file) {
+    const tmp = `${file}.aac.mp4`;
+    const has = (cmd, args) => {
+        try {
+            execFileSync(cmd, args, { stdio: "pipe" });
+            return true;
+        } catch {
+            return false;
+        }
+    };
+    try {
+        if (has("ffmpeg", ["-version"])) {
+            execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", file, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp], { stdio: "inherit" });
+        } else if (has("gst-inspect-1.0", ["avenc_aac"])) {
+            execFileSync(
+                "gst-launch-1.0",
+                ["-q", "filesrc", `location=${file}`, "!", "qtdemux", "name=d",
+                    "d.video_0", "!", "queue", "!", "h264parse", "!", "mp4mux", "name=m", "faststart=true", "!", "filesink", `location=${tmp}`,
+                    "d.audio_0", "!", "queue", "!", "opusparse", "!", "opusdec", "!", "audioconvert", "!", "audioresample", "!", "audio/x-raw,rate=48000,channels=2",
+                    "!", "avenc_aac", "bitrate=192000", "!", "aacparse", "!", "queue", "!", "m."],
+                { stdio: "inherit" },
+            );
+        } else {
+            console.warn("\nNo ffmpeg or GStreamer AAC encoder found: the soundtrack stays Opus, which some players can't play.");
+            return;
+        }
+        renameSync(tmp, file);
+        console.log("\nSoundtrack converted to AAC.");
+    } catch (e) {
+        rmSync(tmp, { force: true });
+        console.warn(`\nCouldn't convert the soundtrack to AAC (${e.message}); keeping Opus.`);
+    }
 }
