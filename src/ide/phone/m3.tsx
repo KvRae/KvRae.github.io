@@ -23,11 +23,13 @@ interface ScreenProps {
     actions?: ReactNode;
     fab?: { icon: IconType; label: string; onClick: () => void };
     snackbar?: ReactNode;
+    /** Drawn behind the content (e.g. Home's wallpaper); the top app bar stays clear over it until the content scrolls */
+    backdrop?: ReactNode;
     children: ReactNode;
 }
 
 /** Scaffold: top app bar (tints when content scrolls under it), scrolling content, optional extended FAB. */
-export function Screen({ title, variant = "large", subtitle, onBack, actions, fab, snackbar, children }: ScreenProps) {
+export function Screen({ title, variant = "large", subtitle, onBack, actions, fab, snackbar, backdrop, children }: ScreenProps) {
     const [scrollTop, setScrollTop] = useState(0);
     const onScroll = (e: UIEvent<HTMLDivElement>) => setScrollTop(e.currentTarget.scrollTop);
     const scrolled = scrollTop > 2;
@@ -35,10 +37,11 @@ export function Screen({ title, variant = "large", subtitle, onBack, actions, fa
 
     return (
         <div className="relative flex h-full flex-col bg-surface text-on-surface">
+            {backdrop}
             <div className="phone-scroll relative flex-1 overflow-y-auto overflow-x-hidden" onScroll={onScroll}>
                 <header
                     className={`sticky top-0 z-20 flex h-12 items-center gap-1 px-1 transition-colors duration-200 ${
-                        scrolled ? "bg-surface-container" : "bg-surface"
+                        scrolled ? "bg-surface-container" : backdrop ? "bg-transparent" : "bg-surface"
                     }`}
                 >
                     {onBack ? (

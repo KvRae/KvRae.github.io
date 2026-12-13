@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MdAirplanemodeActive, MdBatteryFull, MdDoNotDisturbOn, MdSignalCellularAlt, MdWifi, MdHome, MdMail, MdOutlineHome, MdOutlineMail, MdOutlineRateReview, MdOutlineWork, MdRateReview, MdWork } from "react-icons/md";
 import { RiToolsFill, RiToolsLine } from "react-icons/ri";
 import PhoneMockup from "../../components/PhoneMockup.tsx";
@@ -13,6 +13,10 @@ import { type PhoneNav, PhoneNavContext, type PhoneTab } from "./nav.ts";
 import { screenScale } from "../../utils/screenScale.ts";
 import { type DevOptions, loadDev, loadQs, type QuickSettings, RAGE_TAPS, RAGE_WINDOW_MS, reducedMotion, saveDev, saveQs, type ShortcutMenu, STRICT_JOKES } from "./eggs.ts";
 import { AnrDialog, DeveloperOptionsScreen, NotificationShade, OfflineBanner, ShortcutsPopup, type ShortcutsAt, StrictFlash, Toast } from "./eggs.tsx";
+import { loadWallpaper, ROLE_NAMES, saveWallpaper, swatchFromSeed, wallpaperById, wallpaperScheme } from "./you.ts";
+import { ThemeBurst, WallpaperSheet } from "./you.tsx";
+import { PredictiveBack } from "./back.tsx";
+import { unlock } from "../../utils/achievements.ts";
 
 const NAV_ITEMS: NavItem[] = [
     { tab: "home", label: "Home", icon: MdOutlineHome, activeIcon: MdHome },
@@ -80,6 +84,8 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
     /* ---------- Easter eggs (eggs.ts / eggs.tsx) ---------- */
 
     const screenRef = useRef<HTMLDivElement>(null);
+    const pageRef = useRef<HTMLDivElement>(null);
+    const devRef = useRef<HTMLDivElement>(null);
 
     // Toast: one at a time, the newest wins
     const [toastMsg, setToastMsg] = useState<{ text: string; id: number } | null>(null);
@@ -174,6 +180,7 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
     // Quick settings (notification shade)
     const [qs, setQsState] = useState<QuickSettings>(loadQs);
     const setQs = useCallback((patch: Partial<QuickSettings>) => {
+        if (patch.airplane) unlock("airplane");
         setQsState((q) => {
             const next = { ...q, ...patch };
             saveQs(next);
@@ -201,7 +208,10 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
             window.removeEventListener("pointerup", up);
             window.removeEventListener("pointercancel", up);
             setShadePull(null);
-            if (!dragging || pull > 40) setShadeOpen(true);
+            if (!dragging || pull > 40) {
+                setShadeOpen(true);
+                unlock("shade");
+            }
         };
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", up);
@@ -242,6 +252,7 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
             if (taps.length >= RAGE_TAPS) {
                 taps = [];
                 setAnr(true);
+                unlock("anr");
             }
         };
         screen.addEventListener("pointerdown", onDown, true);
@@ -273,12 +284,50 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
         const left = Math.min(Math.max((a.left - s.left) / scale, 8), screen.offsetWidth - width - 8);
         const below = (a.bottom - s.top) / scale + 6;
         const height = 40 + menu.items.length * 44;
+        unlock("long-press");
         setShortcuts(
             below + height < screen.offsetHeight - 24
                 ? { menu, left, top: below }
                 : { menu, left, bottom: screen.offsetHeight - (a.top - s.top) / scale + 6 }
         );
     }, []);
+
+    /* ---------- Material You (you.ts / you.tsx) ---------- */
+
+    const [wallpaper, setWallpaper] = useState(loadWallpaper);
+    const [wallpaperOpen, setWallpaperOpen] = useState(false);
+    const openWallpaper = useCallback(() => setWallpaperOpen(true), []);
+    const [burst, setBurst] = useState<{ x: number; y: number; radius: number; color: string; id: number } | null>(null);
+
+    // The wallpaper's scheme goes on the screen as the role variables (registered in index.css, so they cross-fade)
+    useLayoutEffect(() => {
+        const screen = screenRef.current;
+        if (!screen) return;
+        const scheme = wallpaperScheme(wallpaper, theme);
+        for (const role of ROLE_NAMES) {
+            if (scheme) screen.style.setProperty(`--color-${role}`, scheme[role]);
+            else screen.style.removeProperty(`--color-${role}`);
+        }
+    }, [wallpaper, theme]);
+
+    const pickWallpaper = (id: string, e: ReactMouseEvent<HTMLElement>) => {
+        if (id === wallpaper) return;
+        setWallpaper(id);
+        saveWallpaper(id);
+        unlock("material-you");
+        const screen = screenRef.current;
+        if (!screen || reducedMotion()) return;
+        // The new colour spreads from the tapped wallpaper (keyboard: from its centre)
+        const scale = screenScale(screen);
+        const s = screen.getBoundingClientRect();
+        const r = e.currentTarget.getBoundingClientRect();
+        const x = ((e.clientX || r.left + r.width / 2) - s.left) / scale;
+        const y = ((e.clientY || r.top + r.height / 2) - s.top) / scale;
+        const w = screen.offsetWidth;
+        const h = screen.offsetHeight;
+        const radius = Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y)) * 1.1;
+        setBurst((b) => ({ x, y, radius, color: swatchFromSeed(wallpaperById(id).seed)[0], id: (b?.id ?? 0) + 1 }));
+    };
 
     const showCodeRef = useRef(onShowCode);
     useEffect(() => {
@@ -300,8 +349,10 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
             setDev,
             openDevOptions,
             showShortcuts,
+            wallpaper,
+            openWallpaper,
         }),
-        [onOpen, tab, theme, toggleTheme, onFeedback, onRunApp, showCode, toast, dev, setDev, openDevOptions, showShortcuts]
+        [onOpen, tab, theme, toggleTheme, onFeedback, onRunApp, showCode, toast, dev, setDev, openDevOptions, showShortcuts, wallpaper, openWallpaper]
     );
 
     const statusIcons = (
@@ -322,7 +373,7 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
     return (
         <PhoneNavContext.Provider value={nav}>
             <PhoneMockup
-                themeClass={theme === "dark" ? "m3-dark" : "m3-light"}
+                themeClass={`${theme === "dark" ? "m3-dark" : "m3-light"} phone-you-scope`}
                 onPointerDown={(e) => {
                     spawnRipple(e);
                     startDragScroll(e);
@@ -332,6 +383,8 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
                         <StrictFlash flash={strictFlash} />
                         <NotificationShade open={shadeOpen} pull={shadePull} onClose={() => setShadeOpen(false)} qs={qs} setQs={setQs} />
                         {shortcuts && <ShortcutsPopup at={shortcuts} onDismiss={() => setShortcuts(null)} />}
+                        {wallpaperOpen && <WallpaperSheet onPick={pickWallpaper} onClose={() => setWallpaperOpen(false)} />}
+                        {burst && <ThemeBurst key={burst.id} x={burst.x} y={burst.y} radius={burst.radius} color={burst.color} onDone={() => setBurst(null)} />}
                         {anr && <AnrDialog onCloseApp={closeApp} onWait={() => setAnr(false)} />}
                         {toastMsg && <Toast key={toastMsg.id} message={toastMsg.text} />}
                         {launching && (
@@ -359,12 +412,27 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
                     onAnimationEnd={(e) => e.target === e.currentTarget && closing && finishClose()}
                 >
                     {qs.airplane && <OfflineBanner />}
-                    <div key={screenKey} className={`relative min-h-0 flex-1 ${detail ? "m3-slide-in" : "m3-fade-through"}`}>
-                        {children}
-                        {devOpen && (
-                            <div className="m3-slide-in absolute inset-0 z-30" data-egg-calm>
-                                <DeveloperOptionsScreen onBack={closeDevOptions} />
+                    {/* Stage: the screen's layer (which predictive back shrinks) over what it goes back to */}
+                    <div className="relative isolate min-h-0 flex-1">
+                        <div ref={pageRef} className="absolute inset-0 z-[1]">
+                            <div key={screenKey} className={`relative h-full ${detail ? "m3-slide-in" : "m3-fade-through"}`}>
+                                {children}
+                                {devOpen && (
+                                    <div ref={devRef} className="absolute inset-0 z-30">
+                                        <div className="m3-slide-in h-full" data-egg-calm>
+                                            <DeveloperOptionsScreen onBack={closeDevOptions} />
+                                        </div>
+                                    </div>
+                                )}
                             </div>
+                        </div>
+                        {(detail || devOpen) && (
+                            <PredictiveBack
+                                target={() => (devOpen ? devRef.current : pageRef.current)}
+                                peekTitle={devOpen ? null : TAB_TITLE[tab]}
+                                onBack={devOpen ? closeDevOptions : () => onOpen(TAB_FILE[tab])}
+                                resetKey={`${screenKey}|${devOpen}`}
+                            />
                         )}
                     </div>
                 </div>

@@ -57,7 +57,7 @@ export function ToolStripe({ side, top, bottom, className = "" }: { side: "left"
 }
 
 /** Tool window header: title, optional extra, and the hide button */
-function Header({ title, children, onHide }: { title: string; children?: ReactNode; onHide: () => void }) {
+export function Header({ title, children, onHide }: { title: string; children?: ReactNode; onHide: () => void }) {
     return (
         <div className="flex h-10 shrink-0 items-center gap-2 px-3 text-[13px] font-semibold">
             <span>{title}</span>

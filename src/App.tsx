@@ -9,7 +9,6 @@ import { DeviceManagerPanel, GitPanel, GradlePanel, ResourcePanel, type StripeIt
 import { FiActivity, FiDownload, FiFolder, FiHelpCircle, FiImage, FiList, FiMessageSquare, FiRotateCcw, FiSmartphone, FiTerminal, FiTool } from "react-icons/fi";
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
 import { about, resumeFileName, resumeUrl } from "./utils/content.ts";
-import { MdDevices } from "react-icons/md";
 import { VscDebugAlt, VscGitCommit, VscSymbolStructure } from "react-icons/vsc";
 import { codeLines, type DebugSession, defaultBreakpoint } from "./ide/debug.ts";
 import Editor, { type ViewMode } from "./ide/ui/Editor.tsx";
@@ -28,7 +27,17 @@ import WelcomeDialog, { type ViewChoice } from "./overview/WelcomeDialog.tsx";
 import { CatChase, EggToast, FridayDialog, NotFoundScreen } from "./ide/ui/AppEasterEggs.tsx";
 import { BirthdayScreen } from "./ide/ui/BirthdayScreen.tsx";
 import DebugDuck from "./ide/ui/DebugDuck.tsx";
+import { TOAST_EVENT } from "./utils/toast.ts";
 import { confirmFriday, markBirthdaySeen, shouldAskFriday, shouldShowBirthday, useKonami } from "./utils/easterEggs.ts";
+import Screensaver from "./ide/ui/Screensaver.tsx";
+import PipWindow from "./components/PipWindow.tsx";
+import PrintResume from "./components/PrintResume.tsx";
+import { useTabMissesYou } from "./utils/tabTitle.ts";
+import { clockTime, markLateNightGreeted, shouldGreetLateNight } from "./utils/lateNight.ts";
+import { unlock } from "./utils/achievements.ts";
+import AchievementToast from "./components/AchievementToast.tsx";
+import AchievementsPanel from "./ide/ui/AchievementsPanel.tsx";
+import { MdDevices, MdEmojiEvents } from "react-icons/md";
 
 const BOOTED_KEY = "kvrae-booted"; // session: splash already shown
 const FULL_CHOICES: { primary: SplashChoice; secondary?: SplashChoice } = {
@@ -45,7 +54,7 @@ const RUN_COLLAPSE_DELAY = 900;
 const OVERVIEW_HASH = "overview";
 
 type LeftTool = "project" | "git" | "resources";
-type RightTool = "gradle" | "devices";
+type RightTool = "gradle" | "devices" | "achievements";
 
 /** The hash without "#", decoded (as typed if it isn't valid percent-encoding) */
 const hashName = () => {
@@ -105,6 +114,8 @@ function useIsDesktop() {
 
 export default function App() {
     const isDesktop = useIsDesktop();
+    // While the tab is in the background its title and favicon ask the visitor to come back
+    useTabMissesYou();
 
     const [booting, setBooting] = useState(() => !sessionStorage.getItem(BOOTED_KEY));
     // True while the splash fully covers the app: its animations pause until the launch reveal starts
@@ -213,6 +224,11 @@ export default function App() {
     // Switching views plays the splash's launch for the mode being opened: its shape grows from where the visitor
     // clicked and fills the screen (gold with a build for the IDE, paper with a résumé card for the profile), the view
     // changes underneath, then a circle opens onto it. Not while the splash covers the page, nor with reduced motion.
+    // Picture-in-picture: the running app follows the visitor to the Profile, unless they close it (until the next
+    // switch to the Profile or the next launch)
+    const [pipHidden, setPipHidden] = useState(false);
+    const mainRef = useRef<HTMLElement>(null);
+    const pipArea = useCallback(() => mainRef.current?.getBoundingClientRect() ?? null, []);
     const viewRef = useRef(view);
     const bootingRef = useRef(booting);
     useEffect(() => {
@@ -237,6 +253,8 @@ export default function App() {
     const changeView = useCallback((next: ViewChoice) => {
         localStorage.setItem(VIEW_KEY, next);
         setSearchOpen(false);
+        if (next === "overview") setPipHidden(false);
+        if (next !== viewRef.current && !bootingRef.current) unlock("two-sides");
         const animate =
             next !== viewRef.current && !bootingRef.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         viewRef.current = next;
@@ -275,6 +293,7 @@ export default function App() {
             setTipsOpen(false);
             setFeedbackOpen(false);
             setWelcomeOpen(false);
+            unlock("rewind");
             setClosing({ x, y, r: Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) });
         },
         [booting, closing]
@@ -453,10 +472,27 @@ export default function App() {
     const [chasing, setChasing] = useState(false);
     const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
     const showToast = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
+    // toast() from utils/toast.ts, for components that don't have showToast
+    useEffect(() => {
+        const onToast = (e: Event) => showToast((e as CustomEvent<string>).detail);
+        window.addEventListener(TOAST_EVENT, onToast);
+        return () => window.removeEventListener(TOAST_EVENT, onToast);
+    }, [showToast]);
+    // Late at night (00:00 to 04:59, or ?latenight), the IDE asks once per session
+    useEffect(() => {
+        if (view !== "ide" || booting || welcomeOpen || missing || !shouldGreetLateNight()) return;
+        const id = window.setTimeout(() => {
+            markLateNightGreeted();
+            unlock("night-owl");
+            showToast(`It's ${clockTime()}. Ship it or sleep?`);
+        }, 1600);
+        return () => window.clearTimeout(id);
+    }, [view, booting, welcomeOpen, missing, showToast]);
     const [fridayRun, setFridayRun] = useState<{ target: RunApp; debug: boolean } | null>(null);
     useKonami(() => {
         const on = !godMode;
         setGodMode(on);
+        unlock("god-mode");
         showToast(on ? "God mode on: builds take 0 ms, bugs fear you" : "God mode off: builds are back to mortal speed");
         if (on && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setChasing(true);
     });
@@ -522,6 +558,7 @@ export default function App() {
             finishedRef.current = request.id;
             setFinishedBuild(request.id);
             setStatus("success");
+            if (request.run) setPipHidden(false);
             // "Launching" the app opens the profile in its preview
             if (request.run && request.debug) {
                 // Debug: launch, then pause on the first breakpoint of the file being looked at (the app's launch file
@@ -548,9 +585,12 @@ export default function App() {
                 });
                 setBottomTab("debug");
                 setBottomOpen(true);
+                unlock("it-runs");
+                if (line) unlock("breakpoint");
             } else if (request.run) {
                 const launched = request.app ?? DEFAULT_APP;
                 setRunningApp(launched.id);
+                unlock("it-runs");
                 openFile(launched.launchFile);
                 setMode((m) => (m === "code" ? "split" : m));
                 setLaunchKey(request.id);
@@ -593,6 +633,14 @@ export default function App() {
 
     const activeFile = activeId ? FILE_BY_ID[activeId] : null;
 
+    // The screensaver waits for a quiet IDE: nothing covering it, no dialog, no build
+    const screensaverOn =
+        view === "ide" && !booting && !covered && !closing && !rewinding && !viewSwap && !searchOpen && !tipsOpen && !welcomeOpen &&
+        !feedbackOpen && !missing && !fridayRun && !birthday && !chasing && status !== "building";
+    // What the picture-in-picture window shows: the portfolio on the screen it was on, another app on its launch file
+    const pipFile =
+        runningApp === DEFAULT_APP.id ? FILE_BY_ID[activeId && isPortfolioScreen(activeId) ? activeId : "about"] : runningApp ? FILE_BY_ID[APP_BY_ID[runningApp].launchFile] : null;
+
     const toggleLeft = (tool: LeftTool) => {
         const opening = leftTool !== tool;
         setLeftTool(opening ? tool : null);
@@ -611,6 +659,12 @@ export default function App() {
         setBottomOpen(true);
     };
     const hideLeft = () => setLeftTool(null);
+    // The Profile's "easter eggs found" chip: the IDE with the trophy panel open
+    const openAchievements = () => {
+        changeView("ide");
+        setRightTool("achievements");
+        if (window.innerWidth < 1280) setLeftTool(null);
+    };
     const hideRight = () => setRightTool(null);
 
     const leftItems: StripeItem[] = [
@@ -628,6 +682,7 @@ export default function App() {
     const rightItems: StripeItem[] = [
         { id: "gradle", label: "Gradle", icon: VscSymbolStructure, active: rightTool === "gradle", onClick: () => toggleRight("gradle") },
         { id: "devices", label: "Device Manager", icon: MdDevices, active: rightTool === "devices", onClick: () => toggleRight("devices") },
+        { id: "achievements", label: "Achievements", icon: MdEmojiEvents, active: rightTool === "achievements", onClick: () => toggleRight("achievements") },
         {
             id: "running",
             label: mode === "code" ? "Running Devices: show the emulator" : "Running Devices: hide the emulator",
@@ -677,6 +732,7 @@ export default function App() {
         a.href = resumeUrl;
         a.download = resumeFileName;
         a.click();
+        unlock("for-the-files");
     };
     const drawerTop = [...leftItems, ...rightItems.filter((i) => i.id !== "running")];
     const drawerBottom = [
@@ -702,6 +758,8 @@ export default function App() {
                     if (!isDesktop) closeDrawer();
                 }}
             />
+        ) : rightTool === "achievements" ? (
+            <AchievementsPanel onHide={hideRight} />
         ) : (
             <DeviceManagerPanel onHide={hideRight} device={device} onChange={changeDevice} />
         );
@@ -735,8 +793,8 @@ export default function App() {
             />
 
             {view === "overview" ? (
-                <main className="min-h-0 flex-1">
-                    <Overview onOpenInIde={openInIde} onTryApp={(id) => { changeView("ide"); changeApp(APP_BY_ID[id], true); }} onFeedback={openFeedback} />
+                <main ref={mainRef} className="min-h-0 flex-1">
+                    <Overview onOpenInIde={openInIde} onTryApp={(id) => { changeView("ide"); changeApp(APP_BY_ID[id], true); }} onFeedback={openFeedback} onAchievements={openAchievements} />
                 </main>
             ) : (
             <>
@@ -856,6 +914,7 @@ export default function App() {
                 <FridayDialog
                     onShip={() => {
                         confirmFriday();
+                        unlock("friday");
                         setFridayRun(null);
                         startBuild(true, fridayRun.target, fridayRun.debug);
                     }}
@@ -865,6 +924,30 @@ export default function App() {
                     }}
                 />
             )}
+            {view === "overview" && runningApp && launchKey > 0 && !pipHidden && !viewSwap && !booting && pipFile && (
+                <PipWindow
+                    app={runningApp}
+                    device={device}
+                    launchKey={launchKey}
+                    file={pipFile}
+                    ctx={{ onOpen: openInIde, onRun: () => changeView("ide"), onFeedback: openFeedback }}
+                    onRunApp={(id) => {
+                        changeView("ide");
+                        changeApp(APP_BY_ID[id], true);
+                    }}
+                    onShowCode={(id) => {
+                        openInIde(id);
+                        setMode("split");
+                    }}
+                    onBackToIde={() => changeView("ide")}
+                    onClose={() => setPipHidden(true)}
+                    area={pipArea}
+                />
+            )}
+            <Screensaver enabled={screensaverOn} />
+            {/* Ctrl/Cmd+P: only this clean résumé prints (egg2-print in index.css) */}
+            <PrintResume />
+            <AchievementToast onContact={contact} />
             {toast && <EggToast key={toast.id} message={toast.text} onDone={() => setToast(null)} />}
             {chasing && <CatChase onDone={() => setChasing(false)} />}
             {birthday && !booting && !missing && !welcomeOpen && (

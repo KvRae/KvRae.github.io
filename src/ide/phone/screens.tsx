@@ -62,6 +62,8 @@ import { Shape, ShapeIcon, VerifiedBadge } from "./shapes.tsx";
 import { clipTo, type Tone, TONE_CLASS, TONES } from "./tones.ts";
 import { SHAPE_NAMES, type ShapeName } from "../../utils/shapes.ts";
 import { BUILD_TAPS, buildTapToast, type Shortcut, useLongPress } from "./eggs.ts";
+import { WallpaperBackdrop } from "./you.tsx";
+import { unlock } from "../../utils/achievements.ts";
 
 const projectFileId = (project: Project) => `project-${pascal(project.name)}`;
 const androidApps = projects.filter(isAndroidProject);
@@ -101,8 +103,15 @@ function ThemeToggle() {
 
 /* ---------- Home (About.kt) ---------- */
 
+/** Presses on these keep their own behaviour; a long press anywhere else on Home opens Wallpaper & style */
+const HOME_LONG_PRESS_IGNORE = "button, a, input, textarea, select, label, [role=button], [role=switch]";
+
 export function HomeScreen() {
-    const { open } = usePhone();
+    const { open, openWallpaper } = usePhone();
+    const wallpaperPress = useLongPress<HTMLDivElement>(() => {
+        window.getSelection()?.removeAllRanges();
+        openWallpaper();
+    }, { ignore: HOME_LONG_PRESS_IGNORE });
     const stats = [
         [`${yearsOfExperience}+`, "Years"],
         [String(storeAppCount), "My apps on stores"],
@@ -113,7 +122,8 @@ export function HomeScreen() {
     const { real, bind } = useAvatarSwap();
 
     return (
-        <Screen title="KvRae" variant="center" actions={<ThemeToggle />} fab={{ icon: MdOutlineMail, label: "Contact me", onClick: () => open("manifest") }}>
+        <div className="h-full [-webkit-touch-callout:none]" data-home-wallpaper-press {...wallpaperPress}>
+        <Screen title="KvRae" variant="center" actions={<ThemeToggle />} backdrop={<WallpaperBackdrop />} fab={{ icon: MdOutlineMail, label: "Contact me", onClick: () => open("manifest") }}>
             <div className={`avatar-tint relative flex flex-col items-center px-4 text-center ${real ? "android-tint" : ""}`}>
                 {/* Shapes floating around the portrait */}
                 <Shape name="flower" className="m3x-float absolute left-5 top-4 h-7 w-7 fill-tertiary-container" style={at(0)} />
@@ -220,6 +230,7 @@ export function HomeScreen() {
 
             <AppInfo />
         </Screen>
+        </div>
     );
 }
 
@@ -235,6 +246,7 @@ function AppInfo() {
         if (taps.current >= BUILD_TAPS) {
             taps.current = 0;
             setDev({ unlocked: true });
+            unlock("developer");
         }
     };
 

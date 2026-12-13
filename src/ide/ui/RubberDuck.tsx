@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { unlock } from "../../utils/achievements.ts";
 
 /** Rubber duck debugging: explain the bug to the duck, the duck quacks, you find the bug yourself. */
 
@@ -81,6 +82,7 @@ export default function RubberDuck() {
                     /* private mode: the counter just won't stick */
                 }
                 setSolved(next);
+                unlock("duck-talk");
                 add({ who: "done", text: "✓ Bug understood. You solved it yourself while explaining. Classic." });
             });
         });

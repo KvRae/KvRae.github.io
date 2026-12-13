@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Shape } from "../phone/shapes.tsx";
 import { CatHead } from "./AppEasterEggs.tsx";
 import slice from "../../assets/cursors/slice.svg";
+import { unlock } from "../../utils/achievements.ts";
 
 const CANDLES = 3;
 /** Confetti cycles through the M3 roles, so it follows the scheme */
@@ -30,6 +31,9 @@ export function BirthdayScreen({ onClose, onWish }: { onClose: () => void; onWis
     useEffect(() => () => timers.current.forEach(clearTimeout), []);
     // The main button moves from "blow" to "continue": keep it focused
     useEffect(() => primary.current?.focus(), [out]);
+    useEffect(() => {
+        if (out) unlock("birthday");
+    }, [out]);
 
     const blow = (i: number) => setLit((l) => l.map((v, j) => (j === i ? false : v)));
     const blowAll = () => {

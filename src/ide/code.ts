@@ -76,6 +76,11 @@ export function aboutCode(): Line[] {
         arg(1, "openToWork", t.num(true)),
         arg(1, "passionate", t.num(true)),
         [t.p(")")],
+        [],
+        // Joke lint targets (ide/lint.ts underlines them)
+        [t.kw("private val "), t.prop("sleep"), t.p(" = "), t.num(0)],
+        [t.kw("private val "), t.prop("coffee"), t.p(" = "), t.num(42), t.p(" "), t.cmt("// cups per sprint")],
+        [t.kw("private fun "), t.fn("mood"), t.p("() = "), t.kw("if"), t.p(" (coffee > 0) "), t.str("shipping"), t.p(" "), t.kw("else"), t.p(" "), t.str("rebooting")],
         ...preview("AboutPreview", [[indent(1), t.fn("HomeScreen"), t.p("("), t.prop("developer"), t.p(" = karam)")]]),
     ];
 }
@@ -96,6 +101,8 @@ export function experienceCode(): Line[] {
             [indent(1), t.p("),")],
         ]),
         [t.p(")")],
+        [],
+        [t.kw("private fun "), t.fn("weekend"), t.p("(): "), t.type("Nothing"), t.p(" = "), t.fn("TODO"), t.p("("), t.str("after the release"), t.p(")")],
         ...preview("ExperiencePreview", [
             [indent(1), t.fn("ExperienceScreen"), t.p(" {")],
             [indent(2), t.fn("items"), t.p("(experience) { job "), t.kw("->"), t.p(" "), t.fn("ExpandableJobItem"), t.p("(job) }")],
@@ -172,6 +179,8 @@ export function gradleCode(): Line[] {
         [t.p("}")],
         [],
         [t.fn("dependencies"), t.p(" {")],
+        [indent(1), t.cmt("// teh essentials")],
+        [],
         ...profile.skills.flatMap((group, i): Line[] => [
             ...(i > 0 ? [[] as Line] : []),
             [indent(1), t.cmt(`// ${group.group}`)],

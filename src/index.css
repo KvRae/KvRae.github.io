@@ -2190,8 +2190,8 @@ html[data-theme-swap] * { transition: none !important; }
 /* DebugDuck.tsx: while a debug session runs, a rubber duck springs in at the editor's corner on a turning cookie
    shape inside a turning sunny outline, bobs on a scrolling wave, hops at each stop (Web Animations) and pops away
    at the end. Speech bubbles rise in. Transform and opacity only. */
-.debug-duck { animation: debug-duck-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: 100% 100%; }
-@keyframes debug-duck-in { from { opacity: 0; transform: translateY(40px) scale(0.3) rotate(-30deg); } }
+.debug-duck { animation: debug-duck-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: 0% 100%; }
+@keyframes debug-duck-in { from { opacity: 0; transform: translateY(40px) scale(0.3) rotate(30deg); } }
 .debug-duck-leave { animation: debug-duck-out 320ms cubic-bezier(0.4, 0, 1, 1) forwards; }
 @keyframes debug-duck-out { to { opacity: 0; transform: translateY(24px) scale(0.4) rotate(20deg); } }
 .debug-duck-shape { animation: debug-duck-spin 18s linear infinite; }
@@ -2201,9 +2201,338 @@ html[data-theme-swap] * { transition: none !important; }
 @keyframes debug-duck-wave { to { transform: translateX(-50%); } }
 .debug-duck-bob { animation: debug-duck-bob 2.2s ease-in-out infinite alternate; transform-origin: 50% 90%; }
 @keyframes debug-duck-bob { from { transform: translateY(1px) rotate(-5deg); } to { transform: translateY(-3px) rotate(5deg); } }
-.debug-duck-bubble { animation: debug-duck-say 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: 100% 100%; }
+.debug-duck-bubble { animation: debug-duck-say 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: 0% 100%; }
 @keyframes debug-duck-say { from { opacity: 0; transform: translateY(10px) scale(0.6); } }
 @media (prefers-reduced-motion: reduce) {
     .debug-duck, .debug-duck *, .debug-duck-leave { animation: none !important; }
     .debug-duck-leave { opacity: 0; }
+}
+
+/* ---------- Editor and terminal jokes ---------- */
+/* Code view (Editor.tsx CodeView, ui/CodeJokes.tsx, ui/CodeContextMenu.tsx, ReadmePreview): joke lint warnings as
+   wavy underlines with an inspection tooltip (CSS content, so copying code never picks it up), the warnings count,
+   the merge-conflict tints after `git merge`, and the right-click menu. */
+.egg-ed-warn {
+    position: relative;
+    text-decoration: underline wavy var(--color-syn-tag);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    border-radius: 2px;
+    outline: none;
+}
+.egg-ed-warn:focus-visible { background: color-mix(in srgb, var(--color-syn-tag) 18%, transparent); }
+.egg-ed-warn::after {
+    content: "⚠ " attr(data-tip);
+    position: absolute;
+    left: 0;
+    top: calc(100% + 4px);
+    z-index: 20;
+    width: max-content;
+    max-width: 22rem;
+    padding: 4px 8px;
+    border: 1px solid var(--color-ide-border);
+    border-radius: 6px;
+    background: var(--color-ide-panel);
+    color: var(--color-ide-text);
+    font: 500 12.5px/1.4 var(--font-sans);
+    font-style: normal;
+    text-indent: 0;
+    white-space: normal;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-3px);
+    transition: opacity 120ms ease, transform 120ms ease, visibility 0s 120ms;
+}
+.egg-ed-warn:hover::after, .egg-ed-warn:focus::after {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+}
+.egg-ed-badge { color: var(--color-syn-tag); background: color-mix(in srgb, var(--color-ide-bg) 85%, transparent); }
+/* Merge highlight: the current side in the string green, the incoming side in the function blue */
+.egg-ed-current { background: color-mix(in srgb, var(--color-syn-str) 16%, transparent); }
+.egg-ed-incoming { background: color-mix(in srgb, var(--color-syn-fn) 16%, transparent); }
+.egg-ed-marker { background: color-mix(in srgb, var(--color-ide-gutter) 22%, transparent); color: var(--color-ide-muted); }
+.egg-ed-marker-current { background: color-mix(in srgb, var(--color-syn-str) 30%, transparent); }
+.egg-ed-marker-incoming { background: color-mix(in srgb, var(--color-syn-fn) 30%, transparent); }
+.egg-ed-menu { animation: egg-ed-menu-in 110ms ease-out both; transform-origin: 0 0; }
+@keyframes egg-ed-menu-in { from { opacity: 0; transform: scale(0.97) translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+    .egg-ed-menu { animation: none; }
+    .egg-ed-warn::after { transition: none; transform: none; }
+}
+
+/* ---------- App features round 2 ---------- */
+/* Late-night cat (CatCursor.tsx, html time 00:00–04:59 or ?latenight): heavy lids that lift when it gets curious and
+   a slow yawn now and then. Hidden unless .cat-sprite[data-sleepy]. */
+.egg2-cat-lids, .egg2-cat-yawn { opacity: 0; transform-box: fill-box; }
+.egg2-cat-lids { transform-origin: 50% 0%; }
+.egg2-cat-yawn { transform-origin: 50% 0%; transform: scale(0); }
+.cat-sprite[data-sleepy] .egg2-cat-lids { opacity: 1; transition: opacity 200ms, transform 200ms; }
+.cat-sprite[data-sleepy][data-state="idle"] .egg2-cat-lids { animation: egg2-cat-droop 9s ease-in-out infinite; }
+.cat-sprite[data-sleepy][data-state="idle"] .egg2-cat-yawn { animation: egg2-cat-yawn 9s ease-in-out infinite; }
+.cat-sprite[data-sleepy][data-state="idle"] .cat-pose { animation-duration: 4.4s; }
+.cat-sprite[data-sleepy][data-state="curious"] .egg2-cat-lids { opacity: 0; transform: translateY(-1px) scaleY(0.4); }
+@keyframes egg2-cat-droop { 0%, 76%, 100% { transform: scaleY(1); } 82%, 92% { transform: scaleY(1.45); } }
+@keyframes egg2-cat-yawn { 0%, 76%, 100% { opacity: 0; transform: scale(0); } 82%, 92% { opacity: 1; transform: scale(1); } }
+
+/* Screensaver (ide/ui/Screensaver.tsx): fades in over the IDE, the logo's position is written per frame. */
+.egg2-saver { background: rgba(8, 8, 10, 0.94); animation: egg2-fade-in 900ms ease both; transition: opacity 280ms ease; }
+.egg2-saver.is-leaving { opacity: 0; }
+.egg2-saver > div:first-child { will-change: transform; filter: drop-shadow(0 0 18px color-mix(in srgb, currentColor 40%, transparent)); transition: color 200ms; }
+.egg2-saver-still { opacity: 0.35; }
+.egg2-saver-hint { color: rgba(255, 255, 255, 0.35); animation: egg2-fade-in 600ms ease 2s both; }
+.egg2-saver-spark {
+    position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 2px; pointer-events: none;
+    animation: egg2-spark 900ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes egg2-spark {
+    from { opacity: 1; transform: translate(0, 0) rotate(0) scale(1.2); }
+    to { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(220deg) scale(0.3); }
+}
+.egg2-saver-note {
+    position: absolute; left: 50%; bottom: 64px; padding: 10px 16px; border-radius: 16px; pointer-events: none;
+    background: var(--color-inverse-surface); color: var(--color-inverse-on-surface); font-size: 13.5px; font-weight: 600;
+    animation: egg2-note 2600ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes egg2-note {
+    0% { opacity: 0; transform: translate(-50%, 12px) scale(0.92); }
+    10%, 85% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, 0); }
+}
+@keyframes egg2-fade-in { from { opacity: 0; } }
+
+/* Picture-in-picture (components/PipWindow.tsx): the emulator scaled down without its header, on the window's colour */
+.egg2-pip-stage > div { background: transparent; }
+.egg2-pip-stage > div > div:first-child { display: none; }
+.egg2-pip[data-dragging] { transition: none !important; }
+.egg2-pip[data-dragging] > div { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.3); }
+
+@media (prefers-reduced-motion: reduce) {
+    .egg2-saver, .egg2-saver-hint, .egg2-saver-note, .egg2-saver-spark { animation: none; }
+    .egg2-saver-spark { display: none; }
+}
+
+/* Printing (Ctrl/Cmd+P, either view): only the résumé (components/PrintResume.tsx), ATS style on A4 */
+.egg2-print { display: none; }
+@media print {
+    @page { size: A4; margin: 10mm 14mm; }
+    html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+    body > :not(#root) { display: none !important; }
+    #root > * { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; }
+    #root > * > :not(.egg2-print) { display: none !important; }
+    .egg2-print {
+        display: block !important; font-family: Lato, Calibri, Arial, Helvetica, sans-serif; font-size: 9.3pt; line-height: 1.21; color: #111;
+        print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    }
+    .egg2-print * { margin: 0; padding: 0; }
+    .egg2-print a { color: inherit; text-decoration: none; }
+    .egg2-print header { text-align: center; padding-bottom: 6px; }
+    .egg2-print h1 { font-size: 21pt; font-weight: 700; letter-spacing: 0.01em; }
+    .egg2-print-title { font-size: 11.5pt; margin-top: 1px; }
+    .egg2-print-contact { margin-top: 4px; font-size: 9pt; color: #222; }
+    .egg2-print-sep { color: #777; }
+    .egg2-print section { margin-top: 7px; }
+    .egg2-print h2 { font-size: 10.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #111; padding-bottom: 1px; margin-bottom: 5px; }
+    .egg2-print h3 { font-size: 10pt; font-weight: 700; }
+    .egg2-print-kind { font-weight: 400; }
+    .egg2-print-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .egg2-print-date { font-size: 9.2pt; white-space: nowrap; }
+    .egg2-print-meta { font-size: 9pt; color: #333; }
+    .egg2-print-lead { font-style: italic; color: #222; margin-top: 1px; }
+    .egg2-print-entry { break-inside: avoid; margin-bottom: 5px; }
+    .egg2-print ul { margin-top: 1px; list-style: none; }
+    .egg2-print li { margin-top: 1px; padding-left: 11px; text-indent: -8px; }
+    .egg2-print li::before { content: "• "; }
+    .egg2-print-tech { margin-top: 2px; font-size: 9.2pt; }
+    .egg2-print-skill { margin-top: 2px; }
+}
+
+/* ---------- Phone: Material You and predictive back ---------- */
+
+/* The rest of the phone's colour roles, registered like the ones above, so a wallpaper's scheme (set on the screen by
+   PhoneShell, generated in ide/phone/you.ts) and the light/dark switch cross-fade every surface, text and shape */
+@property --color-secondary { syntax: "<color>"; inherits: true; initial-value: #d3c6a1; }
+@property --color-on-secondary { syntax: "<color>"; inherits: true; initial-value: #383016; }
+@property --color-tertiary { syntax: "<color>"; inherits: true; initial-value: #acd0a9; }
+@property --color-on-tertiary { syntax: "<color>"; inherits: true; initial-value: #1a3a1d; }
+@property --color-surface { syntax: "<color>"; inherits: true; initial-value: #15130b; }
+@property --color-surface-container-lowest { syntax: "<color>"; inherits: true; initial-value: #100e07; }
+@property --color-surface-container-low { syntax: "<color>"; inherits: true; initial-value: #1e1b13; }
+@property --color-surface-container { syntax: "<color>"; inherits: true; initial-value: #222017; }
+@property --color-surface-container-high { syntax: "<color>"; inherits: true; initial-value: #2d2a21; }
+@property --color-surface-container-highest { syntax: "<color>"; inherits: true; initial-value: #38352b; }
+@property --color-surface-bright { syntax: "<color>"; inherits: true; initial-value: #3c392f; }
+@property --color-on-surface { syntax: "<color>"; inherits: true; initial-value: #e8e2d4; }
+@property --color-on-surface-variant { syntax: "<color>"; inherits: true; initial-value: #cdc6b4; }
+@property --color-outline { syntax: "<color>"; inherits: true; initial-value: #969080; }
+@property --color-outline-variant { syntax: "<color>"; inherits: true; initial-value: #4b4739; }
+@property --color-inverse-surface { syntax: "<color>"; inherits: true; initial-value: #e8e2d4; }
+@property --color-inverse-on-surface { syntax: "<color>"; inherits: true; initial-value: #333027; }
+@property --color-inverse-primary { syntax: "<color>"; inherits: true; initial-value: #6d5e00; }
+/* The screen keeps the device switch's own glide (.device-screen above) */
+.device-screen.phone-you-scope {
+    --phone-you-ease: 700ms cubic-bezier(0.2, 0, 0, 1);
+    transition: width 550ms cubic-bezier(0.2, 0, 0, 1), height 550ms cubic-bezier(0.2, 0, 0, 1), border-radius 550ms cubic-bezier(0.2, 0, 0, 1),
+        padding 550ms cubic-bezier(0.2, 0, 0, 1), background-color 300ms,
+        --color-primary var(--phone-you-ease),
+        --color-on-primary var(--phone-you-ease),
+        --color-primary-container var(--phone-you-ease),
+        --color-on-primary-container var(--phone-you-ease),
+        --color-secondary var(--phone-you-ease),
+        --color-on-secondary var(--phone-you-ease),
+        --color-secondary-container var(--phone-you-ease),
+        --color-on-secondary-container var(--phone-you-ease),
+        --color-tertiary var(--phone-you-ease),
+        --color-on-tertiary var(--phone-you-ease),
+        --color-tertiary-container var(--phone-you-ease),
+        --color-on-tertiary-container var(--phone-you-ease),
+        --color-surface var(--phone-you-ease),
+        --color-surface-container-lowest var(--phone-you-ease),
+        --color-surface-container-low var(--phone-you-ease),
+        --color-surface-container var(--phone-you-ease),
+        --color-surface-container-high var(--phone-you-ease),
+        --color-surface-container-highest var(--phone-you-ease),
+        --color-surface-bright var(--phone-you-ease),
+        --color-on-surface var(--phone-you-ease),
+        --color-on-surface-variant var(--phone-you-ease),
+        --color-outline var(--phone-you-ease),
+        --color-outline-variant var(--phone-you-ease),
+        --color-inverse-surface var(--phone-you-ease),
+        --color-inverse-on-surface var(--phone-you-ease),
+        --color-inverse-primary var(--phone-you-ease);
+}
+/* Home's wallpaper fades into the surface below the hero, so lists and cards keep their contrast */
+.phone-you-wall {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 28%, transparent 78%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 28%, transparent 78%);
+    animation: phone-you-wall-in 700ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes phone-you-wall-in { from { opacity: 0; transform: scale(1.06); } }
+.phone-you-scrim { animation: phone-you-fade 240ms ease both; }
+@keyframes phone-you-fade { from { opacity: 0; } }
+.phone-you-sheet { animation: phone-you-sheet-in 420ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes phone-you-sheet-in { from { transform: translateY(100%); } }
+/* The new seed colour spreading from the tapped wallpaper in a turning sunny shape */
+.phone-you-burst { animation: phone-you-burst 900ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes phone-you-burst {
+    from { transform: scale(0) rotate(-45deg); opacity: 0.55; }
+    55% { opacity: 0.3; }
+    to { transform: scale(1) rotate(20deg); opacity: 0; }
+}
+
+/* Predictive back: the arrow chip at the left edge turns primary once a release would go back */
+.phone-back-chip {
+    background: var(--color-surface-container-highest);
+    color: var(--color-on-surface);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.phone-back-chip.is-ready { background: var(--color-primary); color: var(--color-on-primary); }
+.phone-back-chip svg { transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.phone-back-chip.is-ready svg { transform: scale(1.15); }
+@media (prefers-reduced-motion: reduce) {
+    .device-screen.phone-you-scope { transition: none; }
+    .phone-you-wall, .phone-you-scrim, .phone-you-sheet, .phone-you-burst { animation: none; }
+    .phone-you-burst { display: none; }
+}
+
+/* ---------- Achievements ---------- */
+/* The unlock card (components/AchievementToast.tsx): springs up at the bottom centre, the badge pops and turns in,
+   a ring of sparks bursts from it once; leaving sinks and fades. The celebration rains confetti behind its card. */
+.ach-toast {
+    animation: ach-toast-in 520ms cubic-bezier(0.34, 1.45, 0.64, 1) both;
+}
+.ach-toast-leave {
+    animation: ach-toast-out 320ms cubic-bezier(0.3, 0, 0.8, 0.15) forwards;
+}
+@keyframes ach-toast-in {
+    from { opacity: 0; transform: translateY(-28px) scale(0.86); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes ach-toast-out {
+    to { opacity: 0; transform: translateY(-18px) scale(0.94); }
+}
+.ach-toast-badge {
+    animation: ach-badge-pop 700ms cubic-bezier(0.34, 1.6, 0.64, 1) 120ms both;
+}
+@keyframes ach-badge-pop {
+    from { transform: scale(0.2) rotate(-120deg); }
+    to { transform: none; }
+}
+.ach-spark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin: -3px;
+    border-radius: 2px;
+    background: var(--color-primary);
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) scale(0.4);
+    animation: ach-spark 760ms cubic-bezier(0.2, 0, 0, 1) calc(260ms + var(--i) * 18ms) both;
+}
+.ach-spark:nth-child(even) { background: var(--color-tertiary); border-radius: 999px; }
+@keyframes ach-spark {
+    0% { opacity: 0; transform: rotate(var(--a)) translateY(-14px) scale(0.4); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(var(--a)) translateY(-44px) scale(1) rotate(90deg); }
+}
+
+/* The trophy panel (ide/ui/AchievementsPanel.tsx): segments of the progress bar fill in a wave */
+.ach-seg {
+    transition: background-color 400ms cubic-bezier(0.2, 0, 0, 1) calc(var(--i) * 12ms);
+}
+.ach-card {
+    animation: ach-card-in 360ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes ach-card-in {
+    from { opacity: 0; transform: translateY(6px); }
+}
+
+/* Everything found */
+.ach-celebrate {
+    animation: ach-fade 260ms ease-out both;
+}
+@keyframes ach-fade {
+    from { opacity: 0; }
+}
+.ach-celebrate-card {
+    animation: ach-toast-in 640ms cubic-bezier(0.34, 1.45, 0.64, 1) 120ms both;
+}
+.ach-celebrate-sun {
+    animation: ach-turn 18s linear infinite;
+}
+@keyframes ach-turn {
+    to { transform: rotate(360deg); }
+}
+.ach-confetti {
+    position: absolute;
+    top: -16px;
+    width: 9px;
+    height: 14px;
+    animation: ach-confetti 2.8s cubic-bezier(0.3, 0.2, 0.6, 1) var(--d) 2 both;
+}
+@keyframes ach-confetti {
+    from { transform: translate(0, 0) rotate(0); opacity: 1; }
+    to { transform: translate(var(--x), 110vh) rotate(var(--r)); opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ach-toast,
+    .ach-toast-leave,
+    .ach-celebrate,
+    .ach-celebrate-card,
+    .ach-card {
+        animation-duration: 1ms;
+        animation-delay: 0ms;
+    }
+    .ach-toast-badge,
+    .ach-celebrate-sun { animation: none; }
+    .ach-spark,
+    .ach-confetti { display: none; }
+    .ach-seg { transition: none; }
 }

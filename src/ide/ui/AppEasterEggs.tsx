@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import slice from "../../assets/cursors/slice.svg";
 import { shapePath } from "../../utils/shapes.ts";
+import { unlock } from "../../utils/achievements.ts";
 
 /* App-level easter eggs (rendered inside the app root, so they follow the view's pointer):
    the Friday deploy check, the page-not-found screen, God mode's toast and the cat chasing a pizza slice. */
@@ -95,6 +96,7 @@ const activityName = (name: string) =>
 
 export function NotFoundScreen({ name, onProfile, onIde }: { name: string; onProfile: () => void; onIde: () => void }) {
     const activity = activityName(name);
+    useEffect(() => unlock("not-found"), []);
     const trace = [
         `android.content.ActivityNotFoundException: Unable to find explicit activity class {tech.kvrae/${activity}};`,
         "    have you declared this activity in your AndroidManifest.xml?",

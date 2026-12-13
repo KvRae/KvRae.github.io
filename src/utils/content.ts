@@ -3,6 +3,7 @@ import experienceData from "../data/experience.json";
 import testimonialsData from "../data/testimonials.json";
 import profileData from "../data/profile.json";
 import toolsData from "../data/tools.json";
+import { unlock } from "./achievements.ts";
 
 export interface Experience {
     logoUrl: string;
@@ -60,6 +61,7 @@ export const downloadResume = () => {
     a.href = resumeUrl;
     a.download = resumeFileName;
     a.click();
+    unlock("for-the-files");
 };
 
 export const currentRole = experience.find((e) => /present/i.test(e.period));

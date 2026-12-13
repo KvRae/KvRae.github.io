@@ -1,4 +1,5 @@
 import { about, resumeUrl } from "./content.ts";
+import { installConsoleAchievements } from "./achievements.ts";
 
 // An original ginger cat head (the Profile view's pointer, in ASCII), with a speech line beside it
 const CAT = [
@@ -15,6 +16,7 @@ const MONO = "font-family: 'Fira Code', ui-monospace, monospace;";
 /** A hello for anyone who opens the browser's DevTools: the cat, where to find the résumé and code, and two hints. */
 export function consoleGreeting() {
     if (typeof console === "undefined") return;
+    installConsoleAchievements();
     const resume = new URL(resumeUrl, window.location.href).href;
     console.log(`%c${CAT}`, `${MONO} color: #F2963A; font-size: 12px; line-height: 1.35; font-weight: 700;`);
     console.log(
@@ -33,5 +35,11 @@ export function consoleGreeting() {
         `${MONO} color: #6aab73;`,
         "color: #bcbec4;",
         `${MONO} color: #F4CE14; font-weight: 700;`
+    );
+    console.log(
+        "%cHunting easter eggs? Type %cachievements()%c to see which ones you've found.",
+        "color: #bcbec4;",
+        `${MONO} color: #F4CE14; font-weight: 700;`,
+        "color: #bcbec4;"
     );
 }

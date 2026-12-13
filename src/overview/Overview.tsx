@@ -43,6 +43,7 @@ import {
     MdCloudQueue,
     MdGroups,
     MdOutlineArchitecture,
+    MdEmojiEvents,
 } from "react-icons/md";
 import { RiToolsFill, RiToolsLine } from "react-icons/ri";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
@@ -59,6 +60,7 @@ import { Shape, ShapeDefs, ShapeIcon, VerifiedBadge } from "../ide/phone/shapes.
 import { clipTo, type Tone, TONE_CLASS, TONES } from "../ide/phone/tones.ts";
 import { SHAPE_NAMES, type ShapeName } from "../utils/shapes.ts";
 import { coverRadius, shapeKeyframes } from "../utils/shapeReveal.ts";
+import { ACHIEVEMENT_TOTAL, unlock, unlockedCount, useAchievements } from "../utils/achievements.ts";
 
 // The intro reel loads only when someone opens it
 const ReelDialog = lazy(() => import("../reel/ReelDialog.tsx"));
@@ -69,6 +71,8 @@ interface OverviewProps {
     /** Switch to the IDE and launch an app's live demo on the virtual phone */
     onTryApp: (id: AppId) => void;
     onFeedback: () => void;
+    /** Switch to the IDE with the Achievements tool window open */
+    onAchievements: () => void;
 }
 
 const THEME_KEY = "kvrae-overview-theme";
@@ -783,7 +787,7 @@ function Contact({ onSnack }: { onSnack: (message: string) => void }) {
 /* ---------- Page ---------- */
 
 /** Plain-language, one-page summary for non-technical visitors in Material 3: no code, no IDE concepts. */
-export default function Overview({ onOpenInIde, onTryApp, onFeedback }: OverviewProps) {
+export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievements }: OverviewProps) {
     const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
     const [active, setActive] = useState<SectionId>("about");
     const [scrolled, setScrolled] = useState(false);
@@ -842,7 +846,12 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
         if (!root) return;
         const io = new IntersectionObserver(
             (entries) => {
-                for (const entry of entries) if (entry.isIntersecting) setActive((entry.target as HTMLElement).dataset.section as SectionId);
+                for (const entry of entries) {
+                    if (!entry.isIntersecting) continue;
+                    const section = (entry.target as HTMLElement).dataset.section as SectionId;
+                    setActive(section);
+                    if (section === "contact") unlock("whole-story");
+                }
             },
             { root, rootMargin: "-30% 0px -65% 0px" }
         );
@@ -924,6 +933,7 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
                         <M3Button className="ov-nudge relative mt-5 !h-12 !text-base" onClick={() => onOpenInIde("readme")}>
                             Open Developer mode <MdArrowForward size={18} className="ov-nudge-arrow" />
                         </M3Button>
+                        <AchievementsChip onClick={onAchievements} />
                     </footer>
                 </div>
             </div>
@@ -969,5 +979,25 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
                 </div>
             )}
         </div>
+    );
+}
+
+/** The footer's trophy chip: how many easter eggs this visitor has found; opens the list in Developer mode */
+function AchievementsChip({ onClick }: { onClick: () => void }) {
+    const count = unlockedCount(useAchievements());
+    return (
+        <p className="relative mt-4">
+            <button
+                type="button"
+                onClick={onClick}
+                data-achievements-chip
+                className="m3-state ov-press inline-flex h-9 items-center gap-2 rounded-full border border-outline-variant pl-1.5 pr-4 text-sm font-medium text-on-surface-variant"
+            >
+                <ShapeIcon icon={MdEmojiEvents} shape="sunny" tone="primary" size={26} />
+                <span>
+                    <span className="font-bold tabular-nums text-on-surface">{count}/{ACHIEVEMENT_TOTAL}</span> easter eggs found
+                </span>
+            </button>
+        </p>
     );
 }

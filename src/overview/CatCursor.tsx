@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { arriveIn, leave, pointer, popIn } from "../utils/cursorSwap.ts";
+import { isLateNight } from "../utils/lateNight.ts";
 
 // The sprite is drawn at 36px; the head is tilted so its left ear points up-left, and that ear's tip is the hotspot.
 const HOT_X = 5;
@@ -30,7 +31,8 @@ const FUR = "url(#cat-fur)";
  * bap with impact lines; on disabled controls it turns grumpy (ears flat, squinting, trembling, a no badge). Text
  * fields keep the text cursor. Each change of mood pops it in; switching from the IDE flips the pizza away and the cat
  * in where the mouse is (cursorSwap.ts). Position is written straight to the DOM per move; the moods are CSS
- * (.cat-sprite[data-state], cat-* in index.css).
+ * (.cat-sprite[data-state], cat-* in index.css). Late at night (00:00 to 04:59, or ?latenight) it is sleepy
+ * (data-sleepy: heavy lids that lift when it gets curious, and a slow yawn now and then; egg2-cat-* in index.css).
  */
 export default function CatCursor() {
     const ref = useRef<HTMLDivElement>(null);
@@ -41,6 +43,13 @@ export default function CatCursor() {
         const root = document.documentElement;
         root.setAttribute("data-cat-live", "");
         const swap = el.querySelector(".cat-swap");
+        // Sleepy after midnight: checked now and every minute (the page may stay open past 5 am)
+        const sleepy = () => {
+            if (isLateNight()) el.dataset.sleepy = "";
+            else delete el.dataset.sleepy;
+        };
+        sleepy();
+        const sleepyTimer = window.setInterval(sleepy, 60_000);
 
         let hover: CatState = "idle";
         let pressed = false;
@@ -117,6 +126,7 @@ export default function CatCursor() {
             leave(el);
             root.removeAttribute("data-cat-live");
             clearTimeout(releaseTimer);
+            clearInterval(sleepyTimer);
             window.removeEventListener("pointermove", onMove, true);
             window.removeEventListener("pointerdown", onDown, true);
             window.removeEventListener("pointerup", onUp, true);
@@ -165,8 +175,19 @@ export default function CatCursor() {
                                     <circle cx="-3.3" cy="-1.1" r=".6" fill="#fff" />
                                     <circle cx="4.3" cy="-1.1" r=".6" fill="#fff" />
                                 </g>
+                                {/* Late at night: heavy lids over the eyes (lifted when curious) */}
+                                <g className="egg2-cat-lids">
+                                    <path d="M-5.7 -0.2 Q-5.6 -3.1 -3.8 -3.1 Q-2 -3.1 -1.9 -0.2 Z" fill="#F7A34A" />
+                                    <path d="M1.9 -0.2 Q2 -3.1 3.8 -3.1 Q5.6 -3.1 5.7 -0.2 Z" fill="#F7A34A" />
+                                    <path d="M-5.6 -0.3 Q-3.8 0.5 -2 -0.3 M2 -0.3 Q3.8 0.5 5.6 -0.3" fill="none" stroke={INK} strokeWidth=".8" strokeLinecap="round" />
+                                </g>
                                 <path d="M-1 2.6 L1 2.6 L0 3.7 Z" fill="#E5607A" stroke={INK} strokeWidth=".55" strokeLinejoin="round" />
                                 <path d="M-1.6 4.6 Q-.8 5.6 0 4.4 Q.8 5.6 1.6 4.6" fill="none" stroke={INK} strokeWidth=".7" strokeLinecap="round" />
+                                {/* …and a slow yawn now and then */}
+                                <g className="egg2-cat-yawn">
+                                    <ellipse cx="0" cy="6.2" rx="1.9" ry="2.4" fill="#8A2B3A" stroke={INK} strokeWidth=".6" />
+                                    <ellipse cx="0" cy="7.6" rx="1.2" ry=".8" fill="#F7A1B0" />
+                                </g>
                                 <g stroke={INK} strokeWidth=".5" strokeLinecap="round" opacity=".75">
                                     <path d="M-4.6 4.2 L-13 3.2" /><path d="M-4.6 5.4 L-12.6 6.6" />
                                     <path d="M4.6 4.2 L13 3.2" /><path d="M4.6 5.4 L12.6 6.6" />

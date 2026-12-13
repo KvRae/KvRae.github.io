@@ -114,7 +114,7 @@ const LONG_PRESS_SLOP = 8; // phone px of movement that cancels the hold
  * Long press with pointer events (touch, pen and mouse): fires after a ~450 ms hold, cancelled by moving (so drag
  * scrolling still works) or lifting. The click that ends a long press is swallowed; a normal tap still clicks.
  */
-export function useLongPress<T extends HTMLElement>(onLongPress: (el: T) => void) {
+export function useLongPress<T extends HTMLElement>(onLongPress: (el: T, at: { x: number; y: number }) => void, options?: { ignore?: string }) {
     const timer = useRef(0);
     const start = useRef<{ x: number; y: number } | null>(null);
     const fired = useRef(false);
@@ -127,15 +127,19 @@ export function useLongPress<T extends HTMLElement>(onLongPress: (el: T) => void
     return {
         onPointerDown: (e: PointerEvent<T>) => {
             fired.current = false;
-            if (e.button !== 0) return;
-            start.current = { x: e.clientX, y: e.clientY };
-            const el = e.currentTarget;
             window.clearTimeout(timer.current);
+            start.current = null;
+            if (e.button !== 0) return;
+            // Presses on these (e.g. buttons with their own long press) are left alone
+            if (options?.ignore && (e.target as Element).closest(options.ignore)) return;
+            const at = { x: e.clientX, y: e.clientY };
+            start.current = at;
+            const el = e.currentTarget;
             timer.current = window.setTimeout(() => {
                 start.current = null;
                 fired.current = true;
                 navigator.vibrate?.(12);
-                onLongPress(el);
+                onLongPress(el, at);
             }, LONG_PRESS_MS);
         },
         onPointerMove: (e: PointerEvent<T>) => {

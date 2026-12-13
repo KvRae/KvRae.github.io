@@ -1,6 +1,7 @@
 import { DEFAULT_APP, type RunApp } from "./apps.ts";
 import { experience, profile, testimonials } from "../utils/content.ts";
 import { FILES } from "./files.tsx";
+import { clockTime, isLateNight } from "../utils/lateNight.ts";
 
 export type LogLevel = "V" | "D" | "I" | "W" | "E";
 
@@ -29,7 +30,8 @@ const span = (months: number) => (months < 12 ? `${months} months` : months === 
 
 /**
  * Career events from the content files, oldest first. On the same day a job's wrap-up comes before the next one's
- * start, and the current job adds a milestone every 6 months, so the log ends on where things stand now.
+ * start, and the current job adds a milestone every 6 months, so the log ends on where things stand now. Late at night
+ * (00:00 to 04:59, or ?latenight) a last warning notes the time of the "commit".
  */
 export function careerLog(now = new Date()): LogEntry[] {
     const entries: { at: Date; order: number; entry: Omit<LogEntry, "date"> }[] = [];
@@ -67,9 +69,13 @@ export function careerLog(now = new Date()): LogEntry[] {
         if (at) entries.push({ at, order: 2, entry: { level: "D", tag: "Feedback", message: `“${tm.message}” · ${tm.name}` } });
     }
 
-    return entries
+    const log: LogEntry[] = entries
         .sort((a, b) => a.at.getTime() - b.at.getTime() || a.order - b.order)
         .map(({ at, entry }) => ({ ...entry, date: fmt(at) }));
+    if (isLateNight(now)) {
+        log.push({ date: fmt(now), level: "W", tag: "Commit", message: `Committed at ${clockTime(now)}. Please review carefully in the morning.` });
+    }
+    return log;
 }
 
 const kotlinFiles = FILES.filter((f) => f.lang === "kotlin").length;

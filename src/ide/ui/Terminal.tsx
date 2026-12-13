@@ -3,6 +3,8 @@ import { about, currentRole, downloadResume, experience, profile, resumeFileName
 import { APP_GROUPS } from "../../utils/projects.ts";
 import { FILES } from "../files.tsx";
 import { type AppId, APPS } from "../apps.ts";
+import { startMergeConflict } from "../mergeConflict.ts";
+import { ACHIEVEMENT_TOTAL, achievementLines, unlock, unlockedCount } from "../../utils/achievements.ts";
 
 interface TerminalProps {
     onOpen: (fileId: string) => void;
@@ -40,6 +42,7 @@ const HELP = `Available commands:
   search            Open Search Everywhere
   feedback          Tell me what you think of this site
   intro             Replay the loading screen
+  achievements      Easter eggs found so far
   ./gradlew build   Build the app
   run [app]         Build and launch an app: run app, run easy-kitchen
   clear             Clear the terminal
@@ -120,6 +123,14 @@ const blameLines = (file: string) => `${file ? `Blaming ${file}…\n` : ""}^c0ff
 ^c0ffee2 (the intern 2026-04-01 09:13) Thread.sleep(500) // fixes the race condition (probably)
 The intern did their best. Everyone was the intern once.`;
 
+/** git merge (any branch): always the same conflict, in README.md */
+const mergeSteps = (): Step[] => [
+    { wait: 350, entry: out("Auto-merging README.md") },
+    { wait: 450, entry: out("CONFLICT (content): Merge conflict in README.md", "err") },
+    { wait: 300, entry: out("Automatic merge failed; fix conflicts and then commit the result.") },
+    { wait: 400, entry: out("Opening README.md: pick a side (or both).", "dim") },
+];
+
 const VIM_HINTS = [
     "E492: Not an editor command",
     "E37: No write since last change (add ! to override)",
@@ -179,6 +190,7 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
         const v = raw.trim();
         if ([":q!", ":qa!", ":wq", ":x", ":wq!", "ZZ", "ZQ"].includes(v)) {
             setMode({ kind: "shell" });
+            unlock("vim");
             const tries = m.tries + 1;
             return [out(`You escaped vim in ${stuckFor(m.since)}, on try ${tries}. Some people never do.`, "ok")];
         }
@@ -255,6 +267,11 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
                 return [{ kind: "err", text: "Try: ./gradlew build" }];
             case "clear":
                 return "clear";
+            case "achievements":
+            case "trophies": {
+                const lines = achievementLines().map((l) => `${l.done ? "✓" : "🔒"} ${l.title.padEnd(26)} ${l.text}`);
+                return [out(`${unlockedCount()}/${ACHIEVEMENT_TOTAL} easter eggs found\n`, "ok"), out(lines.join("\n")), out("\nThe Achievements tool window (right stripe) has them too.", "dim")];
+            }
             // ---- Easter eggs (left out of HELP on purpose) ----
             case "sudo":
                 if (!arg) return [out("usage: sudo <command>   (hint: sudo hire karam)", "err")];
@@ -263,17 +280,34 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
             case "rm":
                 if (/(^|\s)-(rf|fr|r\s+-f|f\s+-r)\b/.test(arg) && /(^|\s)(\/|\/\*|\*|~)$/.test(arg)) {
                     setShake(true);
+                    unlock("kernel-panic");
                     stream(rmSteps(), () => setShake(false));
                     return [];
                 }
                 return [out("rm: this is a portfolio, there's nothing here to throw away.", "err")];
             case "git":
-                if (args[0]?.toLowerCase() === "blame") return [out(blameLines(args.slice(1).join(" ")))];
-                return [out("git: only blame is installed here. Try git blame (the Git tool window has the real log).", "err")];
+                if (args[0]?.toLowerCase() === "blame") {
+                    unlock("blame");
+                    return [out(blameLines(args.slice(1).join(" ")))];
+                }
+                if (args[0]?.toLowerCase() === "merge") {
+                    // README.md falls into a conflict until a side is accepted (ide/mergeConflict.ts)
+                    stream(mergeSteps(), () => {
+                        startMergeConflict();
+                        unlock("merge");
+                        onOpen("readme");
+                    });
+                    return [];
+                }
+                return [out("git: only blame and merge are installed here. Try git blame (the Git tool window has the real log).", "err")];
             case "coffee":
+                unlock("teapot");
                 return [out(TEAPOT)];
             case "brew":
-                if (/coffee/i.test(arg)) return [out(TEAPOT)];
+                if (/coffee/i.test(arg)) {
+                    unlock("teapot");
+                    return [out(TEAPOT)];
+                }
                 return [out("brew: only coffee is on tap. Try brew coffee.", "err")];
             case "vim":
             case "vi":
@@ -287,13 +321,14 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
                 return [out(`${cmd.toLowerCase()}: real devs use… whatever works for them. (vim is installed too, if you're feeling brave.)`)];
             case "npm":
                 if (/^(i|install|ci|add)\b/i.test(arg)) {
-                    stream(npmSteps());
+                    stream(npmSteps(), () => unlock("npm"));
                     return [];
                 }
                 return [out("npm: try npm install, and bring snacks.", "err")];
             case "exit":
             case "logout":
             case "quit":
+                unlock("no-escape");
                 return [out("There's no escape. Try the Profile button in the toolbar instead.")];
             default:
                 return [{ kind: "err", text: `Command not found: ${cmd}. Type help for the list.` }];
@@ -309,7 +344,10 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
             // The password is never echoed nor kept in history; any password goes
             setMode({ kind: "shell" });
             setEntries((prev) => [...prev, { kind: "in", prompt: SUDO_PROMPT, text: "" }]);
-            if (/^hire\s+(karam|kvrae|me|him)\b/i.test(mode.command)) stream(hireSteps(), () => onOpen("manifest"));
+            if (/^hire\s+(karam|kvrae|me|him)\b/i.test(mode.command)) {
+                unlock("root-recruiter");
+                stream(hireSteps(), () => onOpen("manifest"));
+            }
             else setEntries((prev) => [...prev, out(`recruiter is not in the sudoers file. This incident will be reported… to nobody.\nTry: sudo hire karam`, "err")]);
             return;
         }

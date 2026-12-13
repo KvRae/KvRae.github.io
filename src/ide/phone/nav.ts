@@ -22,6 +22,10 @@ export interface PhoneNav {
     openDevOptions: () => void;
     /** Long-press shortcuts popup, anchored to an element on the screen */
     showShortcuts: (anchor: HTMLElement, menu: ShortcutMenu) => void;
+    /** Material You: the wallpaper id (you.ts) behind Home, whose seed colours the phone */
+    wallpaper: string;
+    /** Opens the "Wallpaper & style" sheet (long press on an empty part of Home) */
+    openWallpaper: () => void;
 }
 
 export const PhoneNavContext = createContext<PhoneNav | null>(null);

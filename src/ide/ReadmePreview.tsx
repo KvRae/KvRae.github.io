@@ -2,6 +2,8 @@ import { FiDownload, FiFilm, FiPlay } from "react-icons/fi";
 import { Logo } from "../components/ui.tsx";
 import { about, countryCount, resumeFileName, resumeUrl, currentRole, profile, yearsOfExperience } from "../utils/content.ts";
 import { storeAppCount } from "../utils/projects.ts";
+import { MERGE_BRANCH, MERGE_CURRENT, MERGE_INCOMING, useMergeConflict } from "./mergeConflict.ts";
+import { ConflictActions } from "./ui/CodeJokes.tsx";
 
 interface ReadmePreviewProps {
     onOpen: (fileId: string) => void;
@@ -16,7 +18,25 @@ const QUICK_OPEN = [
 ];
 
 /** Rendered markdown view of README.md: the landing page of the IDE. */
+/** After the terminal's secret `git merge`: two versions of one line, with the editor's merge highlight */
+function MergeConflict() {
+    return (
+        <section aria-label="Merge conflict" className="mt-5 overflow-hidden rounded-md border border-ide-border font-mono text-[13px]">
+            <div className="flex flex-wrap items-center gap-x-2 border-b border-ide-border bg-ide-panel px-2 py-1 font-sans text-[12px]">
+                <span className="px-1 text-ide-text">Merge conflict</span>
+                <ConflictActions />
+            </div>
+            <p className="egg-ed-marker egg-ed-marker-current px-3 py-0.5">{"<<<<<<< HEAD"} <span className="font-sans text-[12px] text-ide-muted">(current change)</span></p>
+            <p className="egg-ed-current px-3 py-1.5 font-sans text-lg font-semibold text-white">{MERGE_CURRENT}</p>
+            <p className="egg-ed-marker px-3 py-0.5">=======</p>
+            <p className="egg-ed-incoming px-3 py-1.5 font-sans text-lg font-semibold text-white">{MERGE_INCOMING}</p>
+            <p className="egg-ed-marker egg-ed-marker-incoming px-3 py-0.5">{`>>>>>>> ${MERGE_BRANCH}`} <span className="font-sans text-[12px] text-ide-muted">(incoming change)</span></p>
+        </section>
+    );
+}
+
 export default function ReadmePreview({ onOpen, onRun }: ReadmePreviewProps) {
+    const conflict = useMergeConflict();
     const stats = [
         [`${yearsOfExperience}+`, "years building"],
         [String(storeAppCount), "my apps on stores"],
@@ -32,6 +52,8 @@ export default function ReadmePreview({ onOpen, onRun }: ReadmePreviewProps) {
                     <p className="text-primary">{profile.tagline}</p>
                 </div>
             </div>
+
+            {conflict && <MergeConflict />}
 
             <p className="mt-5 leading-relaxed text-ide-muted">
                 {profile.summary}

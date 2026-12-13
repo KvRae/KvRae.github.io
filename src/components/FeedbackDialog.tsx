@@ -3,6 +3,7 @@ import { MdCheck, MdClose, MdSend } from "react-icons/md";
 import { OutlinedTextField } from "../ide/phone/m3.tsx";
 import { RATINGS, sendFeedback, TOPICS } from "../utils/feedback.ts";
 import { spawnRipple } from "../utils/ripple.ts";
+import { unlock } from "../utils/achievements.ts";
 
 interface FeedbackDialogProps {
     theme: "dark" | "light";
@@ -53,6 +54,7 @@ export default function FeedbackDialog({ theme, onClose }: FeedbackDialogProps) 
         try {
             await sendFeedback({ rating, topic, message, name, email, allowPublic });
             setStatus("sent");
+            unlock("two-cents");
         } catch (err) {
             console.error(err);
             setStatus("error");

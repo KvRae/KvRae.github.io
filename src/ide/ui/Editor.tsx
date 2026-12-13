@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiChevronRight, FiCode, FiColumns, FiImage, FiX } from "react-icons/fi";
 import { FILE_BY_ID, type IdeFile, type PreviewContext } from "../files.tsx";
 import { TOKEN_CLASS } from "../tokens.ts";
@@ -12,10 +12,17 @@ import AinaaApp from "../apps/ainaa/AinaaApp.tsx";
 import SlikooApp from "../apps/slikoo/SlikooApp.tsx";
 import MineApp from "../apps/mine/MineApp.tsx";
 import BeadsLeadsApp from "../apps/beadsleads/BeadsLeadsApp.tsx";
-import { APP_BY_ID } from "../apps.ts";
+import { APP_BY_ID, APPS } from "../apps.ts";
 import { AppIconSmall } from "./RunConfigMenu.tsx";
 import { K_PATH } from "../../components/logoPath.ts";
 import IdleScreen from "./IdleScreen.tsx";
+import { type ConflictTone, useMergeConflict, withConflict } from "../mergeConflict.ts";
+import { lintWarnings } from "../lint.ts";
+import { toast } from "../../utils/toast.ts";
+import CodeContextMenu from "./CodeContextMenu.tsx";
+import { ConflictActions, WarningsBadge } from "./CodeJokes.tsx";
+import { codeMenu, copyNote, copyText } from "./codeMenu.ts";
+import { unlock } from "../../utils/achievements.ts";
 
 export type ViewMode = "code" | "split" | "design";
 
@@ -50,56 +57,168 @@ interface CodeViewProps {
     onToggleBreakpoint: (line: number) => void;
     /** Line the debugger is paused on in this file */
     pausedLine: number | null;
+    /** "Run '<File>'" in the right-click menu */
+    onRunFile: () => void;
 }
 
-function CodeView({ file, selectedLine, onLineSelect, breakpoints, onToggleBreakpoint, pausedLine }: CodeViewProps) {
-    const gutter = String(file.code.length).length;
+const NO_TONES: Record<number, ConflictTone> = {};
+const TONE_CLASS: Record<ConflictTone, string> = {
+    "marker-head": "egg-ed-marker egg-ed-marker-current",
+    current: "egg-ed-current",
+    "marker-mid": "egg-ed-marker",
+    incoming: "egg-ed-incoming",
+    "marker-end": "egg-ed-marker egg-ed-marker-incoming",
+};
+
+function CodeView({ file, selectedLine, onLineSelect, breakpoints, onToggleBreakpoint, pausedLine, onRunFile }: CodeViewProps) {
+    const boxRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
+    // The terminal's secret `git merge` puts README.md in conflict until a side is accepted
+    const conflict = useMergeConflict();
+    const { code, tones, at } = useMemo(
+        () => (file.id === "readme" && conflict ? withConflict(file.code) : { code: file.code, tones: NO_TONES, at: -1 }),
+        [file, conflict],
+    );
+    const gutter = String(code.length).length;
+    // Joke inspections: wavy underlines with a tooltip, and a count in the corner that cycles through them
+    const warnings = useMemo(() => lintWarnings(file.id, file.code), [file]);
+    const warnAt = useMemo(() => new Map(warnings.map((w, i) => [`${w.line}:${w.token}`, i])), [warnings]);
+    const [warnCursor, setWarnCursor] = useState({ file: "", index: -1 });
+    const nextWarning = () => {
+        const index = ((warnCursor.file === file.id ? warnCursor.index : -1) + 1) % warnings.length;
+        setWarnCursor({ file: file.id, index });
+        const el = scrollRef.current?.querySelector<HTMLElement>(`[data-warn="${index}"]`);
+        el?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        el?.focus({ preventScroll: true });
+    };
+    const [menu, setMenu] = useState<{ x: number; y: number; width: number; height: number; line: number; selection: string } | null>(null);
+    const closeMenu = useCallback(() => {
+        setMenu(null);
+        scrollRef.current?.focus({ preventScroll: true });
+    }, []);
+
     // Bring the paused line into view
     useEffect(() => {
         if (pausedLine) scrollRef.current?.querySelector(`[data-line="${pausedLine}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
     }, [pausedLine, file.id]);
+
+    // Copying code (keyboard or the browser's menu) gets a friendly note; what's copied is left alone
+    useEffect(() => {
+        const onCopy = () => {
+            const sel = document.getSelection();
+            if (sel?.toString().trim() && sel.anchorNode && scrollRef.current?.contains(sel.anchorNode)) toast(copyNote());
+        };
+        document.addEventListener("copy", onCopy);
+        return () => document.removeEventListener("copy", onCopy);
+    }, []);
+
+    const lineText = (line: number) => (code[line - 1] ?? []).map(([, v]) => v).join("");
+    const openMenu = (e: MouseEvent) => {
+        const box = boxRef.current?.getBoundingClientRect();
+        if (!box) return;
+        e.preventDefault();
+        const sel = document.getSelection();
+        const selection = sel?.anchorNode && scrollRef.current?.contains(sel.anchorNode) ? sel.toString() : "";
+        const row = (e.target as HTMLElement).closest<HTMLElement>("[data-line]");
+        // From the keyboard (the menu key) there is no pointer: open near the top left
+        const keyboard = e.clientX === 0 && e.clientY === 0;
+        const clamp = (v: number, max: number) => Math.min(Math.max(v, 4), max - 4);
+        setMenu({
+            x: keyboard ? 48 : clamp(e.clientX - box.left, box.width),
+            y: keyboard ? 24 : clamp(e.clientY - box.top, box.height),
+            width: box.width,
+            height: box.height,
+            line: Number(row?.dataset.line ?? selectedLine ?? 1),
+            selection,
+        });
+    };
+
     return (
-        <div ref={scrollRef} className="relative h-full overflow-auto py-2 font-mono text-[14px] leading-[1.6]">
-            {file.code.map((line, i) => {
-                // Wrapped continuation lines align with the line's own indentation
-                const lead = line[0]?.[0] === "plain" ? (line[0][1].match(/^ */)?.[0].length ?? 0) : 0;
-                return (
-                <div
-                    key={i}
-                    data-line={i + 1}
-                    onClick={() => onLineSelect(i + 1)}
-                    className={`flex ${pausedLine === i + 1 ? "bg-[#2d4f7c]/70" : breakpoints.includes(i + 1) ? "bg-[#e5534b]/15" : selectedLine === i + 1 ? "bg-ide-line" : ""}`}
-                >
-                    {/* Line number; click it to set or clear a breakpoint (a red dot), as in the IDE */}
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleBreakpoint(i + 1);
-                        }}
-                        className="group/bp sticky left-0 shrink-0 select-none bg-inherit pl-3 pr-4 text-right text-ide-gutter hover:text-ide-text"
-                        style={{ width: `${gutter + 3}ch` }}
-                        aria-label={`${breakpoints.includes(i + 1) ? "Remove" : "Add"} breakpoint on line ${i + 1}`}
-                        title={breakpoints.includes(i + 1) ? "Remove breakpoint" : "Add breakpoint"}
+        <div ref={boxRef} className="relative h-full">
+            <div
+                ref={scrollRef}
+                tabIndex={0}
+                aria-label={`Code of ${file.name}`}
+                onContextMenu={openMenu}
+                onScroll={menu ? closeMenu : undefined}
+                className="relative h-full overflow-auto py-2 font-mono text-[14px] leading-[1.6] outline-none focus-visible:shadow-[inset_0_0_0_1px_var(--color-ide-selected)]"
+            >
+                {code.map((line, i) => {
+                    // Wrapped continuation lines align with the line's own indentation
+                    const lead = line[0]?.[0] === "plain" ? (line[0][1].match(/^ */)?.[0].length ?? 0) : 0;
+                    const tone = tones[i];
+                    return (
+                    <Fragment key={i}>
+                    {i === at && (
+                        <div className="flex select-none font-sans text-[12px] leading-[1.9]">
+                            <span className="shrink-0" style={{ width: `${gutter + 3}ch` }} aria-hidden />
+                            <ConflictActions />
+                        </div>
+                    )}
+                    <div
+                        data-line={i + 1}
+                        onClick={() => onLineSelect(i + 1)}
+                        className={`flex ${pausedLine === i + 1 ? "bg-[#2d4f7c]/70" : breakpoints.includes(i + 1) ? "bg-[#e5534b]/15" : tone ? TONE_CLASS[tone] : selectedLine === i + 1 ? "bg-ide-line" : ""}`}
                     >
-                        <span className="relative inline-block">
-                            {breakpoints.includes(i + 1) ? (
-                                <span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#e5534b] shadow-[0_0_0_2px_rgba(229,83,75,0.25)]" />
-                            ) : (
-                                <span className="absolute left-1/2 top-1/2 hidden h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#e5534b]/40 group-hover/bp:block" />
-                            )}
-                            <span className={breakpoints.includes(i + 1) ? "invisible" : "group-hover/bp:invisible"}>{i + 1}</span>
+                        {/* Line number; click it to set or clear a breakpoint (a red dot), as in the IDE */}
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleBreakpoint(i + 1);
+                            }}
+                            className="group/bp sticky left-0 shrink-0 select-none bg-inherit pl-3 pr-4 text-right text-ide-gutter hover:text-ide-text"
+                            style={{ width: `${gutter + 3}ch` }}
+                            aria-label={`${breakpoints.includes(i + 1) ? "Remove" : "Add"} breakpoint on line ${i + 1}`}
+                            title={breakpoints.includes(i + 1) ? "Remove breakpoint" : "Add breakpoint"}
+                        >
+                            <span className="relative inline-block">
+                                {breakpoints.includes(i + 1) ? (
+                                    <span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#e5534b] shadow-[0_0_0_2px_rgba(229,83,75,0.25)]" />
+                                ) : (
+                                    <span className="absolute left-1/2 top-1/2 hidden h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#e5534b]/40 group-hover/bp:block" />
+                                )}
+                                <span className={breakpoints.includes(i + 1) ? "invisible" : "group-hover/bp:invisible"}>{i + 1}</span>
+                            </span>
+                            {pausedLine === i + 1 && <span className="absolute left-0.5 top-1/2 -translate-y-1/2 text-[11px] text-[#7fb2ff]">▶</span>}
+                        </button>
+                        {/* Soft-wrap long lines, keeping the indent */}
+                        <span className="min-w-0 whitespace-pre-wrap break-words pr-6" style={{ paddingLeft: `${lead}ch`, textIndent: `-${lead}ch` }}>
+                            {line.length === 0
+                                ? " "
+                                : line.map(([kind, value], j) => {
+                                      const w = warnAt.get(`${i}:${j}`);
+                                      if (w === undefined || tone) return <span key={j} className={TOKEN_CLASS[kind]}>{value}</span>;
+                                      const { start, end, message } = warnings[w];
+                                      // The tooltip is CSS content (data-tip), so copying the code never picks it up
+                                      return (
+                                          <span key={j} className={TOKEN_CLASS[kind]}>
+                                              {value.slice(0, start)}
+                                              <span tabIndex={0} data-warn={w} data-tip={message} className="egg-ed-warn">{value.slice(start, end)}</span>
+                                              {value.slice(end)}
+                                          </span>
+                                      );
+                                  })}
                         </span>
-                        {pausedLine === i + 1 && <span className="absolute left-0.5 top-1/2 -translate-y-1/2 text-[11px] text-[#7fb2ff]">▶</span>}
-                    </button>
-                    {/* Soft-wrap long lines, keeping the indent */}
-                    <span className="min-w-0 whitespace-pre-wrap break-words pr-6" style={{ paddingLeft: `${lead}ch`, textIndent: `-${lead}ch` }}>
-                        {line.length === 0 ? " " : line.map(([kind, value], j) => <span key={j} className={TOKEN_CLASS[kind]}>{value}</span>)}
-                    </span>
-                </div>
-                );
-            })}
+                    </div>
+                    </Fragment>
+                    );
+                })}
+            </div>
+            {warnings.length > 0 && <WarningsBadge count={warnings.length} onNext={nextWarning} />}
+            {menu && (
+                <CodeContextMenu
+                    x={menu.x}
+                    y={menu.y}
+                    bounds={{ width: menu.width, height: menu.height }}
+                    onClose={closeMenu}
+                    items={codeMenu({
+                        fileName: file.name,
+                        onCopy: () => copyText(menu.selection || lineText(menu.line)),
+                        onRun: onRunFile,
+                    })}
+                />
+            )}
         </div>
     );
 }
@@ -177,6 +296,7 @@ function useFold(device: Device) {
         if (!canFold || phase) return;
         const next = !folded;
         localStorage.setItem(FOLD_KEY, next ? "1" : "0");
+        if (next) unlock("origami");
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setFolded(next);
         if (next) {
             setPhase("folding");
@@ -212,7 +332,7 @@ interface PreviewPaneProps {
     onShowCode: (fileId: string) => void;
 }
 
-function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, onRunApp, onShowCode }: PreviewPaneProps) {
+export function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, onRunApp, onShowCode }: PreviewPaneProps) {
     // README is a document; every other preview is the emulator, showing whichever app was run last
     // After Stop nothing runs: the emulator shows its idle home screen
     const stopped = !file.previewIsDocument && runningApp === null;
@@ -411,6 +531,7 @@ export default function Editor(props: EditorProps) {
                                 breakpoints={props.breakpoints[file.id] ?? []}
                                 onToggleBreakpoint={(line) => props.onToggleBreakpoint(file.id, line)}
                                 pausedLine={props.paused?.fileId === file.id ? props.paused.line : null}
+                                onRunFile={() => props.onRunApp(APPS.find((a) => a.launchFile === file.id)?.id ?? "kvrae")}
                             />
                         </div>
                     )}

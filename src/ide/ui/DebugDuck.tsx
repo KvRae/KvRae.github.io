@@ -3,6 +3,7 @@ import type { DebugSession } from "../debug.ts";
 import { FILE_BY_ID } from "../files.tsx";
 import { Shape } from "../phone/shapes.tsx";
 import { DuckIcon } from "./RubberDuck.tsx";
+import { unlock } from "../../utils/achievements.ts";
 
 /** What the duck says each time the debugger stops on a line ({line} and {file} are filled in) */
 const TIPS = [
@@ -23,7 +24,7 @@ const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
 
 /**
  * A rubber duck that keeps you company while a debug session runs, in M3 Expressive style: it springs in at the
- * editor's corner on a slowly turning cookie shape, bobs on a wavy line of water, hops and says a tip each time the
+ * editor's bottom-left corner (over the code in Split, clear of the device preview, above its layers) on a slowly turning cookie shape, bobs on a wavy line of water, hops and says a tip each time the
  * debugger stops on a new line, quacks with a squash when clicked, and pops away when the session ends.
  * Transform and opacity only (debug-duck-* in index.css); still with reduced motion.
  */
@@ -66,9 +67,9 @@ export default function DebugDuck({ session }: { session: DebugSession | null })
 
     if (!mounted) return null;
     return (
-        <div className={`debug-duck pointer-events-none absolute bottom-4 right-5 z-20 flex items-end gap-2 ${active ? "" : "debug-duck-leave"}`} aria-live="polite">
+        <div className={`debug-duck pointer-events-none absolute bottom-4 left-5 z-[55] flex flex-row-reverse items-end justify-end gap-2 ${active ? "" : "debug-duck-leave"}`} aria-live="polite">
             {say && (
-                <p key={say.id} className="debug-duck-bubble mb-14 max-w-[220px] rounded-[20px] rounded-br-md bg-surface-container-high px-3.5 py-2.5 font-sans text-[13px] font-medium leading-snug text-on-surface shadow-lg">
+                <p key={say.id} className="debug-duck-bubble mb-14 max-w-[220px] rounded-[20px] rounded-bl-md bg-surface-container-high px-3.5 py-2.5 font-sans text-[13px] font-medium leading-snug text-on-surface shadow-lg">
                     {say.text}
                 </p>
             )}
@@ -87,6 +88,7 @@ export default function DebugDuck({ session }: { session: DebugSession | null })
                     onClick={() => {
                         setSay({ id: Date.now(), text: pick(PECKS) });
                         hop(true);
+                        unlock("quack");
                     }}
                     aria-label="Rubber duck: quack"
                     title="Quack"
