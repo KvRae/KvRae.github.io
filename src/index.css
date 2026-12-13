@@ -1847,84 +1847,90 @@ html[data-theme-swap] * { transition: none !important; }
 
 /* ---------- IDE extras: pizza cursor, build progress runner ---------- */
 
-/* Dumbbell pointer in the Profile view (GymCursor.tsx), in the pizza's sticker style. Native cursors can't animate,
-   so once GymCursor mounts (html[data-gym-live]) the system cursor is hidden and a sprite follows the mouse; its
-   hotspot is the gold end cap. States (.gym-sprite[data-state]): idle sways, pump curls with a +1 and sweat over
-   anything clickable, slam squashes with impact lines on a press, heavy sags and trembles with a no badge on disabled
-   controls, text hides it (text fields keep the text cursor). Until it mounts, the static dumbbell.svg is the cursor.
-   Dialogs render inside the app root, so they follow the view: dumbbell here, pizza in the IDE. */
+/* Cat pointer in the Profile view (CatCursor.tsx): an original ginger cat sticker in the pizza's style, reaching its
+   paw to the tip (the hotspot). Native cursors can't animate, so once CatCursor mounts (html[data-cat-live]) the
+   system cursor is hidden and the sprite follows the mouse. Moods (.cat-sprite[data-state]): idle sways, swishes its
+   tail and blinks; curious (anything clickable) perks its ears, widens its eyes, wiggles and floats a heart; bap (a
+   press) squashes toward the paw with impact lines; grumpy (disabled controls) flattens its ears, squints, sags and
+   trembles with a no badge; text hides it (text fields keep the text cursor). Each change of mood, and showing up
+   after a view switch, pops the cat in with a twist (.cat-swap, cursorSwap.ts). Dialogs render inside the app root,
+   so they follow the view: cat here, pizza in the IDE. */
 @media (hover: hover) and (pointer: fine) {
-    .gym-cursor, .gym-cursor * { cursor: url("./assets/cursors/dumbbell.svg") 3 3, auto !important; }
-    .gym-cursor :is(:disabled, [aria-disabled="true"]), .gym-cursor :is(:disabled, [aria-disabled="true"]) * { cursor: not-allowed !important; }
-    .gym-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
-    html[data-gym-live] .gym-cursor, html[data-gym-live] .gym-cursor * { cursor: none !important; }
-    html[data-gym-live] .gym-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+    html[data-cat-live] .cat-cursor, html[data-cat-live] .cat-cursor * { cursor: none !important; }
+    html[data-cat-live] .cat-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
 }
-.gym-sprite {
+.cat-sprite {
     position: fixed; left: 0; top: 0; z-index: 2147483647; width: 36px; height: 36px;
     pointer-events: none; will-change: transform; transition: opacity 120ms;
 }
-.gym-sprite[data-hidden], .gym-sprite[data-state="text"] { opacity: 0; }
-.gym-pose, .gym-shake { position: absolute; inset: 0; transform-origin: 3.4px 3.4px; }
-.gym-bell { display: block; width: 36px; height: 36px; transform-origin: 14px 14px; }
-.gym-rep, .gym-sweat, .gym-impact, .gym-no { position: absolute; opacity: 0; }
-.gym-rep {
-    left: 28px; top: -2px; font: 800 11px/1 var(--font-sans); color: #F4CE14;
-    text-shadow: -1px -1px 0 #3B2410, 1px -1px 0 #3B2410, -1px 1px 0 #3B2410, 1px 1px 0 #3B2410;
-}
-.gym-sweat { left: 34px; top: 12px; }
-.gym-impact { left: 22px; top: 22px; transform-origin: 6px 6px; }
-.gym-no { left: 24px; top: 24px; }
+.cat-sprite[data-hidden], .cat-sprite[data-state="text"] { opacity: 0; }
+.cat-swap { position: absolute; inset: 0; transform-origin: 18px 18px; }
+.cat-pose, .cat-shake { position: absolute; inset: 0; transform-origin: 3px 3px; }
+.cat-svg { display: block; overflow: visible; filter: drop-shadow(1.2px 1.4px 0 rgba(0, 0, 0, 0.3)); }
+.cat-tail, .cat-ears, .cat-eyes { transform-box: view-box; }
+.cat-tail { transform-origin: 29.5px 29.5px; }
+.cat-ears { transform-origin: 20px 17px; }
+.cat-eyes { transform-origin: 20px 19.6px; }
+.cat-heart, .cat-impact, .cat-no { position: absolute; opacity: 0; }
+.cat-heart { left: 24px; top: 4px; }
+.cat-impact { left: -5px; top: -5px; }
+.cat-no { left: 24px; top: 24px; }
 
-.gym-sprite[data-state="idle"] .gym-pose { animation: gym-sway 2.6s ease-in-out infinite alternate; }
-.gym-sprite[data-state="pump"] .gym-pose { animation: gym-curl 900ms cubic-bezier(0.45, 0, 0.3, 1) infinite; }
-.gym-sprite[data-state="pump"] .gym-rep { animation: gym-rep 900ms ease-out infinite; }
-.gym-sprite[data-state="pump"] .gym-sweat { animation: gym-sweat 1800ms ease-in 300ms infinite; }
-.gym-sprite[data-state="slam"] .gym-pose { animation: gym-tilt 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.gym-sprite[data-state="slam"] .gym-bell { animation: gym-slam 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.gym-sprite[data-state="slam"] .gym-impact { animation: gym-impact 340ms ease-out both; }
-.gym-sprite[data-state="heavy"] .gym-pose { animation: gym-sag 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.gym-sprite[data-state="heavy"] .gym-shake { animation: gym-tremble 140ms steps(2) infinite; }
-.gym-sprite[data-state="heavy"] .gym-no { animation: gym-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.cat-sprite[data-state="idle"] .cat-pose { animation: cat-sway 2.8s ease-in-out infinite alternate; }
+.cat-sprite[data-state="idle"] .cat-tail { animation: cat-swish 1.6s ease-in-out infinite alternate; }
+.cat-sprite[data-state="idle"] .cat-eyes { animation: cat-blink 4.2s ease-in-out infinite; }
+.cat-sprite[data-state="curious"] .cat-shake { animation: cat-wiggle 260ms ease-in-out infinite alternate; }
+.cat-sprite[data-state="curious"] .cat-ears { animation: cat-perk 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.cat-sprite[data-state="curious"] .cat-eyes { animation: cat-wide 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.cat-sprite[data-state="curious"] .cat-tail { animation: cat-swish 380ms ease-in-out infinite alternate; }
+.cat-sprite[data-state="curious"] .cat-heart { animation: cat-heart 1100ms ease-out infinite; }
+.cat-sprite[data-state="bap"] .cat-pose { animation: cat-bap 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.cat-sprite[data-state="bap"] .cat-eyes { transform: scaleY(0.25); }
+.cat-sprite[data-state="bap"] .cat-impact { animation: cat-impact 340ms ease-out both; }
+.cat-sprite[data-state="grumpy"] .cat-pose { animation: cat-sag 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.cat-sprite[data-state="grumpy"] .cat-shake { animation: cat-tremble 140ms steps(2) infinite; }
+.cat-sprite[data-state="grumpy"] .cat-ears { animation: cat-flat 300ms ease-out both; }
+.cat-sprite[data-state="grumpy"] .cat-eyes { transform: scaleY(0.4); }
+.cat-sprite[data-state="grumpy"] .cat-no { animation: cat-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 
-@keyframes gym-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
-@keyframes gym-curl { 0%, 100% { transform: rotate(0); } 45%, 55% { transform: rotate(-32deg); } }
-@keyframes gym-rep {
-    0%, 40% { opacity: 0; transform: translateY(2px) scale(0.6); }
-    50% { opacity: 1; transform: translateY(0) scale(1.1); }
-    100% { opacity: 0; transform: translateY(-9px) scale(1); }
+@keyframes cat-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes cat-swish { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+@keyframes cat-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.1); } }
+@keyframes cat-wiggle { from { transform: translateX(-0.7px) rotate(-1.5deg); } to { transform: translateX(0.7px) rotate(1.5deg); } }
+@keyframes cat-perk { from { transform: scale(1); } to { transform: translateY(-0.8px) scale(1.12); } }
+@keyframes cat-wide { from { transform: scale(1); } to { transform: scale(1.25); } }
+@keyframes cat-heart {
+    0% { opacity: 0; transform: translateY(4px) scale(0.4); }
+    25% { opacity: 1; transform: translateY(0) scale(1.1); }
+    100% { opacity: 0; transform: translateY(-10px) scale(0.9) rotate(12deg); }
 }
-@keyframes gym-sweat {
-    0%, 45% { opacity: 0; transform: translate(0, 0) rotate(20deg); }
-    55% { opacity: 1; }
-    100% { opacity: 0; transform: translate(5px, 9px) rotate(40deg); }
-}
-@keyframes gym-tilt { 0% { transform: rotate(-10deg); } 100% { transform: rotate(0); } }
-@keyframes gym-slam {
+@keyframes cat-bap {
     0% { transform: scale(1); }
-    35% { transform: rotate(45deg) scale(1.08, 0.8) rotate(-45deg); }
-    70% { transform: rotate(45deg) scale(0.97, 1.05) rotate(-45deg); }
+    35% { transform: scale(0.8, 0.86) rotate(-6deg); }
     100% { transform: scale(1); }
 }
-@keyframes gym-impact {
-    0% { opacity: 0; transform: scale(0.5); }
-    30% { opacity: 1; transform: scale(1); }
-    100% { opacity: 0; transform: scale(1.25); }
+@keyframes cat-impact {
+    0% { opacity: 0; transform: scale(0.4); }
+    30% { opacity: 1; transform: scale(1.1); }
+    100% { opacity: 0; transform: scale(1.3); }
 }
-@keyframes gym-sag { from { transform: rotate(0); } to { transform: rotate(26deg); } }
-@keyframes gym-tremble { from { transform: translate(-0.6px, 0.3px); } to { transform: translate(0.6px, -0.3px); } }
-@keyframes gym-pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+@keyframes cat-sag { from { transform: rotate(0); } to { transform: rotate(18deg); } }
+@keyframes cat-tremble { from { transform: translate(-0.5px, 0.3px); } to { transform: translate(0.5px, -0.3px); } }
+@keyframes cat-flat { to { transform: translateY(1.6px) scaleY(0.55) scaleX(1.12); } }
+@keyframes cat-pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-    .gym-sprite * { animation: none !important; }
-    .gym-sprite[data-state="heavy"] .gym-pose { transform: rotate(26deg); }
-    .gym-sprite[data-state="heavy"] .gym-no { opacity: 1; }
+    .cat-sprite * { animation: none !important; }
+    .cat-sprite[data-state="grumpy"] .cat-pose { transform: rotate(18deg); }
+    .cat-sprite[data-state="grumpy"] .cat-ears { transform: translateY(1.6px) scaleY(0.55); }
+    .cat-sprite[data-state="grumpy"] .cat-no { opacity: 1; }
 }
 
 /* Pizza pointer in the IDE (mouse only). Sprites in assets/cursors, 32px, hotspot on the slice's tip:
    slice (default), slice-hover (over anything clickable: sparkle and steam), slice-bite (pressed: a bite out of the
    crust), pineapple-no (disabled: pineapple not allowed), slice-grab/-grabbing (draggable: cheese pulls), pizza-baking
-   (while a build runs). Text fields keep the text cursor. Clicks also drop crumbs (.pizza-crumb, CursorCrumbs.tsx).
+   (while a build runs). Text fields keep the text cursor. These CSS cursors stand in until PizzaCursor.tsx mounts
+   (html[data-pizza-live]); its sprite animates each switch. Clicks also drop crumbs (.pizza-crumb, CursorCrumbs.tsx).
    The clickable lists use :where() so the rules win by order: hover < pressed < grab < baking < disabled < text. */
 @media (hover: hover) and (pointer: fine) {
     .pizza-cursor, .pizza-cursor * {
@@ -1945,15 +1951,25 @@ html[data-theme-swap] * { transition: none !important; }
         cursor: url("./assets/cursors/pineapple-no.svg") 16 16, not-allowed !important;
     }
     .pizza-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+    /* PizzaCursor mounted: the sprite takes over (text fields keep the text cursor) */
+    html[data-pizza-live] .pizza-cursor, html[data-pizza-live] .pizza-cursor * { cursor: none !important; }
+    html[data-pizza-live] .pizza-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
 }
+/* The pizza sprite (PizzaCursor.tsx): two layers that take turns, so a switch pops the new one in as the old shrinks away */
+.pizza-sprite {
+    position: fixed; left: 0; top: 0; z-index: 2147483647; width: 0; height: 0;
+    pointer-events: none; will-change: transform; transition: opacity 120ms;
+}
+.pizza-sprite[data-hidden], .pizza-sprite[data-state="text"] { opacity: 0; }
+.pizza-sprite-img { position: absolute; left: 0; top: 0; display: block; width: 32px; height: 32px; max-width: none; }
 
-/* Crumbs (pizza) or chalk dust (dumbbell) that fly off the pointer on a click (CursorCrumbs). Transform and opacity only. */
+/* Crumbs (pizza) or fur tufts (cat) that fly off the pointer on a click (CursorCrumbs). Transform and opacity only. */
 .pizza-crumb {
     position: fixed; z-index: 2147483647; pointer-events: none; border-radius: 40%;
     border: 0.5px solid #3b2410;
     animation: pizza-crumb 620ms cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
 }
-.pizza-chalk { border-radius: 50%; border-color: rgba(59, 36, 16, 0.35); }
+.pizza-fur { border-radius: 50% 50% 50% 0; border-color: rgba(59, 36, 16, 0.35); }
 @keyframes pizza-crumb {
     0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
     55% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); opacity: 1; }
