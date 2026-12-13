@@ -67,9 +67,9 @@ export default function DebugDuck({ session }: { session: DebugSession | null })
 
     if (!mounted) return null;
     return (
-        <div className={`debug-duck pointer-events-none absolute bottom-4 left-5 z-[55] flex flex-row-reverse items-end justify-end gap-2 ${active ? "" : "debug-duck-leave"}`} aria-live="polite">
+        <div className={`debug-duck pointer-events-none absolute bottom-4 left-5 z-[55] flex flex-col items-start gap-1 ${active ? "" : "debug-duck-leave"}`} aria-live="polite">
             {say && (
-                <p key={say.id} className="debug-duck-bubble mb-14 max-w-[220px] rounded-[20px] rounded-bl-md bg-surface-container-high px-3.5 py-2.5 font-sans text-[13px] font-medium leading-snug text-on-surface shadow-lg">
+                <p key={say.id} className="debug-duck-bubble ml-6 w-max max-w-[200px] rounded-[20px] rounded-bl-md bg-surface-container-high px-3.5 py-2.5 font-sans text-[13px] font-medium leading-snug text-on-surface shadow-lg">
                     {say.text}
                 </p>
             )}
