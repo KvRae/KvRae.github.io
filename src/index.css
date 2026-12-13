@@ -2610,3 +2610,20 @@ html[data-theme-swap] * { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
     .xs-bubble { transition: opacity 120ms linear; scale: 1; }
 }
+
+/* Feedback dialog: the reviewer's photo pops in turning; the initials' shape turns while a photo is looked up */
+.feedback-photo-img {
+    animation: feedback-photo-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes feedback-photo-in {
+    from { opacity: 0; transform: scale(0.5) rotate(-60deg); }
+}
+.feedback-photo.is-checking .feedback-photo-shape {
+    animation: feedback-photo-turn 1.2s linear infinite;
+}
+@keyframes feedback-photo-turn {
+    to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .feedback-photo-img, .feedback-photo.is-checking .feedback-photo-shape { animation: none; }
+}

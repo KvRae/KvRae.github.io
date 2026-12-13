@@ -4,6 +4,9 @@ import { OutlinedTextField } from "../ide/phone/m3.tsx";
 import { RATINGS, sendFeedback, TOPICS } from "../utils/feedback.ts";
 import { spawnRipple } from "../utils/ripple.ts";
 import { unlock } from "../utils/achievements.ts";
+import { initials, useFeedbackPhoto } from "../utils/feedbackPhoto.ts";
+import { shapePath } from "../utils/shapes.ts";
+import { Shape } from "../ide/phone/shapes.tsx";
 
 interface FeedbackDialogProps {
     theme: "dark" | "light";
@@ -12,7 +15,7 @@ interface FeedbackDialogProps {
 
 type Status = "idle" | "sending" | "sent" | "error";
 
-/** Material 3 feedback dialog: emoji rating, topic chips, message, optional name/email. Sent by email (utils/feedback.ts). */
+/** Material 3 feedback dialog: emoji rating, topic chips, message, optional name/email/GitHub with a photo preview (utils/feedbackPhoto.ts). Sent by email (utils/feedback.ts). */
 export default function FeedbackDialog({ theme, onClose }: FeedbackDialogProps) {
     const [rating, setRating] = useState<number | null>(null);
     const [topic, setTopic] = useState<string | null>(null);
@@ -20,6 +23,8 @@ export default function FeedbackDialog({ theme, onClose }: FeedbackDialogProps) 
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [allowPublic, setAllowPublic] = useState(false);
+    const [github, setGithub] = useState("");
+    const photo = useFeedbackPhoto(github, email);
     const [trap, setTrap] = useState(""); // honeypot: people never see it, bots fill it
     const [status, setStatus] = useState<Status>("idle");
     const [error, setError] = useState<string | null>(null);
@@ -52,7 +57,7 @@ export default function FeedbackDialog({ theme, onClose }: FeedbackDialogProps) 
         }
         setStatus("sending");
         try {
-            await sendFeedback({ rating, topic, message, name, email, allowPublic });
+            await sendFeedback({ rating, topic, message, name, email, allowPublic, github, photo: photo.url, photoSource: photo.source });
             setStatus("sent");
             unlock("two-cents");
         } catch (err) {
@@ -168,6 +173,21 @@ export default function FeedbackDialog({ theme, onClose }: FeedbackDialogProps) 
                                 <OutlinedTextField label="Name (optional)" value={name} onChange={setName} labelClassName="bg-surface-container-high" />
                                 <OutlinedTextField label="Email (optional)" type="email" value={email} onChange={setEmail} labelClassName="bg-surface-container-high" />
                             </div>
+                            <div className="flex items-center gap-4">
+                                <PhotoPreview url={photo.url} name={name} checking={photo.checking} />
+                                <div className="min-w-0 flex-1">
+                                    <OutlinedTextField label="GitHub username (optional)" value={github} onChange={setGithub} labelClassName="bg-surface-container-high" />
+                                    <p className="mt-1.5 text-xs text-on-surface-variant" aria-live="polite" data-feedback-photo={photo.source ?? "none"}>
+                                        {photo.checking
+                                            ? "Looking for your photo…"
+                                            : photo.source === "github"
+                                              ? "Using your GitHub photo."
+                                              : photo.source === "gravatar"
+                                                ? "Using your Gravatar photo (from your email)."
+                                                : "For your photo on the review. Or we'll try your email's Gravatar."}
+                                    </p>
+                                </div>
+                            </div>
                             <input
                                 type="text"
                                 tabIndex={-1}
@@ -201,5 +221,26 @@ export default function FeedbackDialog({ theme, onClose }: FeedbackDialogProps) 
                 )}
             </div>
         </div>
+    );
+}
+
+/** The reviewer's photo in the review's expressive shape, or their initials on a tonal shape */
+function PhotoPreview({ url, name, checking }: { url: string | null; name: string; checking: boolean }) {
+    return (
+        <span className={`feedback-photo relative grid h-16 w-16 shrink-0 place-items-center text-on-secondary-container ${checking ? "is-checking" : ""}`} aria-hidden>
+            {url ? (
+                <svg key={url} viewBox="0 0 200 200" className="feedback-photo-img h-full w-full">
+                    <clipPath id="feedback-photo-clip">
+                        <path d={shapePath("cookie9")} />
+                    </clipPath>
+                    <image href={url} width="200" height="200" preserveAspectRatio="xMidYMid slice" clipPath="url(#feedback-photo-clip)" />
+                </svg>
+            ) : (
+                <>
+                    <Shape name="cookie9" className="feedback-photo-shape absolute inset-0 h-full w-full fill-secondary-container" />
+                    <span className="relative text-lg font-bold">{initials(name)}</span>
+                </>
+            )}
+        </span>
     );
 }
