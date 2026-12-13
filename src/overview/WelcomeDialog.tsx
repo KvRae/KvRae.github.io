@@ -7,7 +7,7 @@ export type ViewChoice = "overview" | "ide";
 /** First-visit choice between the plain-language overview and the IDE experience. */
 export default function WelcomeDialog({ onChoose }: { onChoose: (view: ViewChoice) => void }) {
     return (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm">
+        <div className="pizza-cursor fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm">
             <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="w-full max-w-2xl rounded-3xl border border-ide-border bg-ide-panel p-6 text-ide-text shadow-2xl sm:p-8">
                 <div className="flex items-center gap-3">
                     <Logo className="h-10 w-10" />

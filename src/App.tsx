@@ -651,7 +651,7 @@ export default function App() {
             className={`flex h-[100dvh] flex-col overflow-hidden bg-ide-bg font-sans text-ide-text ${view === "ide" ? "pizza-cursor" : ""}`}
             data-baking={view === "ide" && status === "building" ? "" : undefined}
         >
-            {view === "ide" && <PizzaCrumbs />}
+            <PizzaCrumbs />
             <Toolbar
                 building={status === "building"}
                 onRun={() => startBuild(true)}

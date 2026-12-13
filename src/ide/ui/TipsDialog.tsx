@@ -239,7 +239,7 @@ export default function TipsDialog({ onClose, onReveal }: { onClose: (dontShowAg
             : null;
 
     return (
-        <div className="pointer-events-none fixed inset-0 z-50" role="presentation">
+        <div className="pizza-cursor pointer-events-none fixed inset-0 z-50" role="presentation">
             {/* Dim everything; a spotlight glides to the current target */}
             {hole ? (
                 <div

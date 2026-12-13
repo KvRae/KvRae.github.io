@@ -64,7 +64,7 @@ export default function FeedbackDialog({ theme, onClose }: FeedbackDialogProps) 
 
     return (
         <div
-            className={`${theme === "dark" ? "m3-dark" : "m3-light"} fixed inset-0 z-[55] grid place-items-center overflow-y-auto bg-black/50 p-4`}
+            className={`${theme === "dark" ? "m3-dark" : "m3-light"} pizza-cursor fixed inset-0 z-[55] grid place-items-center overflow-y-auto bg-black/50 p-4`}
             onClick={onClose}
             onPointerDown={spawnRipple}
         >

@@ -3,13 +3,14 @@ import { useEffect } from "react";
 // Crust, cheese, pepperoni and basil: the bits that fall off the pizza cursor's slice when you click.
 const CRUMBS = ["#C77B2C", "#F5C04A", "#D2402F", "#EDB46C", "#3E9B4F"];
 
-/** While mounted (the IDE view), every mouse click drops a few pizza crumbs from the cursor's tip. */
+/** Every mouse click inside a .pizza-cursor area (the IDE and the dialogs) drops a few pizza crumbs from the cursor's tip. */
 export default function PizzaCrumbs() {
     useEffect(() => {
         if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
         const reduce = matchMedia("(prefers-reduced-motion: reduce)");
         const onDown = (e: PointerEvent) => {
             if (e.pointerType !== "mouse" || e.button !== 0 || reduce.matches) return;
+            if (!(e.target instanceof Element) || !e.target.closest(".pizza-cursor")) return;
             const count = 4 + Math.floor(Math.random() * 3);
             for (let i = 0; i < count; i++) {
                 const el = document.createElement("span");
