@@ -118,7 +118,7 @@ function SwapText({ swap, from, to }: { swap: number; from: string; to: string }
 /* ---------- 1. Hello ---------- */
 
 const GLYPHS = "01<>/{}#$%&*+=?";
-const SWAP_AT = 2.7;
+const SWAP_AT = 2.3; // right after "KvRae" has risen in, so the alias's joke title only flashes by
 
 /** "KvRae" rises in, glitches, then decrypts into the full name, letter by letter (like the splash) */
 function GlitchName({ t }: { t: number }) {

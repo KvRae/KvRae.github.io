@@ -127,11 +127,13 @@ const DECRYPT_START = 280; // the glitch burst is over
 const DECRYPT_TICK = 55;
 const DECRYPT_SETTLE = 220; // the first letter locks in, then one more every DECRYPT_STEP
 const DECRYPT_STEP = 110;
+/** Once back on the alias, it decrypts into the real name again after this long, so the joke title only flashes by */
+const ALIAS_HOLD = 1100;
 
 /**
  * The KvRae title: glitches every few seconds (CSS, `splash-glitch-*`), and right after each glitch decrypts into the
- * other name (KvRae → Karam → KvRae…). Letters flicker through binary and symbols in the mono font, then lock in from
- * left to right. The glitch animation's own start/iteration events drive it, so the two stay in step; the scramble
+ * other name (KvRae → Karam → KvRae…). The real name holds through two glitches, the alias only briefly (`ALIAS_HOLD`).
+ * Letters flicker through binary and symbols in the mono font, then lock in from left to right. The glitch animation's own start/iteration events drive it, so the two stay in step; the scramble
  * frames are written straight to the letters, so the component re-renders only once per name.
  */
 function GlitchName({ names, rgb, letterDelay, onName }: { names: string[]; rgb: string; letterDelay: (i: number) => number; onName: (index: number) => void }) {
@@ -142,6 +144,11 @@ function GlitchName({ names, rgb, letterDelay, onName }: { names: string[]; rgb:
     const timer = useRef(0);
     useEffect(() => () => clearTimeout(timer.current), []);
     const shown = names[index];
+    // The real name holds through every other glitch; the alias gets only a short beat before decrypting back
+    const started = useRef(false);
+    const skipped = useRef(false);
+    const aliasTimer = useRef(0);
+    const decryptRef = useRef(() => {});
 
     const decrypt = () => {
         const next = (index + 1) % names.length;
@@ -169,8 +176,20 @@ function GlitchName({ names, rgb, letterDelay, onName }: { names: string[]; rgb:
         };
         timer.current = window.setTimeout(frame, DECRYPT_START);
     };
+    decryptRef.current = decrypt;
+    useEffect(() => {
+        if (index !== 0 || !started.current) return;
+        aliasTimer.current = window.setTimeout(() => decryptRef.current(), ALIAS_HOLD);
+        return () => clearTimeout(aliasTimer.current);
+    }, [index]);
     const onGlitch = (e: { animationName: string }) => {
-        if (e.animationName === "splash-glitch-host") decrypt();
+        if (e.animationName !== "splash-glitch-host") return;
+        if (index !== 0) {
+            skipped.current = !skipped.current;
+            if (skipped.current) return;
+        }
+        started.current = true;
+        decrypt();
     };
 
     return (
