@@ -75,3 +75,86 @@ Every push to `android-site` is deployed to GitHub Pages with GitHub Actions (`.
 ## Credits
 
 The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License. Kotlin and Java are trademarks of their respective owners. Recipe data and pictures in the Easy Kitchen demo come from TheMealDB.
+
+<details>
+<summary><sub><sup>·</sup></sub></summary>
+
+<br>
+
+### You found the spoilers 🥚
+
+There are 40 achievements hidden in the site. Track them in the trophy panel (IDE, right edge), with `achievements` in the terminal or `achievements()` in the browser console.
+
+**Exploring**
+
+| Achievement | How |
+|---|---|
+| Two Sides | Switch between Profile and IDE |
+| The Whole Story | Scroll the Profile all the way down to Contact |
+| It Runs! | Press Run (Shift+F10), or "Try it live" on an app card |
+| For the Files | Download the résumé |
+| Two Cents | Send feedback |
+| Origami | Device menu → foldable → Fold |
+
+**Phone** (the portfolio app in the emulator)
+
+| Achievement | How |
+|---|---|
+| Now You're a Developer | Home → tap "Build number" 7 times |
+| Pull-Down Gossip | Drag down from, or click, the status bar |
+| Cabin Crew, Take Seats | In the shade, tap Airplane mode |
+| App Isn't Responding | Tap the screen 8 times within 1.5 s |
+| Hold That Thought | Long-press an app card on Home |
+| Material You, Truly | Long-press an empty spot on Home → pick a wallpaper |
+| Peek Behind | On a project or Education, drag from the left edge and let go |
+
+**Terminal**
+
+| Achievement | Type |
+|---|---|
+| Root Recruiter | `sudo hire karam` |
+| Kernel Panic | `rm -rf /` |
+| It Was the Intern | `git blame` |
+| 418 I'm a Teapot | `coffee` |
+| Vim Survivor | `vim`, then `:q!` |
+| Heavier Than a Black Hole | `npm install`, and wait |
+| Hotel California | `exit` |
+| Branches Collide | `git merge` |
+| Conflict Resolver | After `git merge`, open README.md and accept a side |
+
+**Debugger**
+
+| Achievement | How |
+|---|---|
+| Freeze! | Debug (bug icon or Shift+F9) |
+| Quack | Click the duck in the editor's corner during a debug session |
+| Duck Whisperer | Debug tab → Duck → explain your bug |
+
+**Editor** (any `.kt` file)
+
+| Achievement | How |
+|---|---|
+| Ctrl+C Engineer | Copy some code |
+| Promoted by Refactor | Right-click → Refactor ▸ Rename |
+| Decaffeinated | Right-click → Optimize imports |
+| Warnings Are Suggestions | Click the ⚠ counter at the top-right of the code |
+
+**Around the site**
+
+| Achievement | How |
+|---|---|
+| God Mode | ↑ ↑ ↓ ↓ ← → ← → B A |
+| Friday Deploy | On a Friday (or with `?friday`), press Run → "Ship it anyway" |
+| Lost in the Manifest | Open `#Nope.kt` |
+| Make a Wish | On June 8 (or with `?birthday`), blow out the candles |
+| Idle Hands | Leave the IDE alone for 60 s (`?screensaver` makes it 5 s) |
+| Perfect Corner | `?screensaver=corner` |
+| Picture in Picture | Run an app, then switch to Profile |
+| The Tab Missed You | Switch to another tab and come back |
+| Night Owl | Open the IDE between 00:00 and 05:00 (or `?latenight`) |
+| Time Traveller | Replay intro (right stripe, or `intro` in the terminal) |
+| Paper Trail | Ctrl+P |
+
+Shortcut: `kvrae.tech/?friday&latenight&screensaver=corner`. Finding all 40 plays a little celebration, and Reset in the trophy panel starts over.
+
+</details>

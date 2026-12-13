@@ -1,7 +1,8 @@
 /**
- * Small interface sounds, synthesized with Web Audio (no files): an achievement chime, a fanfare when everything is
- * found, and soft ticks and a boing for the expressive scrollbar. Quiet by design; muted with `setSfxMuted`
- * (`localStorage` key `kvrae-sfx-muted`, a switch in the Achievements panel). Browsers only allow sound after the
+ * Small interface sounds, synthesized with Web Audio (no files): an achievement chime, a celebration when everything
+ * is found (snare roll, brassy fanfare, confetti poppers, sparkles), and soft ticks and a boing for the expressive
+ * scrollbar. Quiet by design; muted with `setSfxMuted` (`localStorage` key `kvrae-sfx-muted`, a switch in the
+ * Achievements panel). Browsers only allow sound after the
  * visitor has interacted with the page, so a sound asked for before that is simply skipped.
  */
 
@@ -62,16 +63,56 @@ export function playAchievement() {
     [96, 100, 103].forEach((m, i) => note(ac, hz(m), t + 0.34 + i * 0.05, 0.3, { type: "sine", gain: 0.07 }));
 }
 
-/** Everything found: a short fanfare, a chord and a sparkle run */
+/** A burst of filtered noise: a drum hit (low) or a confetti popper (high) */
+function noiseHit(ac: AudioContext, at: number, dur: number, freq: number, gain: number) {
+    const len = Math.ceil(ac.sampleRate * dur);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const band = ac.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = freq;
+    band.Q.value = 0.9;
+    const env = ac.createGain();
+    env.gain.value = gain;
+    src.connect(band).connect(env).connect(master!);
+    src.start(at);
+}
+
+/**
+ * Everything found (about 3.5 s, with the celebration's confetti): a snare roll that speeds up, a brassy fanfare
+ * landing on a big chord with a low boom, confetti poppers, then a sparkle run up the scale.
+ */
 export function playFanfare() {
     const ac = audio();
     if (!ac) return;
-    const t = ac.currentTime + 0.02;
-    [
-        [67, 0], [72, 0.12], [76, 0.24], [79, 0.36],
-    ].forEach(([m, d]) => note(ac, hz(m), t + d, 0.35, { type: "square", gain: 0.12 }));
-    [72, 76, 79, 84].forEach((m) => note(ac, hz(m), t + 0.5, 1.4, { gain: 0.26 }));
-    for (let i = 0; i < 8; i++) note(ac, hz(96 + ((i * 5) % 12)), t + 0.55 + i * 0.06, 0.25, { type: "sine", gain: 0.06 });
+    const t = ac.currentTime + 0.03;
+    // Snare roll, faster and louder towards the hit
+    let at = t;
+    for (let i = 0; i < 22; i++) {
+        noiseHit(ac, at, 0.06, 1800, 0.12 + i * 0.012);
+        at += Math.max(0.028, 0.075 - i * 0.0025);
+    }
+    const hit = at + 0.02;
+    // Fanfare: G C E G… then the C major chord held, square + sawtooth for a brassy edge
+    const brass = (m: number, when: number, dur: number, g: number) => {
+        note(ac, hz(m), when, dur, { type: "sawtooth", gain: g * 0.45 });
+        note(ac, hz(m), when, dur, { type: "square", gain: g * 0.35 });
+        note(ac, hz(m + 12), when, dur * 0.8, { type: "triangle", gain: g * 0.4 });
+    };
+    [[67, 0], [72, 0.13], [76, 0.26]].forEach(([m, d]) => brass(m, hit + d, 0.22, 0.32));
+    brass(79, hit + 0.39, 0.34, 0.34);
+    [72, 76, 79, 84].forEach((m) => brass(m, hit + 0.62, 1.6, 0.22));
+    note(ac, 55, hit + 0.62, 0.9, { type: "sine", gain: 0.5, glideTo: 38 }); // boom
+    noiseHit(ac, hit + 0.62, 0.5, 120, 0.5);
+    // Confetti poppers, left and right
+    [0.64, 0.7, 0.9, 1.05].forEach((d) => noiseHit(ac, hit + d, 0.09, 3200, 0.35));
+    // Sparkles up the scale
+    const run = [84, 88, 91, 96, 100, 103, 108];
+    run.forEach((m, i) => note(ac, hz(m), hit + 0.9 + i * 0.07, 0.4, { type: "sine", gain: 0.09 }));
+    [96, 100, 103].forEach((m, i) => note(ac, hz(m), hit + 1.6 + i * 0.12, 0.9, { type: "sine", gain: 0.06 }));
 }
 
 /** A soft wooden tick (the scrollbar's bubble moving to the next section or line) */
