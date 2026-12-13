@@ -1,5 +1,6 @@
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_EVENT, ACHIEVEMENT_TOTAL, type AchievementUnlock } from "./achievements.ts";
 import { GOATCOUNTER_CODE } from "./consts.ts";
+import { asset } from "./content.ts";
 
 /*
  * Visitor stats with GoatCounter (free, no cookies, no personal data, so no consent banner): the dashboard at
@@ -84,3 +85,21 @@ export function fetchVisitorTotal(): Promise<string | null> {
         .catch(() => null);
     return totalPromise;
 }
+
+export type VisitorCountry = { code: string; name: string; count: number };
+
+/**
+ * Visits per country, most first, from visitors.json (written at deploy time by scripts/visitor-stats.mjs, since
+ * GoatCounter's per-country stats need a private token); an empty list when it doesn't exist (local builds, no token).
+ */
+let countriesPromise: Promise<VisitorCountry[]> | null = null;
+export function fetchVisitorCountries(): Promise<VisitorCountry[]> {
+    countriesPromise ??= fetch(asset("visitors.json"))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { countries?: VisitorCountry[] } | null) => (Array.isArray(d?.countries) ? d.countries : []))
+        .catch(() => []);
+    return countriesPromise;
+}
+
+/** "TN" → 🇹🇳 (regional indicator letters) */
+export const flagOf = (code: string) => String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)));

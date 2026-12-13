@@ -42,6 +42,11 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+      - name: Visitor countries
+        # Country totals from GoatCounter for the Profile (the read-only token stays here, never in the site)
+        run: node scripts/visitor-stats.mjs
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Upload artifact

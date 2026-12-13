@@ -64,7 +64,7 @@ import { clipTo, type Tone, TONE_CLASS, TONES } from "../ide/phone/tones.ts";
 import { SHAPE_NAMES, type ShapeName } from "../utils/shapes.ts";
 import { coverRadius, shapeKeyframes } from "../utils/shapeReveal.ts";
 import { ACHIEVEMENT_TOTAL, unlock, unlockedCount, useAchievements } from "../utils/achievements.ts";
-import { fetchVisitorTotal } from "../utils/analytics.ts";
+import { fetchVisitorCountries, fetchVisitorTotal, flagOf, type VisitorCountry } from "../utils/analytics.ts";
 
 // The intro reel loads only when someone opens it
 const ReelDialog = lazy(() => import("../reel/ReelDialog.tsx"));
@@ -953,6 +953,7 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
                             <AchievementsChip onClick={onAchievements} />
                             <VisitorsChip />
                         </div>
+                        <VisitorCountries />
                     </footer>
                 </div>
             </div>
@@ -1039,5 +1040,39 @@ function VisitorsChip() {
                 <span className="font-bold tabular-nums text-on-surface">{total}</span> {total === "1" ? "visitor" : "visitors"} so far
             </span>
         </p>
+    );
+}
+
+/** Where visitors come from: the top countries as flag chips, from visitors.json; hidden when there is none */
+function VisitorCountries() {
+    const [countries, setCountries] = useState<VisitorCountry[]>([]);
+    useEffect(() => {
+        let live = true;
+        void fetchVisitorCountries().then((c) => live && setCountries(c));
+        return () => {
+            live = false;
+        };
+    }, []);
+    if (!countries.length) return null;
+    const top = countries.slice(0, 8);
+    const more = countries.length - top.length;
+    return (
+        <div className="relative mt-3" data-visitor-countries>
+            <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Visitors from</p>
+            <ul className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                {top.map((c, i) => (
+                    <li
+                        key={c.code}
+                        className="ov-item inline-flex h-8 items-center gap-1.5 rounded-full bg-secondary-container pl-2 pr-3 text-sm font-medium text-on-secondary-container"
+                        style={{ "--i": i } as CSSProperties}
+                        title={`${c.count.toLocaleString()} ${c.count === 1 ? "visit" : "visits"}`}
+                    >
+                        <span aria-hidden className="text-base leading-none">{flagOf(c.code)}</span>
+                        {c.name}
+                    </li>
+                ))}
+                {more > 0 && <li className="text-sm text-on-surface-variant">+{more} more</li>}
+            </ul>
+        </div>
     );
 }
