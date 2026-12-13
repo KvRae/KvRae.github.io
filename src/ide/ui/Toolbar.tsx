@@ -171,11 +171,11 @@ export default function Toolbar({ building, onRun, onBuild, onToggleTree, onSear
             >
                 <FiDownload size={13} /> Résumé
             </a>
-            <a href={about.socials.github} target="_blank" rel="noopener noreferrer" className="hidden rounded p-1.5 text-ide-muted hover:bg-ide-hover hover:text-ide-text sm:block" aria-label="GitHub">
-                <FaGithub />
+            <a href={about.socials.github} target="_blank" rel="noopener noreferrer" className="hidden rounded p-1.5 text-white/90 transition-colors hover:bg-ide-hover hover:text-primary sm:block" aria-label="GitHub">
+                <FaGithub size={17} />
             </a>
-            <a href={about.socials.linkedin} target="_blank" rel="noopener noreferrer" className="hidden rounded p-1.5 text-ide-muted hover:bg-ide-hover hover:text-ide-text sm:block" aria-label="LinkedIn">
-                <FaLinkedin />
+            <a href={about.socials.linkedin} target="_blank" rel="noopener noreferrer" className="hidden rounded p-1.5 text-white/90 transition-colors hover:bg-ide-hover hover:text-primary sm:block" aria-label="LinkedIn">
+                <FaLinkedin size={17} />
             </a>
         </header>
     );
