@@ -7,10 +7,12 @@
     "location": "Tunis, Tunisia",
     "summary": "Building secure, offline-first Android apps with real-time communication and self-hosted location services.",
     "description": [
+      "Organised all the platform's repositories under one naming convention and made technical decisions on the platform.",
+      "Rewrote the platform's documentation and guided the whole team's onboarding.",
       "Built offline-first data sync with PowerSync: the app works fully offline and syncs both ways in real time once connected.",
       "Secured all on-device data with full local database encryption (SQLCipher).",
       "Integrated LiveKit with Jetpack Compose for low-latency interactive audio and video.",
-      "Deployed a self-hosted maps, routing and geocoding stack (MapLibre, Valhalla, Photon), removing the need for third-party map APIs.",
+      "Deployed a self-hosted maps, routing and geocoding stack (MapLibre, Valhalla, Photon): no third-party map APIs.",
       "Designed responsive Compose UIs backed by Node.js and PostgreSQL REST APIs."
     ],
     "stack": [
@@ -34,14 +36,14 @@
     "company": "Oxton Digital",
     "period": "Feb 2026 – May 2026",
     "location": "Tunis, Tunisia",
-    "summary": "Led the technical groundwork for modernising a legacy multi-app Android platform.",
+    "summary": "Took charge of the technical groundwork for modernising a legacy multi-app Android platform.",
     "description": [
+      "Wrote the migration guidelines and technical docs the team now works from.",
       "Designed the migration strategy from Java/XML to Kotlin, Jetpack Compose, MVVM and Clean Architecture.",
       "Analysed and documented a multi-app architecture built on a shared core library.",
       "Separated UI, business and data layers and reduced legacy dependencies to make the code easier to maintain.",
       "Drove decisions on moving UI components to Compose step by step.",
-      "Worked with Hilt dependency injection across a large legacy codebase.",
-      "Wrote the migration guidelines and technical docs the team now works from."
+      "Worked with Hilt dependency injection across a large legacy codebase."
     ],
     "stack": [
       "Kotlin",
@@ -61,7 +63,7 @@
     "period": "Oct 2025 – Feb 2026",
     "summary": "Worked on Ainan Salsabila, an Android parental-control app built with Kotlin.",
     "description": [
-      "Automated build delivery with GitHub Actions and Firebase App Distribution, so every build reached testers with no manual steps.",
+      "On my own initiative, automated build delivery (GitHub Actions, Firebase App Distribution): every build now reaches testers with no manual steps.",
       "Added a system-wide Dark Theme and refreshed the UI with Material Design 3.",
       "Improved stability through debugging and refactoring across multiple app modules."
     ],
@@ -97,8 +99,7 @@
     "description": [
       "Built and maintained reusable mobile and web UI components for an AI product, integrated with backend APIs.",
       "Turned product requirements into a scalable frontend architecture together with engineering and product.",
-      "Improved UI performance, consistency and component reuse across the platform.",
-      "Participated in technical discussions to optimize component reuse and backend integration."
+      "Improved UI performance, consistency and component reuse across the platform."
     ],
     "stack": [
       "Flutter",
@@ -135,10 +136,9 @@
     "period": "Jul 2023 – Dec 2023",
     "location": "Paris, Île-de-France, France",
     "description": [
-      "Designed and developed the company's Android app from the ground up.",
+      "As sole Android engineer, built the company's app from the ground up and owned it after launch.",
       "Built it on MVVM + Clean Architecture, with Coroutines & Flow for async work.",
-      "Monitored performance, fixed bugs and acted on user feedback after launch.",
-      "Collaborated with cross-functional teams to streamline the app development process."
+      "Monitored performance, fixed bugs and shipped improvements driven by user feedback."
     ],
     "stack": [
       "Kotlin",
@@ -156,8 +156,7 @@
     "location": "Tunis, Tunisia",
     "description": [
       "Collaborated with cross-functional teams to gather requirements and deliver high-quality updates.",
-      "Assisted in refining the app's user interface based on feedback and design guidelines.",
-      "Documented changes and updates made to the app to support ongoing development and team collaboration."
+      "Assisted in refining the app's user interface based on feedback and design guidelines."
     ]
   },
   {
