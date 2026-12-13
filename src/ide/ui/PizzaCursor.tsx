@@ -6,7 +6,7 @@ import sliceGrab from "../../assets/cursors/slice-grab.svg";
 import sliceGrabbing from "../../assets/cursors/slice-grabbing.svg";
 import pizzaBaking from "../../assets/cursors/pizza-baking.svg";
 import pineappleNo from "../../assets/cursors/pineapple-no.svg";
-import { popIn, popOut, tap } from "../../utils/cursorSwap.ts";
+import { arriveIn, leave, pointer, popIn, popOut, tap } from "../../utils/cursorSwap.ts";
 
 type PizzaState = "slice" | "hover" | "bite" | "grab" | "grabbing" | "baking" | "no" | "text";
 
@@ -22,6 +22,8 @@ const SPRITES: Record<Exclude<PizzaState, "text">, { src: string; hot: [number, 
 };
 const CLICKABLE =
     'a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer';
+/** Sparkles when the pizza flips in after a view switch: crust, cheese, pepperoni, basil */
+const SPARKS = ["#F5C04A", "#C77B2C", "#D2402F", "#FFE68A", "#3E9B4F"];
 const TEXT = 'input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]';
 
 /** The same order as the CSS cursors: text < disabled < baking < grabbing < grab < pressed < hover */
@@ -39,7 +41,8 @@ function stateFor(el: Element | null, pressed: boolean): PizzaState {
 /**
  * The IDE's pizza pointer as a sprite that follows the mouse (html[data-pizza-live] hides the system cursor), so
  * switching sprites can animate: the new one pops in with a twist while the old one shrinks away (two layers
- * that take turns), and a press only squashes. Until it mounts, the CSS cursors in index.css stand in.
+ * that take turns), and a press only squashes. Switching from the Profile flips the cat away and the pizza in where
+ * the mouse is (cursorSwap.ts). Until it mounts, the CSS cursors in index.css stand in.
  */
 export default function PizzaCursor() {
     const ref = useRef<HTMLDivElement>(null);
@@ -86,6 +89,16 @@ export default function PizzaCursor() {
             popIn(img);
         };
         const update = () => show(stateFor(target, pressed));
+
+        // Mounted by a view switch: show up at once where the mouse is, flipping in as the cat flips away
+        if (pointer.seen) {
+            el.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0)`;
+            target = document.elementFromPoint(pointer.x, pointer.y);
+            update();
+            visible = true;
+            delete el.dataset.hidden;
+            if (shown !== "text") arriveIn(layers[front], pointer.x, pointer.y, SPARKS);
+        }
 
         const onMove = (e: PointerEvent) => {
             if (e.pointerType !== "mouse") {
@@ -139,6 +152,8 @@ export default function PizzaCursor() {
         document.addEventListener("pointerout", onOut, true);
         window.addEventListener("blur", onBlur);
         return () => {
+            // Switching to the Profile: the pizza flips away where it is
+            leave(el);
             root.removeAttribute("data-pizza-live");
             observer.disconnect();
             window.removeEventListener("pointermove", onMove, true);
@@ -152,8 +167,8 @@ export default function PizzaCursor() {
 
     return (
         <div ref={ref} className="pizza-sprite" data-hidden="" aria-hidden>
-            <img className="pizza-sprite-img" src={slice} alt="" width={32} height={32} draggable={false} style={{ translate: "-2px -2px" }} />
-            <img className="pizza-sprite-img" src={slice} alt="" width={32} height={32} draggable={false} style={{ translate: "-2px -2px", opacity: 0 }} />
+            <img className="pizza-sprite-img" data-swap="" src={slice} alt="" width={32} height={32} draggable={false} style={{ translate: "-2px -2px" }} />
+            <img className="pizza-sprite-img" data-swap="" src={slice} alt="" width={32} height={32} draggable={false} style={{ translate: "-2px -2px", opacity: 0 }} />
         </div>
     );
 }

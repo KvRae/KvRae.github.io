@@ -1,11 +1,14 @@
 import { useEffect, useRef } from "react";
-import { popIn } from "../utils/cursorSwap.ts";
+import { arriveIn, leave, pointer, popIn } from "../utils/cursorSwap.ts";
 
-// The sprite is drawn at 36px; its hotspot is the tip of the cat's paw at the top left.
-const HOT = 3;
+// The sprite is drawn at 36px; the head is tilted so its left ear points up-left, and that ear's tip is the hotspot.
+const HOT_X = 5;
+const HOT_Y = 6;
 const CLICKABLE =
     'a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer';
 const TEXT = 'input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]';
+/** Sparkles when the cat flips in after a view switch */
+const SPARKS = ["#FFC56B", "#F2963A", "#FFE9C7", "#FF6B8A", "#F4CE14"];
 
 type CatState = "idle" | "curious" | "bap" | "grumpy" | "text";
 
@@ -21,12 +24,13 @@ const INK = "#3B2410";
 const FUR = "url(#cat-fur)";
 
 /**
- * The Profile view's animated pointer: a ginger cat (an original sticker in the pizza pointer's style) reaching its
- * paw to the tip, following the mouse (html[data-cat-live] hides the system cursor). Idle, it sways, swishes its tail
- * and blinks; over anything clickable it gets curious (ears up, big eyes, a wiggle and a heart); a press is a bap with
- * impact lines; on disabled controls it turns grumpy (ears flat, squinting, trembling, a no badge). Text fields keep
- * the text cursor. Each change of mood, and showing up after a view switch, pops it in (cursorSwap.ts). Position is
- * written straight to the DOM per move; the moods are CSS (.cat-sprite[data-state], cat-* in index.css).
+ * The Profile view's animated pointer: an original ginger cat's head in the pizza pointer's sticker style, tilted so
+ * its left ear is the tip, following the mouse (html[data-cat-live] hides the system cursor). Idle, it sways, blinks
+ * and twitches an ear; over anything clickable it gets curious (ears up, big eyes, a wiggle and a heart); a press is a
+ * bap with impact lines; on disabled controls it turns grumpy (ears flat, squinting, trembling, a no badge). Text
+ * fields keep the text cursor. Each change of mood pops it in; switching from the IDE flips the pizza away and the cat
+ * in where the mouse is (cursorSwap.ts). Position is written straight to the DOM per move; the moods are CSS
+ * (.cat-sprite[data-state], cat-* in index.css).
  */
 export default function CatCursor() {
     const ref = useRef<HTMLDivElement>(null);
@@ -43,6 +47,7 @@ export default function CatCursor() {
         let releaseAt = 0;
         let releaseTimer = 0;
         let lastTarget: EventTarget | null = null;
+        const place = (x: number, y: number) => (el.style.transform = `translate3d(${x - HOT_X}px, ${y - HOT_Y}px, 0)`);
         const apply = () => {
             const s = pressed && (hover === "idle" || hover === "curious") ? "bap" : hover;
             const prev = el.dataset.state;
@@ -51,14 +56,25 @@ export default function CatCursor() {
             // A new mood pops in; the bap has its own squash, and coming back from it or from a text field doesn't pop
             if (swap && prev && prev !== "bap" && prev !== "text" && s !== "bap" && s !== "text") popIn(swap, -16);
         };
+
+        // Mounted by a view switch: show up at once where the mouse is, flipping in as the pizza flips away
+        if (pointer.seen) {
+            place(pointer.x, pointer.y);
+            lastTarget = document.elementFromPoint(pointer.x, pointer.y);
+            hover = stateFor(lastTarget instanceof Element ? lastTarget : null);
+            el.dataset.state = hover;
+            delete el.dataset.hidden;
+            if (swap && hover !== "text") arriveIn(swap, pointer.x, pointer.y, SPARKS);
+        }
+
         const onMove = (e: PointerEvent) => {
             if (e.pointerType !== "mouse") {
                 el.dataset.hidden = "";
                 return;
             }
-            el.style.transform = `translate3d(${e.clientX - HOT}px, ${e.clientY - HOT}px, 0)`;
+            place(e.clientX, e.clientY);
             if (el.dataset.hidden !== undefined) {
-                // Shown again (or the first move after switching to the Profile): pop in
+                // Shown again (back over the window): pop in
                 delete el.dataset.hidden;
                 if (swap) popIn(swap);
             }
@@ -97,6 +113,8 @@ export default function CatCursor() {
         document.addEventListener("pointerout", onOut, true);
         window.addEventListener("blur", onBlur);
         return () => {
+            // Switching to the IDE: the cat flips away where it is
+            leave(el);
             root.removeAttribute("data-cat-live");
             clearTimeout(releaseTimer);
             window.removeEventListener("pointermove", onMove, true);
@@ -110,7 +128,7 @@ export default function CatCursor() {
 
     return (
         <div ref={ref} className="cat-sprite" data-state="idle" data-hidden="" aria-hidden>
-            <div className="cat-swap">
+            <div className="cat-swap" data-swap="">
                 <div className="cat-pose">
                     <div className="cat-shake">
                         <svg className="cat-svg" viewBox="0 0 36 36" width="36" height="36">
@@ -120,48 +138,39 @@ export default function CatCursor() {
                                     <stop offset="1" stopColor="#EE8A2E" />
                                 </linearGradient>
                             </defs>
-                            {/* Tail, behind the body: swishes from its base */}
-                            <g className="cat-tail">
-                                <path d="M29.5 29.5 Q35 28.5 34 22 Q33.4 18.6 30.6 19.2" fill="none" stroke={INK} strokeWidth="4.4" strokeLinecap="round" />
-                                <path d="M29.5 29.5 Q35 28.5 34 22 Q33.4 18.6 30.6 19.2" fill="none" stroke="#F2963A" strokeWidth="2.6" strokeLinecap="round" />
-                                <path d="M33.6 20.6 Q33 19.2 31.6 19.3" fill="none" stroke="#FFE9C7" strokeWidth="1.6" strokeLinecap="round" />
-                            </g>
-                            {/* Body */}
-                            <ellipse cx="25" cy="28" rx="7.4" ry="5.4" fill={FUR} stroke={INK} strokeWidth="1.1" />
-                            <path d="M21 31.2 Q24.6 32.6 28.4 31" fill="none" stroke="#C96A1C" strokeWidth=".8" strokeLinecap="round" />
-                            {/* Ears: perk up when curious, flatten when grumpy */}
-                            <g className="cat-ears">
-                                <path d="M13.4 17.2 L13 10 L18.6 13.4 Z" fill={FUR} stroke={INK} strokeWidth="1.1" strokeLinejoin="round" />
-                                <path d="M14.3 15.6 L14.1 12 L17 13.8 Z" fill="#F7A1B0" />
-                                <path d="M21.4 13 L27.2 10.4 L26.8 17.4 Z" fill={FUR} stroke={INK} strokeWidth="1.1" strokeLinejoin="round" />
-                                <path d="M22.8 13.6 L25.9 12.2 L25.7 15.8 Z" fill="#F7A1B0" />
-                            </g>
-                            {/* Head */}
-                            <circle cx="20" cy="20" r="7.4" fill={FUR} stroke={INK} strokeWidth="1.1" />
-                            <path d="M18.6 13.3 L18.9 15.4 M20.4 13 L20.4 15.2 M22.1 13.4 L21.8 15.4" stroke="#C96A1C" strokeWidth=".8" strokeLinecap="round" />
-                            <ellipse cx="20" cy="23.6" rx="3.6" ry="2.6" fill="#FFE9C7" />
-                            <ellipse cx="15.4" cy="22.4" rx="1.3" ry=".8" fill="#F7A1B0" opacity=".8" />
-                            <ellipse cx="24.6" cy="22.4" rx="1.3" ry=".8" fill="#F7A1B0" opacity=".8" />
-                            {/* Eyes: blink when idle, widen when curious, squint when grumpy */}
-                            <g className="cat-eyes">
-                                <ellipse cx="17.2" cy="19.6" rx="1.15" ry="1.6" fill={INK} />
-                                <ellipse cx="22.8" cy="19.6" rx="1.15" ry="1.6" fill={INK} />
-                                <circle cx="17.6" cy="19" r=".45" fill="#fff" />
-                                <circle cx="23.2" cy="19" r=".45" fill="#fff" />
-                            </g>
-                            <path d="M19.2 22 L20.8 22 L20 22.9 Z" fill="#E5607A" stroke={INK} strokeWidth=".5" strokeLinejoin="round" />
-                            <path d="M18.6 23.6 Q19.3 24.4 20 23.4 Q20.7 24.4 21.4 23.6" fill="none" stroke={INK} strokeWidth=".6" strokeLinecap="round" />
-                            <g stroke={INK} strokeWidth=".45" strokeLinecap="round" opacity=".75">
-                                <path d="M15.6 23.2 L11.6 22.6" /><path d="M15.6 24.2 L11.8 24.8" />
-                                <path d="M24.4 23.2 L28.4 22.6" /><path d="M24.4 24.2 L28.2 24.8" />
-                            </g>
-                            {/* Arm and paw reaching to the tip (the hotspot) */}
-                            <path d="M13.6 22.4 L5.6 6.4" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-                            <path d="M13.6 22.4 L5.6 6.4" stroke="#F7A445" strokeWidth="3.1" strokeLinecap="round" />
-                            <circle cx="5.2" cy="5.6" r="3.1" fill="#FFE9C7" stroke={INK} strokeWidth="1.1" />
-                            <g fill="#F7A1B0">
-                                <circle cx="3.6" cy="5" r=".7" /><circle cx="4.6" cy="3.7" r=".7" /><circle cx="6.1" cy="3.9" r=".7" />
-                                <ellipse cx="5.6" cy="6.3" rx="1.2" ry="1" />
+                            {/* The head, drawn upright around (0, 0) and tilted so the left ear's tip lands on the hotspot */}
+                            <g transform="translate(17 18) rotate(-25)">
+                                {/* Ears: the left one is the pointer tip; perk up when curious, flatten when grumpy */}
+                                <g className="cat-ears">
+                                    <g className="cat-ear-l">
+                                        <path d="M-9.4 -3.6 L-5.8 -16 L-2.2 -9.6 Z" fill={FUR} stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
+                                        <path d="M-7.6 -5.4 L-5.7 -12.6 L-3.7 -8.8 Z" fill="#F7A1B0" />
+                                    </g>
+                                    <g className="cat-ear-r">
+                                        <path d="M9.4 -3.6 L5.8 -16 L2.2 -9.6 Z" fill={FUR} stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
+                                        <path d="M7.6 -5.4 L5.7 -12.6 L3.7 -8.8 Z" fill="#F7A1B0" />
+                                    </g>
+                                </g>
+                                {/* Head, a little wider than tall, with forehead stripes */}
+                                <ellipse cx="0" cy="0" rx="10.4" ry="9.4" fill={FUR} stroke={INK} strokeWidth="1.2" />
+                                <path d="M-2 -9 L-1.6 -6.2 M0 -9.3 L0 -6 M2 -9 L1.6 -6.2" stroke="#C96A1C" strokeWidth=".9" strokeLinecap="round" />
+                                <path d="M-10 1.6 L-7.6 1.2 M10 1.6 L7.6 1.2" stroke="#C96A1C" strokeWidth=".8" strokeLinecap="round" />
+                                <ellipse cx="0" cy="4.6" rx="4.4" ry="3.2" fill="#FFE9C7" />
+                                <ellipse cx="-6.4" cy="3.4" rx="1.6" ry="1" fill="#F7A1B0" opacity=".85" />
+                                <ellipse cx="6.4" cy="3.4" rx="1.6" ry="1" fill="#F7A1B0" opacity=".85" />
+                                {/* Eyes: blink when idle, widen when curious, squint when grumpy */}
+                                <g className="cat-eyes">
+                                    <ellipse cx="-3.8" cy="-0.4" rx="1.45" ry="2" fill={INK} />
+                                    <ellipse cx="3.8" cy="-0.4" rx="1.45" ry="2" fill={INK} />
+                                    <circle cx="-3.3" cy="-1.1" r=".6" fill="#fff" />
+                                    <circle cx="4.3" cy="-1.1" r=".6" fill="#fff" />
+                                </g>
+                                <path d="M-1 2.6 L1 2.6 L0 3.7 Z" fill="#E5607A" stroke={INK} strokeWidth=".55" strokeLinejoin="round" />
+                                <path d="M-1.6 4.6 Q-.8 5.6 0 4.4 Q.8 5.6 1.6 4.6" fill="none" stroke={INK} strokeWidth=".7" strokeLinecap="round" />
+                                <g stroke={INK} strokeWidth=".5" strokeLinecap="round" opacity=".75">
+                                    <path d="M-4.6 4.2 L-13 3.2" /><path d="M-4.6 5.4 L-12.6 6.6" />
+                                    <path d="M4.6 4.2 L13 3.2" /><path d="M4.6 5.4 L12.6 6.6" />
+                                </g>
                             </g>
                         </svg>
                     </div>
@@ -172,7 +181,7 @@ export default function CatCursor() {
                 <path d="M6 10 C2 7.4 .8 5.6 .8 3.6 A2.6 2.6 0 0 1 6 2.6 A2.6 2.6 0 0 1 11.2 3.6 C11.2 5.6 10 7.4 6 10 Z" fill="#FF6B8A" stroke={INK} strokeWidth="1" strokeLinejoin="round" />
                 <path d="M3 3.6 Q3.2 2.6 4.2 2.4" fill="none" stroke="#fff" strokeWidth=".8" strokeLinecap="round" />
             </svg>
-            {/* bap: impact lines around the paw */}
+            {/* bap: impact lines around the ear tip */}
             <svg className="cat-impact" viewBox="0 0 20 20" width="20" height="20">
                 <g stroke={INK} strokeWidth="3" strokeLinecap="round">
                     <path d="M3 9 L.5 8" /><path d="M9 3 L8 .5" /><path d="M4.4 4.4 L2.4 2.4" />
