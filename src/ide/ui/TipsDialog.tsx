@@ -71,6 +71,13 @@ const TIPS: Tip[] = [
         closeOnTargetClick: true,
     },
     {
+        title: "Hunt for easter eggs",
+        body: "This site hides 40 little surprises. Each one you find unlocks an achievement with a chime. The trophy shows the ones you've claimed and hints for the rest.",
+        targets: ["achievements"],
+        hints: { achievements: "Click the trophy to see your achievements" },
+        reveal: "menu",
+    },
+    {
         title: "Prefer a simple résumé?",
         body: "Switch to Profile anytime for a plain one-page summary: experience, apps, skills and a contact form.",
         targets: ["view-toggle"],
@@ -164,7 +171,11 @@ export default function TipsDialog({ onClose, onReveal }: { onClose: (dontShowAg
         };
         // Nothing to point at yet: bring it up (a phone screen, the phone drawer), then measure again once it has
         // laid out. Through a ref, so the app re-rendering doesn't undo and redo it.
-        const restore = tip.reveal && !findTarget(tip) ? onRevealRef.current?.(tip.reveal) : undefined;
+        // A target in the phone drawer may belong to the drawer the last tip opened, which its cleanup is closing:
+        // open it again for this tip.
+        const found = findTarget(tip);
+        const closing = tip.reveal === "menu" && !!found?.el.closest("[data-tour-drawer]");
+        const restore = tip.reveal && (!found || closing) ? onRevealRef.current?.(tip.reveal) : undefined;
         measure();
         const settle = setTimeout(measure, 350);
         const settleLate = setTimeout(measure, 800);

@@ -682,7 +682,7 @@ export default function App() {
     const rightItems: StripeItem[] = [
         { id: "gradle", label: "Gradle", icon: VscSymbolStructure, active: rightTool === "gradle", onClick: () => toggleRight("gradle") },
         { id: "devices", label: "Device Manager", icon: MdDevices, active: rightTool === "devices", onClick: () => toggleRight("devices") },
-        { id: "achievements", label: "Achievements", icon: MdEmojiEvents, active: rightTool === "achievements", onClick: () => toggleRight("achievements") },
+        { id: "achievements", label: "Achievements", icon: MdEmojiEvents, active: rightTool === "achievements", onClick: () => toggleRight("achievements"), tour: "achievements" },
         {
             id: "running",
             label: mode === "code" ? "Running Devices: show the emulator" : "Running Devices: hide the emulator",
@@ -806,7 +806,7 @@ export default function App() {
                 {drawerOpen && (
                     <>
                         <div className="absolute inset-0 z-20 bg-black/50" onClick={closeDrawer} />
-                        <aside className="absolute inset-y-0 left-0 z-30 flex w-[22rem] max-w-[90vw] border-r border-ide-border shadow-2xl">
+                        <aside data-tour-drawer className="absolute inset-y-0 left-0 z-30 flex w-[22rem] max-w-[90vw] border-r border-ide-border shadow-2xl">
                             <ToolStripe side="left" top={drawerTop} bottom={drawerBottom} className="overflow-y-auto" />
                             <div className="h-full min-w-0 flex-1 bg-ide-panel">{leftTool ? leftPanel : rightPanel}</div>
                         </aside>
