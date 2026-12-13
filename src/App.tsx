@@ -27,6 +27,7 @@ import { DEFAULT_DEVICE, type Device, DEVICE_BY_ID, deviceLabel } from "./ide/de
 import WelcomeDialog, { type ViewChoice } from "./overview/WelcomeDialog.tsx";
 import { CatChase, EggToast, FridayDialog, NotFoundScreen } from "./ide/ui/AppEasterEggs.tsx";
 import { BirthdayScreen } from "./ide/ui/BirthdayScreen.tsx";
+import DebugDuck from "./ide/ui/DebugDuck.tsx";
 import { confirmFriday, markBirthdaySeen, shouldAskFriday, shouldShowBirthday, useKonami } from "./utils/easterEggs.ts";
 
 const BOOTED_KEY = "kvrae-booted"; // session: splash already shown
@@ -755,7 +756,7 @@ export default function App() {
                 )}
 
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="min-h-0 flex-1">
+                    <div className="relative min-h-0 flex-1">
                         <Editor
                             openTabs={openTabs}
                             activeId={activeId}
@@ -777,6 +778,7 @@ export default function App() {
                             onToggleBreakpoint={toggleBreakpoint}
                             paused={debugSession?.line ? { fileId: debugSession.fileId, line: debugSession.line } : null}
                         />
+                        <DebugDuck session={debugSession} />
                     </div>
                     {bottomOpen && (
                         <div className={`shrink-0 transition-[height] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${isDesktop ? (bottomTab === "profiler" ? "h-72" : "h-48") : bottomTab === "profiler" ? "h-[55%]" : "h-[45%]"}`}>

@@ -2185,3 +2185,25 @@ html[data-theme-swap] * { transition: none !important; }
     .egg-phone-strict { animation: egg-phone-strict-still 1200ms steps(1) both; }
     @keyframes egg-phone-strict-still { 0% { opacity: 0.8; } 100% { opacity: 0; } }
 }
+
+/* ---------- Debug duck ---------- */
+/* DebugDuck.tsx: while a debug session runs, a rubber duck springs in at the editor's corner on a turning cookie
+   shape inside a turning sunny outline, bobs on a scrolling wave, hops at each stop (Web Animations) and pops away
+   at the end. Speech bubbles rise in. Transform and opacity only. */
+.debug-duck { animation: debug-duck-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: 100% 100%; }
+@keyframes debug-duck-in { from { opacity: 0; transform: translateY(40px) scale(0.3) rotate(-30deg); } }
+.debug-duck-leave { animation: debug-duck-out 320ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+@keyframes debug-duck-out { to { opacity: 0; transform: translateY(24px) scale(0.4) rotate(20deg); } }
+.debug-duck-shape { animation: debug-duck-spin 18s linear infinite; }
+.debug-duck-ring { animation: debug-duck-spin 26s linear infinite reverse; overflow: visible; }
+@keyframes debug-duck-spin { to { transform: rotate(360deg); } }
+.debug-duck-wave { animation: debug-duck-wave 2.4s linear infinite; }
+@keyframes debug-duck-wave { to { transform: translateX(-50%); } }
+.debug-duck-bob { animation: debug-duck-bob 2.2s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes debug-duck-bob { from { transform: translateY(1px) rotate(-5deg); } to { transform: translateY(-3px) rotate(5deg); } }
+.debug-duck-bubble { animation: debug-duck-say 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: 100% 100%; }
+@keyframes debug-duck-say { from { opacity: 0; transform: translateY(10px) scale(0.6); } }
+@media (prefers-reduced-motion: reduce) {
+    .debug-duck, .debug-duck *, .debug-duck-leave { animation: none !important; }
+    .debug-duck-leave { opacity: 0; }
+}
