@@ -131,7 +131,11 @@ export function HomeScreen() {
                     </span>
                 </p>
                 <span className="m3x-item m3-label-md mt-2 inline-flex items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-1 text-on-surface-variant" style={at(3)}>
-                    <MdPlace size={13} className="text-primary" /> {about.location}
+                    <MdPlace size={13} className="text-primary" />
+                    <span className="avatar-name">
+                        <span data-on={!real} aria-hidden={real}>{about.aliasLocation}</span>
+                        <span data-on={real} aria-hidden={!real}>{about.location}</span>
+                    </span>
                 </span>
                 <ButtonGroup className="m3x-item mt-3 w-full max-w-[250px] compact:[&>*]:px-3" style={at(4)}>
                     <Button icon={MdDownload} href={resumeUrl} download={resumeFileName}>

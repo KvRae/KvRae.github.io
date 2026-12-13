@@ -16,3 +16,6 @@ export const TONE_CLASS: Record<Tone, { bg: string; fill: string; text: string }
     secondary: { bg: "bg-secondary-container", fill: "fill-secondary-container", text: "text-on-secondary-container" },
     tertiary: { bg: "bg-tertiary-container", fill: "fill-tertiary-container", text: "text-on-tertiary-container" },
 };
+
+/** Tones cycle through primary, secondary and tertiary */
+export const toneAt = (i: number): Tone => TONES[i % TONES.length];

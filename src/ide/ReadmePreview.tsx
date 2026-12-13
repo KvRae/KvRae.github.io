@@ -1,4 +1,4 @@
-import { FiDownload, FiPlay } from "react-icons/fi";
+import { FiDownload, FiFilm, FiPlay } from "react-icons/fi";
 import { Logo } from "../components/ui.tsx";
 import { about, countryCount, resumeFileName, resumeUrl, currentRole, profile, yearsOfExperience } from "../utils/content.ts";
 import { storeAppCount } from "../utils/projects.ts";
@@ -41,6 +41,9 @@ export default function ReadmePreview({ onOpen, onRun }: ReadmePreviewProps) {
             <div className="mt-5 flex flex-wrap gap-2">
                 <button onClick={onRun} className="inline-flex items-center gap-2 rounded-md bg-ide-run px-4 py-2 text-sm font-semibold text-white hover:brightness-110">
                     <FiPlay /> Run app
+                </button>
+                <button onClick={() => onOpen("intro")} className="inline-flex items-center gap-2 rounded-md border border-ide-border px-4 py-2 text-sm hover:bg-ide-hover">
+                    <FiFilm /> Watch intro
                 </button>
                 <a href={resumeUrl} download={resumeFileName} className="inline-flex items-center gap-2 rounded-md border border-ide-border px-4 py-2 text-sm hover:bg-ide-hover">
                     <FiDownload /> Résumé

@@ -1,4 +1,4 @@
-import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, lazy, type MouseEvent, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAvatarSwap } from "../utils/useAvatarSwap.ts";
 import { cookiePath } from "../utils/shapes.ts";
@@ -8,6 +8,7 @@ import {
     MdArrowForward,
     MdCode,
     MdPlayArrow,
+    MdPlayCircle,
     MdDarkMode,
     MdDownload,
     MdExpandMore,
@@ -58,6 +59,9 @@ import { Shape, ShapeDefs, ShapeIcon, VerifiedBadge } from "../ide/phone/shapes.
 import { clipTo, type Tone, TONE_CLASS, TONES } from "../ide/phone/tones.ts";
 import { SHAPE_NAMES, type ShapeName } from "../utils/shapes.ts";
 import { coverRadius, shapeKeyframes } from "../utils/shapeReveal.ts";
+
+// The intro reel loads only when someone opens it
+const ReelDialog = lazy(() => import("../reel/ReelDialog.tsx"));
 
 interface OverviewProps {
     /** Switch to the IDE with a given file open */
@@ -298,7 +302,7 @@ function Section({ id, title, subtitle, action, children }: { id: SectionId; tit
 
 /* ---------- Sections ---------- */
 
-function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme: (e: MouseEvent<HTMLElement>) => void }) {
+function Hero({ theme, onToggleTheme, onWatchIntro }: { theme: "dark" | "light"; onToggleTheme: (e: MouseEvent<HTMLElement>) => void; onWatchIntro: () => void }) {
     const facts = [
         { to: yearsOfExperience, suffix: "+", label: "Years of experience" },
         { to: storeAppCount, label: "My apps on stores" },
@@ -364,8 +368,18 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                             </span>
                         </p>
                         <p className="ov-rise mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm opacity-85" style={{ animationDelay: "260ms" }}>
-                            {currentRole && <span>at {currentRole.company}</span>}
-                            <span className="inline-flex items-center gap-1"><MdPlace size={16} /> {about.location}</span>
+                            {/* The alias works for open source from localhost; the real name, the real job and city */}
+                            <span className="avatar-name">
+                                <span data-on={!real} aria-hidden={real}>at {about.aliasCompany}</span>
+                                <span data-on={real} aria-hidden={!real}>{currentRole ? `at ${currentRole.company}` : ""}</span>
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                                <MdPlace size={16} />
+                                <span className="avatar-name">
+                                    <span data-on={!real} aria-hidden={real}>{about.aliasLocation}</span>
+                                    <span data-on={real} aria-hidden={!real}>{about.location}</span>
+                                </span>
+                            </span>
                         </p>
                     </div>
                 </div>
@@ -389,7 +403,7 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                 </p>
 
                 {/* Connected button group: the pressed button widens */}
-                <div className="ov-rise m3x-group relative mt-6 w-full max-w-md" style={{ animationDelay: "380ms" }}>
+                <div className="ov-rise m3x-group relative mt-6 w-full max-w-xl" style={{ animationDelay: "380ms" }}>
                     <a
                         href={resumeUrl}
                         download={resumeFileName}
@@ -398,13 +412,21 @@ function Hero({ theme, onToggleTheme }: { theme: "dark" | "light"; onToggleTheme
                         {/* Short label on phones, so the group stays on one line */}
                         <MdDownload size={20} /> <span className="sm:hidden">Résumé</span><span className="max-sm:hidden">Download résumé</span>
                     </a>
+                    <button
+                        type="button"
+                        onClick={onWatchIntro}
+                        className="m3-state m3x-press inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-on-primary-container/12 px-5 text-[15px] font-semibold"
+                    >
+                        <MdPlayCircle size={20} /> <span className="sm:hidden">Intro</span><span className="max-sm:hidden">Watch intro</span>
+                    </button>
                     <a
                         href={about.socials.linkedin}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="m3-state m3x-press inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-on-primary-container/12 px-5 text-[15px] font-semibold"
                     >
-                        <FaLinkedin size={18} /> LinkedIn
+                        {/* Icon only on phones, so the three buttons stay on one line */}
+                        <FaLinkedin size={18} /> <span className="max-sm:sr-only">LinkedIn</span>
                     </a>
                 </div>
             </div>
@@ -766,6 +788,7 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
     const [active, setActive] = useState<SectionId>("about");
     const [scrolled, setScrolled] = useState(false);
     const [snack, setSnack] = useState<string | null>(null);
+    const [intro, setIntro] = useState(false);
     const scroller = useRef<HTMLDivElement>(null);
 
     const applyTheme = () =>
@@ -882,7 +905,7 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
 
             <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto" onScroll={(e) => onScroll(e.currentTarget)}>
                 <div className="mx-auto max-w-5xl space-y-16 px-5 pb-24 pt-5 sm:pt-8 lg:pb-16">
-                    <Hero theme={theme} onToggleTheme={toggleTheme} />
+                    <Hero theme={theme} onToggleTheme={toggleTheme} onWatchIntro={() => setIntro(true)} />
                     <Skills />
                     <Apps onOpenInIde={onOpenInIde} onTryApp={onTryApp} />
                     <Experience />
@@ -932,6 +955,12 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback }: Overview
                     );
                 })}
             </nav>
+
+            {intro && (
+                <Suspense fallback={null}>
+                    <ReelDialog onClose={() => setIntro(false)} />
+                </Suspense>
+            )}
 
             {snack && (
                 <div role="status" className="m3-snackbar absolute inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center gap-2 rounded-[14px] bg-inverse-surface py-1 pl-4 pr-1 text-inverse-on-surface shadow-lg lg:bottom-6">

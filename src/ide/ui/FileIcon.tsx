@@ -4,7 +4,7 @@ import { asset } from "../../utils/content.ts";
 
 /*
  * File icons: a little page with a folded corner, in a gradient of the type's colour, carrying the type's own symbol
- * (the Kotlin mark, angle brackets, a cog for Gradle scripts, M↓ for Markdown). App files also wear their app's
+ * (the Kotlin mark, angle brackets, a cog for Gradle scripts, M↓ for Markdown, a play triangle for video). App files also wear their app's
  * launcher icon as a badge. They hop on hover (`.file-icon` in index.css).
  */
 const TYPES: Record<Lang, { from: string; to: string; glyph: React.ReactNode }> = {
@@ -29,6 +29,12 @@ const TYPES: Record<Lang, { from: string; to: string; glyph: React.ReactNode }> 
                 <path d="M7.5 6.3v.8M7.5 11.1v.8M4.7 9.1h.8M9.5 9.1h.8M5.5 7.1l.55.55M8.95 10.55l.55.55M5.5 11.1l.55-.55M8.95 7.65l.55-.55" />
             </g>
         ),
+    },
+    video: {
+        from: "#ff5d8f",
+        to: "#c2185b",
+        // A play triangle
+        glyph: <path d="M5.6 6.6v5l4.1-2.5z" fill="#fff" />,
     },
     markdown: {
         from: "#9aa3b2",

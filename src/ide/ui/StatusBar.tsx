@@ -89,7 +89,7 @@ function BuildRunner({ build }: { build: BuildRequest }) {
     );
 }
 
-const LANG_LABEL = { kotlin: "Kotlin", xml: "XML", gradle: "Gradle Kotlin DSL", markdown: "Markdown" };
+const LANG_LABEL = { kotlin: "Kotlin", xml: "XML", gradle: "Gradle Kotlin DSL", markdown: "Markdown", video: "MP4 video" };
 
 interface StatusBarProps {
     file: IdeFile | null;
@@ -129,7 +129,7 @@ export default function StatusBar({ file, selectedLine, status, build, bottomOpe
             {status === "building" && build && <BuildRunner build={build} />}
             {file && (
                 <>
-                    <span className="hidden sm:inline">{selectedLine ? `${selectedLine}:1` : `${file.code.length} lines`}</span>
+                    <span className="hidden sm:inline">{file.lang === "video" ? "1920×1080" : selectedLine ? `${selectedLine}:1` : `${file.code.length} lines`}</span>
                     <span className="hidden sm:inline">{LANG_LABEL[file.lang]}</span>
                 </>
             )}

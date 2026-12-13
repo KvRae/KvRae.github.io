@@ -3,6 +3,8 @@
   "photo": "/img/karam-android.webp",
   "alias": "KvRae",
   "aliasRole": "Senior Vibe Coder",
+  "aliasCompany": "Open Source @ GitHub",
+  "aliasLocation": "127.0.0.1 (localhost)",
   "fullName": "Karam Mannai",
   "aboutMe": "I build Android apps that keep working when the network doesn't. At MICLA Engineering & Design I build offline-first Android apps with encrypted local storage (SQLCipher), bidirectional sync (PowerSync), low-latency audio/video (LiveKit) and a fully self-hosted mapping stack (MapLibre, Valhalla, Photon).",
   "role": "Mobile Software Engineer",

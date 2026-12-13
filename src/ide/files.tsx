@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { isAndroidProject, projects } from "../utils/projects.ts";
 import {
     aboutCode,
@@ -15,7 +15,7 @@ import type { PhoneTab } from "./phone/nav.ts";
 import ReadmePreview from "./ReadmePreview.tsx";
 import { type Line, pascal } from "./tokens.ts";
 
-export type Lang = "kotlin" | "xml" | "gradle" | "markdown";
+export type Lang = "kotlin" | "xml" | "gradle" | "markdown" | "video";
 
 export interface PreviewContext {
     onOpen: (fileId: string) => void;
@@ -46,6 +46,9 @@ export interface IdeFile {
 }
 
 const PKG = "dev.kvrae.portfolio";
+
+// The intro reel (res/raw/intro.mp4) loads only when the file is opened
+const ReelPlayer = lazy(() => import("../reel/ReelPlayer.tsx"));
 
 const projectFiles: IdeFile[] = projects.map((project) => {
     const objectName = pascal(project.name);
@@ -146,6 +149,22 @@ export const FILES: IdeFile[] = [
         previewName: "Dependencies",
         phoneTab: "skills",
         renderPreview: () => <SkillsScreen />,
+    },
+    {
+        // A video, not code: the editor shows it full width in a player (lang "video"); a document, not a phone screen
+        id: "intro",
+        name: "intro.mp4",
+        label: "Intro video",
+        dir: ["app", "res", "raw"],
+        lang: "video",
+        code: [],
+        previewName: "intro.mp4",
+        previewIsDocument: true,
+        renderPreview: () => (
+            <Suspense fallback={null}>
+                <ReelPlayer autoPlay />
+            </Suspense>
+        ),
     },
 ];
 

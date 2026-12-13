@@ -284,6 +284,21 @@ function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, onRunAp
     );
 }
 
+/** A video file (res/raw/intro.mp4): played full width, letterboxed to the pane, with no code or phone beside it */
+function MediaPane({ file, ctx }: { file: IdeFile; ctx: PreviewContext }) {
+    return (
+        <div className="flex min-w-0 flex-1 flex-col bg-ide-preview">
+            <div className="flex h-8 shrink-0 items-center gap-2 border-b border-ide-border px-3 font-mono text-[12.5px] text-ide-muted">
+                <span className="h-2 w-2 rounded-full bg-primary" />
+                <span className="truncate">{file.name} · 1920×1080 · {file.label}</span>
+            </div>
+            <div className="grid min-h-0 flex-1 place-items-center p-3 [container-type:size] sm:p-6">
+                <div key={file.id} className="w-[min(100cqw,calc(100cqh*16/9))]">{file.renderPreview(ctx)}</div>
+            </div>
+        </div>
+    );
+}
+
 const MODES: { mode: ViewMode; label: string; icon: typeof FiCode; desktopOnly?: boolean }[] = [
     { mode: "code", label: "Code", icon: FiCode },
     { mode: "split", label: "Split", icon: FiColumns, desktopOnly: true },
@@ -330,7 +345,7 @@ export default function Editor(props: EditorProps) {
                         );
                     })}
                 </div>
-                {file && (
+                {file && file.lang !== "video" && (
                     <div data-tour="modes" className="flex shrink-0 items-center gap-0.5 px-2">
                         {MODES.filter((m) => isDesktop || !m.desktopOnly).map(({ mode: m, label, icon: Icon }) => (
                             <button
@@ -368,6 +383,10 @@ export default function Editor(props: EditorProps) {
                         <p>No files are open</p>
                         <p>Pick a file in the project tree, or <button onClick={() => onOpen("readme")} className="text-syn-fn hover:underline">open README.md</button></p>
                     </div>
+                </div>
+            ) : file.lang === "video" ? (
+                <div className="flex min-h-0 flex-1">
+                    <MediaPane file={file} ctx={ctx} />
                 </div>
             ) : (
                 <div className="flex min-h-0 flex-1">
