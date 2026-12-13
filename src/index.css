@@ -106,10 +106,57 @@ body {
     @apply bg-ide-bg font-sans antialiased;
 }
 
-/* Thin, dark scrollbars like an IDE */
+/* Scrollbars per view (data-view on the app root, so dialogs follow it too).
+   IDE: a slim graphite pill that turns KvRae gold on hover and while dragged.
+   Profile: an M3 pill in the page's own scheme (on-surface at rest, primary on hover), so it follows the light/dark
+   toggle and the android tint.
+   Chrome, Edge and Safari get the ::-webkit-scrollbar pill. Firefox has no such pseudo-elements and gets the standard
+   scrollbar-color/-width instead (they are left out elsewhere because Chrome 121+ ignores ::-webkit-scrollbar once they
+   are set). Touch screens keep their native overlay scrollbars, and forced colors (Windows high contrast) the system ones. */
 * {
     scrollbar-width: thin;
     scrollbar-color: #4a4c52 transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+    [data-view="ide"] * { scrollbar-color: #5a5d63 transparent; }
+    [data-view="overview"] * { scrollbar-color: color-mix(in srgb, var(--color-on-surface) 32%, transparent) transparent; }
+}
+@supports selector(::-webkit-scrollbar) {
+    /* any-pointer: any mouse or trackpad at all, so a laptop with a touchscreen still gets the pill */
+    @media (any-pointer: fine) {
+        * { scrollbar-width: auto; scrollbar-color: auto; }
+        ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+        ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+        ::-webkit-scrollbar-button { display: none; }
+        ::-webkit-scrollbar-thumb {
+            /* The transparent border insets the pill from the edge; it fattens a little on hover */
+            border: 3px solid transparent;
+            border-radius: 999px;
+            background-clip: padding-box;
+            background-color: #4a4c52;
+            min-height: 36px;
+        }
+        ::-webkit-scrollbar-thumb:hover { border-width: 2px; }
+
+        [data-view="ide"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+        [data-view="ide"] ::-webkit-scrollbar-thumb { background-color: #5a5d63; }
+        [data-view="ide"] ::-webkit-scrollbar-thumb:hover { background-color: #c9a912; }
+        [data-view="ide"] ::-webkit-scrollbar-thumb:active { background-color: #f4ce14; }
+
+        [data-view="overview"] ::-webkit-scrollbar-thumb {
+            background-color: #8a8577;
+            background-color: color-mix(in srgb, var(--color-on-surface) 32%, transparent);
+        }
+        [data-view="overview"] ::-webkit-scrollbar-thumb:hover {
+            background-color: #c9a912;
+            background-color: color-mix(in srgb, var(--color-primary) 80%, transparent);
+        }
+        [data-view="overview"] ::-webkit-scrollbar-thumb:active { background-color: var(--color-primary); }
+    }
+}
+@media (forced-colors: active) {
+    * { scrollbar-color: auto; }
+    ::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: CanvasText !important; }
 }
 
 /* The phone screen can be dragged with a mouse like a touchscreen (utils/dragScroll.ts) */

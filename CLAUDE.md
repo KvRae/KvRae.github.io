@@ -118,6 +118,8 @@ There is no test suite.
 
 ## Styling
 
+Scrollbars follow the view (`data-view` on the app root, top of `index.css`): a slim graphite pill turning gold on hover in the IDE, an M3 pill in the Profile's own scheme (on-surface, primary on hover). Chrome, Edge and Safari get `::-webkit-scrollbar` (standard `scrollbar-color`/`-width` are left out there because Chrome 121+ ignores the pseudo-elements once they're set); Firefox gets the standard properties; touch screens and forced colors keep the system scrollbars; the phone screens hide theirs.
+
 Two token sets in `src/index.css` (`@theme`):
 - `ide-*` and `syn-*`: a generic dark IDE palette and syntax colors for the chrome and code.
 - Material 3-style `surface*`, `on-surface*`, `outline*` and `primary` (the KvRae gold `#F4CE14`): for the phone preview UIs.

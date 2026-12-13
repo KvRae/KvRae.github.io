@@ -650,6 +650,7 @@ export default function App() {
     return (
         <div
             className={`flex h-[100dvh] flex-col overflow-hidden bg-ide-bg font-sans text-ide-text ${view === "ide" ? "pizza-cursor" : "gym-cursor"}`}
+            data-view={view}
             data-baking={view === "ide" && status === "building" ? "" : undefined}
         >
             <CursorCrumbs />
