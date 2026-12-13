@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import PizzaCrumbs from "./ide/ui/PizzaCrumbs.tsx";
+import CursorCrumbs from "./ide/ui/CursorCrumbs.tsx";
 import Toolbar from "./ide/ui/Toolbar.tsx";
 import { APP_BY_ID, APP_KEY, type AppId, DEFAULT_APP, type RunApp } from "./ide/apps.ts";
 import ProjectTree from "./ide/ui/ProjectTree.tsx";
@@ -648,10 +648,10 @@ export default function App() {
 
     return (
         <div
-            className={`flex h-[100dvh] flex-col overflow-hidden bg-ide-bg font-sans text-ide-text ${view === "ide" ? "pizza-cursor" : ""}`}
+            className={`flex h-[100dvh] flex-col overflow-hidden bg-ide-bg font-sans text-ide-text ${view === "ide" ? "pizza-cursor" : "cone-cursor"}`}
             data-baking={view === "ide" && status === "building" ? "" : undefined}
         >
-            <PizzaCrumbs />
+            <CursorCrumbs />
             <Toolbar
                 building={status === "building"}
                 onRun={() => startBuild(true)}

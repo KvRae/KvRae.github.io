@@ -1799,10 +1799,29 @@ html[data-theme-swap] * { transition: none !important; }
 
 /* ---------- IDE extras: pizza cursor, build progress runner ---------- */
 
+/* Ice-cream cone pointer in the Profile view (mouse only), in the pizza's sticker style, hotspot on the cone's tip:
+   cone (default), cone-hover (clickable: sprinkles, a cherry and sparkles), cone-bite (pressed), pineapple-no (disabled).
+   Clicks drop sprinkles (CursorCrumbs). It comes before the pizza rules so dialogs (.pizza-cursor) inside it keep the pizza. */
+@media (hover: hover) and (pointer: fine) {
+    .cone-cursor, .cone-cursor * { cursor: url("./assets/cursors/cone.svg") 2 2, auto !important; }
+    .cone-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer),
+    .cone-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer) * {
+        cursor: url("./assets/cursors/cone-hover.svg") 2 2, pointer !important;
+    }
+    .cone-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer):active,
+    .cone-cursor :where(a[href], button, select, summary, label[for], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"], .cursor-pointer):active * {
+        cursor: url("./assets/cursors/cone-bite.svg") 2 2, pointer !important;
+    }
+    .cone-cursor :is(:disabled, [aria-disabled="true"]), .cone-cursor :is(:disabled, [aria-disabled="true"]) * {
+        cursor: url("./assets/cursors/pineapple-no.svg") 16 16, not-allowed !important;
+    }
+    .cone-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
+}
+
 /* Pizza pointer in the IDE (mouse only). Sprites in assets/cursors, 32px, hotspot on the slice's tip:
    slice (default), slice-hover (over anything clickable: sparkle and steam), slice-bite (pressed: a bite out of the
    crust), pineapple-no (disabled: pineapple not allowed), slice-grab/-grabbing (draggable: cheese pulls), pizza-baking
-   (while a build runs). Text fields keep the text cursor. Clicks also drop crumbs (.pizza-crumb, PizzaCrumbs.tsx).
+   (while a build runs). Text fields keep the text cursor. Clicks also drop crumbs (.pizza-crumb, CursorCrumbs.tsx).
    The clickable lists use :where() so the rules win by order: hover < pressed < grab < baking < disabled < text. */
 @media (hover: hover) and (pointer: fine) {
     .pizza-cursor, .pizza-cursor * {
@@ -1825,7 +1844,7 @@ html[data-theme-swap] * { transition: none !important; }
     .pizza-cursor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text !important; }
 }
 
-/* Crumbs that fly off the slice on a click (PizzaCrumbs). Transform and opacity only. */
+/* Crumbs (pizza) or sprinkles (cone) that fly off the pointer on a click (CursorCrumbs). Transform and opacity only. */
 .pizza-crumb {
     position: fixed; z-index: 2147483647; pointer-events: none; border-radius: 40%;
     border: 0.5px solid #3b2410;
