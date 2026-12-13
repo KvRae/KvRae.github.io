@@ -1036,7 +1036,7 @@ function VisitorsChip() {
         <p className="ov-item inline-flex h-9 items-center gap-2 rounded-full border border-outline-variant pl-1.5 pr-4 text-sm font-medium text-on-surface-variant" style={{ "--i": 0 } as CSSProperties} data-visitors>
             <ShapeIcon icon={MdPeopleAlt} shape="cookie9" tone="tertiary" size={26} />
             <span>
-                <span className="font-bold tabular-nums text-on-surface">{total}</span> visitors so far
+                <span className="font-bold tabular-nums text-on-surface">{total}</span> {total === "1" ? "visitor" : "visitors"} so far
             </span>
         </p>
     );
