@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
-import { MdCheck, MdLanguage, MdLock, MdMap, MdPlace, MdPublic, MdSchedule, MdSync, MdVideocam, MdWifi, MdWifiOff } from "react-icons/md";
+import { MdCheck, MdEmojiEvents, MdLanguage, MdLock, MdMap, MdPalette, MdPlace, MdPlayArrow, MdPublic, MdSchedule, MdSync, MdTerminal, MdVideocam, MdWifi, MdWifiOff } from "react-icons/md";
 import { Shape } from "../ide/phone/shapes.tsx";
 import { clipTo, TONE_CLASS, toneAt } from "../ide/phone/tones.ts";
+import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_TOTAL, type AchievementId } from "../utils/achievements.ts";
 import { about, asset, profile } from "../utils/content.ts";
 import { type ShapeName, shapePath } from "../utils/shapes.ts";
 import { clamp01, ease, leave, mix, pop, prog, rand, rise, spring } from "./motion.ts";
@@ -560,7 +561,100 @@ function SceneStack(t: number) {
     );
 }
 
-/* ---------- 7. Call to action ---------- */
+/* ---------- 7. The site: built to be played with ---------- */
+
+/** The achievements that land in the trophy panel, and when (local seconds) */
+const PLAY_CARDS: AchievementId[] = ["developer", "teapot", "material-you", "duck-talk"];
+const PLAY_CARD_AT = PLAY_CARDS.map((_, i) => 1.5 + i * 0.6);
+const PLAY_HEADLINE = "Built to be played with";
+const PLAY_FEATURES: { icon: IconType; label: string }[] = [
+    { icon: MdPlayArrow, label: "Run real apps" },
+    { icon: MdTerminal, label: "Terminal tricks" },
+    { icon: MdPalette, label: "Material You" },
+    { icon: MdEmojiEvents, label: `${ACHIEVEMENT_TOTAL} achievements` },
+];
+
+function ScenePlay(t: number) {
+    const found = PLAY_CARD_AT.filter((at) => t >= at + 0.25).length;
+    return (
+        <>
+            <DecoOutline name="cookie9" x={1000} y={1090} size={300} turn={-t * 8} className="text-outline-variant/60" />
+            <Deco name="sunny" x={1830} y={90} size={260} turn={t * 10} className="fill-tertiary-container" style={pop(t, 0.2, 1.2)} />
+
+            {/* Left: what the site is */}
+            <div className="absolute left-[140px] top-[250px] w-[840px]">
+                <Chip icon={MdEmojiEvents} className="bg-tertiary-container text-on-tertiary-container" style={rise(t, 0.25)}>Not just a résumé</Chip>
+                <h2 className="mt-8 max-w-[700px] text-[104px] font-extrabold leading-[1.02] tracking-[-0.035em]">
+                    <Words text={PLAY_HEADLINE} t={t} at={0.4} gap={0.1} />
+                </h2>
+                <p className="mt-8 text-[40px] font-semibold leading-snug text-on-surface-variant" style={rise(t, 1.0)}>
+                    An IDE to explore, apps that run on a virtual phone, and {ACHIEVEMENT_TOTAL} hidden easter eggs to find.
+                </p>
+                <div className="mt-10 flex max-w-[840px] flex-wrap gap-4">
+                    {PLAY_FEATURES.map((f, i) => (
+                        <Chip key={f.label} icon={f.icon} className={i === PLAY_FEATURES.length - 1 ? "bg-primary text-on-primary" : "border-[3px] border-outline-variant"} style={rise(t, 1.3 + i * 0.12, 0.6, 30)}>
+                            {f.label}
+                        </Chip>
+                    ))}
+                </div>
+            </div>
+
+            {/* Right: the trophy panel filling up */}
+            <div className="absolute left-[1080px] top-[150px] w-[700px] rounded-[56px] bg-surface-container-high p-10 shadow-2xl" style={pop(t, 0.5, 1.1)}>
+                <div className="flex items-center gap-6">
+                    <div className="relative grid h-[104px] w-[104px] place-items-center text-on-primary">
+                        <Shape name="sunny" className="absolute inset-0 h-full w-full fill-primary" style={{ transform: `rotate(${t * 20}deg)` }} />
+                        <MdEmojiEvents size={54} className="relative" />
+                    </div>
+                    <div>
+                        <p className="text-[64px] font-extrabold leading-none tabular-nums">
+                            {found}
+                            <span className="text-[38px] text-on-surface-variant">/{ACHIEVEMENT_TOTAL}</span>
+                        </p>
+                        <p className="mt-2 text-[28px] font-semibold text-on-surface-variant">easter eggs found</p>
+                    </div>
+                </div>
+                <div className="mt-7 flex h-[14px] gap-[4px]">
+                    {Array.from({ length: ACHIEVEMENT_TOTAL }, (_, i) => (
+                        <span key={i} className={`h-full flex-1 first:rounded-l-full last:rounded-r-full ${i < found ? "bg-primary" : "bg-surface-container-highest"}`} />
+                    ))}
+                </div>
+                <div className="mt-8 flex flex-col gap-4">
+                    {PLAY_CARDS.map((id, i) => {
+                        const a = ACHIEVEMENT_BY_ID[id];
+                        const at = PLAY_CARD_AT[i];
+                        const k = spring(prog(t, at, 0.9));
+                        const tone = TONE_CLASS[toneAt(i)];
+                        const seal = spring(prog(t, at + 0.25, 0.7));
+                        const Icon = a.icon;
+                        return (
+                            <div
+                                key={id}
+                                className="flex items-center gap-6 rounded-[36px] bg-surface p-5"
+                                style={{ opacity: clamp01(prog(t, at, 0.15)), transform: `translateX(${(1 - k) * 160}px) scale(${mix(0.85, 1, k)})` }}
+                            >
+                                <div className={`relative grid h-[92px] w-[92px] shrink-0 place-items-center ${tone.text}`}>
+                                    <Shape name={a.shape} className={`absolute inset-0 h-full w-full ${tone.fill}`} style={{ transform: `rotate(${(1 - k) * -90}deg)` }} />
+                                    <Icon size={46} className="relative" />
+                                    <div className="absolute -bottom-2 -right-2 grid h-[42px] w-[42px] place-items-center text-on-primary" style={{ transform: `scale(${seal}) rotate(${(1 - seal) * -120}deg)` }}>
+                                        <Shape name="sunny" className="absolute inset-0 h-full w-full fill-primary" />
+                                        <MdCheck size={28} className="relative" />
+                                    </div>
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-[22px] font-bold uppercase tracking-[0.12em] text-primary">Achievement unlocked</p>
+                                    <p className="mt-1 truncate text-[38px] font-extrabold leading-tight tracking-[-0.02em]">{a.title}</p>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </>
+    );
+}
+
+/* ---------- 8. Call to action ---------- */
 
 function SceneContact(t: number) {
     return (
@@ -600,6 +694,7 @@ const SCENE_DEFS: Omit<SceneDef, "text">[] = [
     { id: "journey", chapter: "Where I've worked", dur: 6.5, bg: "bg-surface text-on-surface", origin: [960, 980], shape: "cookie4", render: SceneJourney },
     { id: "apps", chapter: "Apps", dur: APPS.length * APP_DUR, bg: "bg-surface-container text-on-surface", origin: [AXIS_X1, AXIS_Y], shape: "squircle", render: SceneApps },
     { id: "stack", chapter: "Stack", dur: 4.5, bg: "bg-surface text-on-surface", origin: [1490, 560], shape: "cookie9", render: SceneStack },
+    { id: "play", chapter: "Play with it", dur: 6, bg: "bg-surface-container-low text-on-surface", origin: [1430, 500], shape: "flower", render: ScenePlay },
     { id: "contact", chapter: "Let's talk", dur: 5.5, bg: "bg-primary-container text-on-primary-container", origin: [960, 540], shape: "sunny", noMark: true, render: SceneContact },
 ];
 
@@ -610,6 +705,7 @@ const SCENE_TEXT: Record<string, string> = {
     journey: `Where I've worked, from ${SINCE} to today: ${JOURNEY.map((j) => j.company).join(", ")}. Now: ${ROLE}.`,
     apps: `Apps: ${APPS.map((a) => `${a.name}, ${a.description.toLowerCase()} (${a.owner.toLowerCase()})`).join("; ")}.`,
     stack: `${STACK_HEADLINE.join(", ")}. ${STACK_TAGLINE}. Also ${STACK_CLOUD.join(", ")}.`,
+    play: `${PLAY_HEADLINE}: an IDE to explore, apps that run on a virtual phone, and ${ACHIEVEMENT_TOTAL} hidden easter eggs to find. Achievements unlocked: ${PLAY_CARDS.map((id) => ACHIEVEMENT_BY_ID[id].title).join(", ")}.`,
     contact: `${profile.openTo} ${HOMEPAGE}, GitHub ${SOCIALS.github}, LinkedIn ${SOCIALS.linkedin}.`,
 };
 
@@ -660,5 +756,7 @@ export const BEATS = {
     appHasSecondScreen: APPS.map((a) => a.screens.length > 1),
     stackWords: STACK_HEADLINE.map((_, i) => 0.25 + i * 0.35),
     stackChips: STACK_CLOUD.map((_, i) => 0.9 + i * 0.05),
+    playWords: PLAY_HEADLINE.split(" ").map((_, i) => 0.4 + i * 0.1),
+    playCards: PLAY_CARD_AT,
     reveal: REVEAL,
 };

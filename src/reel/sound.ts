@@ -241,6 +241,17 @@ const CUES: Cue[] = (() => {
     const plinks = [1318.5, 1568, 1760, 2093, 2349];
     B.stackChips.forEach((t, i) => at(st + t, (x, w) => x.plink(w, plinks[i % plinks.length] * (i % 3 === 2 ? 1.5 : 1), 0.035, rand(i) * 1.4 - 0.7)));
 
+    // Play: the headline taps in, the trophy panel lands, each achievement slides in with a rising arpeggio and its seal
+    const pl = start("play");
+    B.playWords.forEach((t, i) => at(pl + t, (x, w) => x.tick(w, 1100 + i * 140, 0.04)));
+    at(pl + 0.5, (x, w) => { x.thump(w, 0.22); x.pop(w, 480, 0.12, 0.4); });
+    B.playCards.forEach((t, i) => {
+        at(pl + t, (x, w) => x.swipe(w, 0.05, 1));
+        [1046.5, 1318.5, 1568].forEach((f, j) => at(pl + t + 0.12 + j * 0.06, (x, w) => x.plink(w, f * (1 + i * 0.06), 0.045, 0.5)));
+        at(pl + t + 0.3, (x, w) => x.pop(w, 820 + i * 60, 0.1, 0.5));
+    });
+    at(pl + B.playCards[B.playCards.length - 1] + 0.5, (x, w) => x.chime(w, 0.07));
+
     // Contact: the photo lands, the address sparkles, a last shimmer to end on
     const c = start("contact");
     at(c + 0.1, (x, w) => x.thump(w, 0.3));

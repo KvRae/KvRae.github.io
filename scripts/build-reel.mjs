@@ -122,6 +122,13 @@ try {
     // Wait for the export page, then for its pictures and fonts
     for (let i = 0; i < 300 && !(await evaluate("!!window.__reel")); i++) await new Promise((r) => setTimeout(r, 100));
     await evaluate("window.__reel.ready");
+    // The fonts come from Google Fonts: a slow load must not slip a fallback font into the frames
+    const fontsOk = `["400", "600", "700", "800"].every((w) => document.fonts.check(w + ' 64px "Bricolage Grotesque"'))`;
+    for (let i = 0; i < 100 && !(await evaluate(fontsOk)); i++) {
+        await evaluate(`Promise.all(["400", "600", "700", "800"].map((w) => document.fonts.load(w + ' 64px "Bricolage Grotesque"'))).catch(() => 0)`);
+        await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!(await evaluate(fontsOk))) throw new Error("Bricolage Grotesque didn't load; check the network and run again");
     const duration = await evaluate("window.__reel.duration");
 
     const shot = async (format) => (await page("Page.captureScreenshot", { format, quality: format === "jpeg" ? 94 : undefined, optimizeForSpeed: true })).data;
