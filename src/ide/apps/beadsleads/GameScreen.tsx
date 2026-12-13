@@ -235,17 +235,18 @@ export default function GameScreen() {
     }, [cpu, m.turn, done, m.paused, m.moves, m.level, update, play]);
 
     // Move timer (mock addition): a human player who runs out of time gets a random legal move played for them.
-    // It restarts on every move, stops while paused, and isn't used before the first move of a two-player game
-    // (either player may start) or on the CPU's turn.
+    // It restarts on every move, stops while paused and isn't used on the CPU's turn. Before the first move of a
+    // two-player game either player may start, so both cards count down and a random player moves at zero.
     const limit = TIMER_SECONDS[state.timer] * 1000;
-    const clockTurn = limit > 0 && live && m.turn !== null && !(cpu && m.turn === 2) ? m.turn : null;
+    const clocked = limit > 0 && live && !(cpu && m.turn === 2);
     const clockKey = `${m.moves}-${m.turn}-${limit}`;
     const [clock, setClock] = useState({ key: clockKey, left: limit });
     const left = clock.key === clockKey ? clock.left : limit;
     const leftRef = useRef(left);
     leftRef.current = left;
     useEffect(() => {
-        if (clockTurn === null) return;
+        if (!clocked) return;
+        const turn = m.turn;
         const moves = m.moves;
         const start = performance.now();
         const from = leftRef.current;
@@ -263,15 +264,15 @@ export default function GameScreen() {
             setSelected(null);
             update((s) => {
                 const cur = s.match;
-                if (cur.moves !== moves || cur.turn !== clockTurn || cur.winner || cur.draw || cur.paused) return s;
-                const [bead, to] = randomMove(cur.beads, clockTurn);
+                if (cur.moves !== moves || cur.turn !== turn || cur.winner || cur.draw || cur.paused) return s;
+                const [bead, to] = randomMove(cur.beads, turn ?? (Math.random() < 0.5 ? 1 : 2));
                 return commit(s, bead, to);
             });
             play("drag");
             setNotice({ text: S.timeUp, key: Date.now() });
         }, 100);
         return () => clearInterval(timer);
-    }, [clockTurn, clockKey, m.moves, update, play]);
+    }, [clocked, clockKey, m.moves, m.turn, update, play]);
 
     // The winning line draws itself, confetti flies, then the result card
     useEffect(() => {
@@ -394,7 +395,7 @@ export default function GameScreen() {
                                     thinking={active && cpu && p === 2}
                                     wins={p === 1 ? state.series.p1 : state.series.p2}
                                     style={g.card(p)}
-                                    clock={clockTurn === p ? { left, limit } : undefined}
+                                    clock={clocked && (m.turn === p || m.turn === null) ? { left, limit } : undefined}
                                 />
                             );
                         })}
