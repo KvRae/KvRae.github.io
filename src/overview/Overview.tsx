@@ -1,4 +1,5 @@
 import { type CSSProperties, lazy, type MouseEvent, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import VibeRole from "../components/VibeRole.tsx";
 import { flushSync } from "react-dom";
 import { useAvatarSwap } from "../utils/useAvatarSwap.ts";
 import { useExpressiveScrollbar } from "../utils/expressiveScrollbar.ts";
@@ -368,7 +369,7 @@ function Hero({ theme, onToggleTheme, onWatchIntro }: { theme: "dark" | "light";
                         <p className="ov-rise mt-1 text-[22px] font-semibold leading-7" style={{ animationDelay: "200ms" }}>
                             {/* The alias gets a joke title; the real name, the real one */}
                             <span className="avatar-name">
-                                <span data-on={!real} aria-hidden={real}>{about.aliasRole}</span>
+                                <span data-on={!real} aria-hidden={real}><VibeRole /></span>
                                 <span data-on={real} aria-hidden={!real}>{currentRole?.role ?? about.role}</span>
                             </span>
                         </p>

@@ -119,7 +119,9 @@ function SwapText({ swap, from, to }: { swap: number; from: string; to: string }
 /* ---------- 1. Hello ---------- */
 
 const GLYPHS = "01<>/{}#$%&*+=?";
-const SWAP_AT = 2.3; // right after "KvRae" has risen in, so the alias's joke title only flashes by
+const SWAP_AT = 2.7; // the alias's joke title flashes by, owns up with a strike and an "Oops!", then the real name
+const STRIKE_AT = 1.65;
+const OOPS_AT = 1.85;
 
 /** "KvRae" rises in, glitches, then decrypts into the full name, letter by letter (like the splash) */
 function GlitchName({ t }: { t: number }) {
@@ -185,7 +187,17 @@ function SceneHello(t: number) {
                 </h1>
                 {/* The alias gets its joke title, the real name the real role */}
                 <div className="relative mt-4 h-[64px] text-[50px] font-bold text-primary" style={rise(t, 1.2)}>
-                    <span className="absolute whitespace-nowrap" style={{ opacity: 1 - swap }}>{about.aliasRole}</span>
+                    <span className="absolute whitespace-nowrap" style={{ opacity: 1 - swap }}>
+                        {about.aliasRole}
+                        {/* Owning up: struck through, then an "Oops!" sticker, before the real role takes over */}
+                        <span className="absolute inset-x-[-8px] top-[54%] h-[7px] origin-left rounded-full bg-error" style={{ transform: `scaleX(${ease.emph(prog(t, STRIKE_AT, 0.35))})` }} />
+                        <span
+                            className="absolute -right-[96px] -top-[46px] rounded-full bg-error px-5 py-1.5 text-[32px] font-extrabold text-surface shadow-xl"
+                            style={{ opacity: clamp01(prog(t, OOPS_AT, 0.12)), transform: `scale(${spring(prog(t, OOPS_AT, 0.8))}) rotate(${mix(-30, 8, spring(prog(t, OOPS_AT, 0.8)))}deg)` }}
+                        >
+                            Oops!
+                        </span>
+                    </span>
                     <span className="absolute whitespace-nowrap" style={{ opacity: swap, transform: `translateY(${(1 - swap) * 30}px)` }}>{ROLE}</span>
                 </div>
                 <div className="mt-10 flex flex-wrap gap-4">
@@ -699,7 +711,7 @@ const SCENE_DEFS: Omit<SceneDef, "text">[] = [
 ];
 
 const SCENE_TEXT: Record<string, string> = {
-    hello: `Hi, I'm ${about.alias} (${about.aliasRole} at ${about.aliasCompany}, ${about.aliasLocation}), aka ${NAME}. ${ROLE}${COMPANY ? ` at ${COMPANY}` : ""}, ${about.location}.`,
+    hello: `Hi, I'm ${about.alias} (${about.aliasRole}? Oops, just kidding), aka ${NAME}. ${ROLE}${COMPANY ? ` at ${COMPANY}` : ""}, ${about.location}.`,
     mission: `${MISSION} Offline, my apps keep saving, queue changes, keep maps working, then sync when the network is back.`,
     numbers: `Building software since ${SINCE}. ${STATS.map((s) => `${s.to}${s.suffix} ${s.label.toLowerCase()}`).join(", ")}. Teams in ${COUNTRIES.join(", ")}.`,
     journey: `Where I've worked, from ${SINCE} to today: ${JOURNEY.map((j) => j.company).join(", ")}. Now: ${ROLE}.`,
@@ -727,6 +739,8 @@ export const REEL_DURATION = SCENES.reduce((sum, s) => sum + s.dur, 0);
 export const BEATS = {
     nameLetters: [...about.alias].map((_, i) => 0.75 + i * 0.07),
     swapAt: SWAP_AT,
+    oopsAt: OOPS_AT,
+    strikeAt: STRIKE_AT,
     missionWords: MISSION.split(" ").map((_, i) => 0.5 + i * 0.1),
     offlineRows: OFFLINE_ROWS.map((_, i) => 0.9 + i * 0.85),
     offAt: OFF_AT,

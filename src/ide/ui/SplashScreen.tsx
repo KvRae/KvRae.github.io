@@ -1,4 +1,5 @@
 import { type CSSProperties, type MouseEvent, type PointerEvent, type Ref, useCallback, useEffect, useRef, useState } from "react";
+import VibeRole from "../../components/VibeRole.tsx";
 import { FiArrowRight, FiAward, FiBriefcase, FiCheckCircle, FiCode, FiFileText, FiMail, FiMapPin, FiStar, FiUsers } from "react-icons/fi";
 import type { IconType } from "react-icons";
 import { FaJava } from "react-icons/fa6";
@@ -780,7 +781,7 @@ export default function SplashScreen({ primary, secondary, onLaunch, onDone }: S
                         {face === "k" ? (
                             // KvRae gets the joke job title, Karam the real one; they cross-fade like the names
                             <span className="avatar-name">
-                                <span data-on={kName === 0} aria-hidden={kName !== 0}>{about.aliasRole}</span>
+                                <span data-on={kName === 0} aria-hidden={kName !== 0}><VibeRole /></span>
                                 <span data-on={kName !== 0} aria-hidden={kName === 0}>{currentRole?.role ?? about.role}</span>
                             </span>
                         ) : (

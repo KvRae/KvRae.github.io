@@ -199,6 +199,9 @@ const CUES: Cue[] = (() => {
     at(h + 0.1, (x, w) => x.whoosh(w, 1, 0.12, 120, 1400, 0, 0));
     at(h + 0.45, (x, w) => x.pop(w, 520, 0.1));
     B.nameLetters.forEach((t, i) => at(h + t, (x, w) => x.tick(w, 1800 + i * 260, 0.06, -0.4 + i * 0.2)));
+    // The joke title is struck through ("swipe"), then "Oops!" (a falling blip and a pop)
+    at(h + B.strikeAt, (x, w) => x.swipe(w, 0.06, 1));
+    at(h + B.oopsAt, (x, w) => { x.down(w); x.pop(w + 0.05, 460, 0.12); });
     at(h + B.swapAt - 0.45, (x, w) => x.glitch(w, 0.9));
     at(h + B.swapAt + 0.2, (x, w) => { x.thump(w, 0.32); x.shimmer(w + 0.05, 0.035, 7); });
     at(h + 3.4, (x, w) => x.pop(w, 700, 0.11, -0.2));

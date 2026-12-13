@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import VibeRole from "../../components/VibeRole.tsx";
 import type { IconType } from "react-icons";
 import {
     MdCalendarToday,
@@ -144,7 +145,7 @@ export function HomeScreen() {
                 <p className="m3x-item m3-title-sm text-primary" style={at(2)}>
                     {/* The alias gets a joke title; the real name, the real one */}
                     <span className="avatar-name">
-                        <span data-on={!real} aria-hidden={real}>{about.aliasRole}</span>
+                        <span data-on={!real} aria-hidden={real}><VibeRole /></span>
                         <span data-on={real} aria-hidden={!real}>{currentRole?.role ?? about.role}</span>
                     </span>
                 </p>
