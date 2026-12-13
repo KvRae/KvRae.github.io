@@ -1,6 +1,7 @@
 import { type CSSProperties, lazy, type MouseEvent, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAvatarSwap } from "../utils/useAvatarSwap.ts";
+import { useExpressiveScrollbar } from "../utils/expressiveScrollbar.ts";
 import { cookiePath } from "../utils/shapes.ts";
 import {
     MdApps,
@@ -787,6 +788,16 @@ function Contact({ onSnack }: { onSnack: (message: string) => void }) {
 /* ---------- Page ---------- */
 
 /** Plain-language, one-page summary for non-technical visitors in Material 3: no code, no IDE concepts. */
+/** The nav label of the section at the top third of the scroller, for the scrollbar's fast-scroll bubble */
+function sectionInView(scroller: HTMLElement) {
+    const line = scroller.getBoundingClientRect().top + scroller.clientHeight * 0.35;
+    let id: string | undefined;
+    scroller.querySelectorAll<HTMLElement>("[data-section]").forEach((el) => {
+        if (el.getBoundingClientRect().top <= line) id = el.dataset.section;
+    });
+    return NAV.find((n) => n.id === id)?.label ?? NAV[0].label;
+}
+
 export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievements }: OverviewProps) {
     const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
     const [active, setActive] = useState<SectionId>("about");
@@ -794,6 +805,8 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
     const [snack, setSnack] = useState<string | null>(null);
     const [intro, setIntro] = useState(false);
     const scroller = useRef<HTMLDivElement>(null);
+    // M3 Expressive scrollbar; its fast-scroll bubble names the section in view
+    useExpressiveScrollbar(scroller, { tone: "primary", label: sectionInView });
 
     const applyTheme = () =>
         setTheme((t) => {

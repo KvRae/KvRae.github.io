@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useExpressiveScrollbar } from "../../utils/expressiveScrollbar.ts";
 import { FiChevronDown, FiChevronRight, FiMinus } from "react-icons/fi";
 import { buildTree, FILES, type TreeFolder } from "../files.tsx";
 import FileIcon from "./FileIcon.tsx";
@@ -86,6 +87,9 @@ function Folder({ folder, depth, activeId, onOpen }: { folder: TreeFolder; depth
 }
 
 export default function ProjectTree({ activeId, onOpen, onHide }: ProjectTreeProps & { onHide?: () => void }) {
+    const treeRef = useRef<HTMLUListElement>(null);
+    // M3 Expressive scrollbar (no bubble: the tree is short enough to read while scrolling)
+    useExpressiveScrollbar(treeRef, { tone: "gold" });
     return (
         <div data-tour="tree" className="flex h-full flex-col bg-ide-panel text-[14px] text-ide-text">
             <div className="flex h-10 shrink-0 items-center px-3 text-[13px] font-semibold">
@@ -97,7 +101,7 @@ export default function ProjectTree({ activeId, onOpen, onHide }: ProjectTreePro
                     </button>
                 )}
             </div>
-            <ul className="flex-1 overflow-y-auto pb-4">
+            <ul ref={treeRef} className="flex-1 overflow-y-auto pb-4">
                 <Folder folder={tree} depth={0} activeId={activeId} onOpen={onOpen} />
             </ul>
         </div>

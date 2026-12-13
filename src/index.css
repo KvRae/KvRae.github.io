@@ -106,52 +106,57 @@ body {
     @apply bg-ide-bg font-sans antialiased;
 }
 
-/* Scrollbars per view (data-view on the app root, so dialogs follow it too).
-   IDE: a slim graphite pill that turns KvRae gold on hover and while dragged.
-   Profile: an M3 pill in the page's own scheme (on-surface at rest, primary on hover), so it follows the light/dark
-   toggle and the android tint.
+/* Scrollbars per view (data-view on the app root, so dialogs follow it too), clearly branded even at rest.
+   IDE: a KvRae gold pill on a faint graphite track, brighter on hover and while dragged.
+   Profile: a pill in the page's primary colour on a faint tonal track, so it follows the light/dark toggle and the
+   android tint.
    Chrome, Edge and Safari get the ::-webkit-scrollbar pill. Firefox has no such pseudo-elements and gets the standard
-   scrollbar-color/-width instead (they are left out elsewhere because Chrome 121+ ignores ::-webkit-scrollbar once they
-   are set). Touch screens keep their native overlay scrollbars, and forced colors (Windows high contrast) the system ones. */
+   scrollbar-color/-width in the same colours (they are left out elsewhere because Chrome 121+ ignores
+   ::-webkit-scrollbar once they are set). Touch screens keep their native overlay scrollbars, and forced colors
+   (Windows high contrast) the system ones. */
 * {
     scrollbar-width: thin;
-    scrollbar-color: #4a4c52 transparent;
+    scrollbar-color: #c9a912 rgb(255 255 255 / 0.04);
 }
 @supports not selector(::-webkit-scrollbar) {
-    [data-view="ide"] * { scrollbar-color: #5a5d63 transparent; }
-    [data-view="overview"] * { scrollbar-color: color-mix(in srgb, var(--color-on-surface) 32%, transparent) transparent; }
+    [data-view="ide"], [data-view="ide"] * { scrollbar-color: #c9a912 rgb(255 255 255 / 0.04); }
+    [data-view="overview"], [data-view="overview"] * {
+        scrollbar-color: color-mix(in srgb, var(--color-primary) 75%, transparent) color-mix(in srgb, var(--color-on-surface) 6%, transparent);
+    }
 }
 @supports selector(::-webkit-scrollbar) {
     /* any-pointer: any mouse or trackpad at all, so a laptop with a touchscreen still gets the pill */
     @media (any-pointer: fine) {
         * { scrollbar-width: auto; scrollbar-color: auto; }
         ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
-        ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+        ::-webkit-scrollbar-track { background: rgb(255 255 255 / 0.04); border-radius: 999px; }
+        ::-webkit-scrollbar-corner { background: transparent; }
         ::-webkit-scrollbar-button { display: none; }
         ::-webkit-scrollbar-thumb {
             /* The transparent border insets the pill from the edge; it fattens a little on hover */
             border: 3px solid transparent;
             border-radius: 999px;
             background-clip: padding-box;
-            background-color: #4a4c52;
-            min-height: 36px;
+            background-color: #c9a912;
+            min-height: 40px;
         }
         ::-webkit-scrollbar-thumb:hover { border-width: 2px; }
 
-        [data-view="ide"] ::-webkit-scrollbar { width: 10px; height: 10px; }
-        [data-view="ide"] ::-webkit-scrollbar-thumb { background-color: #5a5d63; }
-        [data-view="ide"] ::-webkit-scrollbar-thumb:hover { background-color: #c9a912; }
-        [data-view="ide"] ::-webkit-scrollbar-thumb:active { background-color: #f4ce14; }
+        [data-view="ide"] ::-webkit-scrollbar-thumb { background-color: #c9a912; }
+        [data-view="ide"] ::-webkit-scrollbar-thumb:hover { background-color: #f4ce14; }
+        [data-view="ide"] ::-webkit-scrollbar-thumb:active { background-color: #ffe066; }
 
+        [data-view="overview"] ::-webkit-scrollbar-track {
+            background: color-mix(in srgb, var(--color-on-surface) 6%, transparent);
+        }
         [data-view="overview"] ::-webkit-scrollbar-thumb {
-            background-color: #8a8577;
-            background-color: color-mix(in srgb, var(--color-on-surface) 32%, transparent);
-        }
-        [data-view="overview"] ::-webkit-scrollbar-thumb:hover {
             background-color: #c9a912;
-            background-color: color-mix(in srgb, var(--color-primary) 80%, transparent);
+            background-color: color-mix(in srgb, var(--color-primary) 75%, transparent);
         }
-        [data-view="overview"] ::-webkit-scrollbar-thumb:active { background-color: var(--color-primary); }
+        [data-view="overview"] ::-webkit-scrollbar-thumb:hover { background-color: var(--color-primary); }
+        [data-view="overview"] ::-webkit-scrollbar-thumb:active {
+            background-color: color-mix(in srgb, var(--color-primary) 80%, white);
+        }
     }
 }
 @media (forced-colors: active) {
@@ -2492,6 +2497,27 @@ html[data-theme-swap] * { transition: none !important; }
 @keyframes ach-card-in {
     from { opacity: 0; transform: translateY(6px); }
 }
+/* Claimed: the seal pops in turning and its check draws; locked: a dashed outline that turns slowly on hover */
+.ach-claimed-seal {
+    animation: ach-seal-in 620ms cubic-bezier(0.34, 1.56, 0.64, 1) 200ms both;
+}
+@keyframes ach-seal-in {
+    from { transform: scale(0) rotate(-120deg); }
+}
+.ach-claimed-check {
+    stroke-dasharray: 1;
+    animation: ach-check 420ms cubic-bezier(0.2, 0, 0, 1) 560ms both;
+}
+@keyframes ach-check {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+}
+.ach-locked-outline {
+    stroke-width: 6;
+    stroke-dasharray: 11 9;
+    transition: transform 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ach-card:hover .ach-locked-outline { transform: rotate(45deg); }
 
 /* Everything found */
 .ach-celebrate {
@@ -2535,4 +2561,52 @@ html[data-theme-swap] * { transition: none !important; }
     .ach-spark,
     .ach-confetti { display: none; }
     .ach-seg { transition: none; }
+    .ach-claimed-seal, .ach-claimed-check { animation: none; }
+    .ach-locked-outline { transition: none; }
+}
+
+/* ---------- Expressive scrollbar ---------- */
+/* utils/expressiveScrollbar.ts: the main scrollers (Profile page, code, project tree) hide their native scrollbar and
+   get an M3 Expressive one: a pill on a spring that stretches with speed, ripples into a wave when fast, squashes
+   at the ends, slims to a hairline at rest and shows a fast-scroll bubble (a turning cookie and a label) while
+   dragged. The pill's geometry is written per frame by the hook; these rules only colour and fade it. Primary is the
+   KvRae gold in the IDE and the page's own primary in the Profile (it follows the theme and the android tint). */
+@media (any-pointer: fine) {
+    .xs-host { scrollbar-width: none; }
+    .xs-host::-webkit-scrollbar { display: none; }
+}
+.xs-rail {
+    position: absolute; z-index: 30; width: 18px;
+    touch-action: none; user-select: none;
+}
+.xs-rail.xs-none { display: none; }
+.xs-track {
+    position: absolute; top: 6px; bottom: 6px; right: 7px; width: 2px; border-radius: 999px;
+    background: color-mix(in srgb, var(--color-on-surface) 10%, transparent);
+    opacity: 0; transition: opacity 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+.xs-rail.xs-active .xs-track, .xs-rail:hover .xs-track { opacity: 1; }
+.xs-svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.xs-thumb {
+    fill: var(--color-primary);
+    opacity: 0.55;
+    transition: opacity 300ms cubic-bezier(0.2, 0, 0, 1);
+    filter: drop-shadow(0 0 0 transparent);
+}
+.xs-rail.xs-active .xs-thumb { opacity: 0.95; }
+.xs-rail:hover .xs-thumb, .xs-rail.cursor-grabbing .xs-thumb { opacity: 1; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-primary) 55%, transparent)); }
+/* Fast-scroll bubble: an M3 tonal bubble pointing at the pill, with a turning cookie badge */
+.xs-bubble {
+    position: absolute; right: 24px; top: 0; display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px 6px 6px; border-radius: 22px 22px 6px 22px;
+    background: var(--color-primary-container); color: var(--color-on-primary-container);
+    font: 700 13px/1.2 var(--font-sans); white-space: nowrap;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+    pointer-events: none; opacity: 0; scale: 0.6; transform-origin: 100% 50%;
+    transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1), scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.xs-bubble.xs-bubble-on { opacity: 1; scale: 1; }
+.xs-bubble-shape { width: 24px; height: 24px; fill: var(--color-primary); flex: none; }
+@media (prefers-reduced-motion: reduce) {
+    .xs-bubble { transition: opacity 120ms linear; scale: 1; }
 }

@@ -3,6 +3,7 @@ import { MdClose, MdEmojiEvents, MdOutlineMail } from "react-icons/md";
 import { Shape, ShapeIcon } from "../ide/phone/shapes.tsx";
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_EVENT, ACHIEVEMENT_TOTAL, type AchievementUnlock, unlock } from "../utils/achievements.ts";
 import { resumeUrl } from "../utils/content.ts";
+import { playAchievement, playFanfare } from "../utils/sfx.ts";
 
 /** How long each card stays, and how long it takes to leave */
 const SHOW_MS = 3500;
@@ -11,7 +12,7 @@ const SPARKS = 8;
 const CONFETTI = 36;
 
 /**
- * Announces each unlock (utils/achievements.ts) with an M3 Expressive card at the bottom centre: the achievement's
+ * Announces each unlock (utils/achievements.ts) with an M3 Expressive card at the top centre and a chime (utils/sfx.ts): the achievement's
  * icon on its shape, a short sparkle, the title and the count. Several unlocks queue up and show one after another.
  * Unlocking the last one plays a one-off celebration afterwards.
  */
@@ -48,6 +49,7 @@ export default function AchievementToast({ onContact }: { onContact: () => void 
     }, [queue]);
     useEffect(() => {
         if (!current) return;
+        playAchievement();
         const leave = window.setTimeout(() => setLeaving(true), SHOW_MS);
         const next = window.setTimeout(() => {
             setLeaving(false);
@@ -63,6 +65,10 @@ export default function AchievementToast({ onContact }: { onContact: () => void 
             window.clearTimeout(next);
         };
     }, [current]);
+
+    useEffect(() => {
+        if (celebrate) playFanfare();
+    }, [celebrate]);
 
     const a = current && ACHIEVEMENT_BY_ID[current.id];
     return (

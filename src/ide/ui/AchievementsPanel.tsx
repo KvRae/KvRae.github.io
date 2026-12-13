@@ -1,20 +1,57 @@
-import { type CSSProperties, useState } from "react";
-import { FiLock, FiRotateCcw } from "react-icons/fi";
+import { type CSSProperties, useEffect, useState } from "react";
+import type { IconType } from "react-icons";
+import { FiLock, FiRotateCcw, FiVolume2, FiVolumeX } from "react-icons/fi";
+import { playAchievement, SFX_EVENT, setSfxMuted, sfxMuted } from "../../utils/sfx.ts";
 import { MdEmojiEvents } from "react-icons/md";
 import { ACHIEVEMENT_TOTAL, ACHIEVEMENTS, type AchievementGroup, type AchievementId, resetAchievements, unlockedCount, useAchievements } from "../../utils/achievements.ts";
-import { ShapeIcon } from "../phone/shapes.tsx";
-import { toneAt } from "../phone/tones.ts";
+import { Shape, ShapeIcon } from "../phone/shapes.tsx";
+import type { ShapeName } from "../../utils/shapes.ts";
+import { toneAt, type Tone } from "../phone/tones.ts";
 import { Header } from "./ToolWindows.tsx";
 
 const GROUPS: AchievementGroup[] = ["Exploring", "Phone", "Terminal", "Debugger", "Editor", "Around the site"];
 
 const when = (at: number) => new Date(at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" });
 
+/** A claimed achievement: its own icon on its tonal shape, with a primary seal and a check pinned to the corner */
+function ClaimedIcon({ icon, shape, tone }: { icon: IconType; shape: ShapeName; tone: Tone }) {
+    return (
+        <span className="ach-claimed relative shrink-0" role="img" aria-label="Claimed">
+            <ShapeIcon icon={icon} shape={shape} tone={tone} size={40} />
+            <span className="ach-claimed-seal absolute -bottom-1 -right-1 grid h-[18px] w-[18px] place-items-center text-on-primary">
+                <Shape name="sunny" className="absolute inset-0 h-full w-full fill-primary" />
+                <svg viewBox="0 0 24 24" aria-hidden className="relative h-[60%] w-[60%]">
+                    <path className="ach-claimed-check" d="M5 12.5l4.3 4.3L19 7.2" pathLength={1} fill="none" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            </span>
+        </span>
+    );
+}
+
+/** A locked achievement, kept anonymous: a dashed outline of its shape with a question mark, and a lock badge */
+function LockedIcon({ shape }: { shape: ShapeName }) {
+    return (
+        <span className="ach-locked relative grid h-10 w-10 shrink-0 place-items-center text-ide-muted" role="img" aria-label="Locked">
+            <Shape name={shape} className="ach-locked-outline absolute inset-0 h-full w-full fill-ide-hover stroke-ide-muted/60" />
+            <span className="relative text-[17px] font-bold leading-none">?</span>
+            <span className="absolute -bottom-1 -right-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-ide-panel text-ide-muted ring-2 ring-ide-panel">
+                <FiLock size={11} aria-hidden />
+            </span>
+        </span>
+    );
+}
+
 /** The trophy tool window: progress, then every achievement as a card (locked ones show only their hint) */
 export default function AchievementsPanel({ onHide }: { onHide: () => void }) {
     const unlocked = useAchievements();
     const count = unlockedCount(unlocked);
     const [confirming, setConfirming] = useState(false);
+    const [muted, setMuted] = useState(sfxMuted);
+    useEffect(() => {
+        const sync = () => setMuted(sfxMuted());
+        window.addEventListener(SFX_EVENT, sync);
+        return () => window.removeEventListener(SFX_EVENT, sync);
+    }, []);
 
     return (
         <div className="flex h-full flex-col bg-ide-panel text-[14px] text-ide-text" data-achievements-panel>
@@ -41,7 +78,19 @@ export default function AchievementsPanel({ onHide }: { onHide: () => void }) {
                             />
                         ))}
                     </div>
-                    <div className="mt-3 flex justify-end">
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                        <button
+                            type="button"
+                            data-sfx-toggle
+                            aria-pressed={!muted}
+                            onClick={() => {
+                                setSfxMuted(!muted);
+                                if (muted) window.setTimeout(playAchievement, 0);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-ide-border px-3 py-1 text-[12.5px] text-ide-muted hover:bg-ide-hover hover:text-ide-text"
+                        >
+                            {muted ? <FiVolumeX size={12} aria-hidden /> : <FiVolume2 size={12} aria-hidden />} {muted ? "Sounds off" : "Sounds on"}
+                        </button>
                         {confirming ? (
                             <span className="flex items-center gap-1.5">
                                 <span className="text-[12.5px] text-ide-muted">Lock them all again?</span>
@@ -96,14 +145,13 @@ export default function AchievementsPanel({ onHide }: { onHide: () => void }) {
                                             data-unlocked={done ? "true" : "false"}
                                             className={`ach-card flex items-start gap-3 rounded-[18px] p-2.5 ${done ? "bg-ide-bg" : "bg-ide-bg/50"}`}
                                         >
-                                            {done ? (
-                                                <ShapeIcon icon={a.icon} shape={a.shape} tone={toneAt(i)} size={38} />
-                                            ) : (
-                                                <ShapeIcon icon={FiLock} shape={a.shape} tone="secondary" size={38} className="opacity-35 grayscale" />
-                                            )}
+                                            {done ? <ClaimedIcon icon={a.icon} shape={a.shape} tone={toneAt(i)} /> : <LockedIcon shape={a.shape} />}
                                             <span className="min-w-0 flex-1">
-                                                <span className={`block font-semibold leading-snug ${done ? "text-white" : "text-ide-muted"}`}>{done ? a.title : "???"}</span>
-                                                <span className={`block text-[12.5px] leading-snug ${done ? "text-ide-text" : "italic text-ide-muted"}`}>{done ? a.how : a.hint}</span>
+                                                <span className={`flex items-center gap-1.5 font-semibold leading-snug ${done ? "text-white" : "text-ide-muted"}`}>
+                                                    {done ? a.title : "Hidden achievement"}
+                                                    {done && <span className="rounded-full bg-primary-container px-1.5 py-px text-[11.5px] font-semibold text-on-primary-container">Claimed</span>}
+                                                </span>
+                                                <span className={`block text-[12.5px] leading-snug ${done ? "text-ide-text" : "italic text-ide-muted"}`}>{done ? a.how : `Hint: ${a.hint}`}</span>
                                                 {done && <span className="mt-0.5 block text-[11.5px] text-ide-muted">{when(at)}</span>}
                                             </span>
                                         </li>

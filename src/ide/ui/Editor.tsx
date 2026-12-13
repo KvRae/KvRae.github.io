@@ -22,6 +22,7 @@ import { toast } from "../../utils/toast.ts";
 import CodeContextMenu from "./CodeContextMenu.tsx";
 import { ConflictActions, WarningsBadge } from "./CodeJokes.tsx";
 import { codeMenu, copyNote, copyText } from "./codeMenu.ts";
+import { useExpressiveScrollbar } from "../../utils/expressiveScrollbar.ts";
 import { unlock } from "../../utils/achievements.ts";
 
 export type ViewMode = "code" | "split" | "design";
@@ -70,9 +71,25 @@ const TONE_CLASS: Record<ConflictTone, string> = {
     "marker-end": "egg-ed-marker egg-ed-marker-incoming",
 };
 
+/** "Line n of total" for the code scrollbar's fast-scroll bubble: the first line in view */
+function lineInView(scroller: HTMLElement) {
+    const top = scroller.getBoundingClientRect().top + 8;
+    const lines = scroller.querySelectorAll<HTMLElement>("[data-line]");
+    let n = 1;
+    for (const el of lines) {
+        if (el.getBoundingClientRect().bottom > top) {
+            n = Number(el.dataset.line) || n;
+            break;
+        }
+    }
+    return `Line ${n} of ${lines.length}`;
+}
+
 function CodeView({ file, selectedLine, onLineSelect, breakpoints, onToggleBreakpoint, pausedLine, onRunFile }: CodeViewProps) {
     const boxRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
+    // M3 Expressive scrollbar; dragging it shows the line at the top of the view
+    useExpressiveScrollbar(scrollRef, { tone: "gold", label: lineInView });
     // The terminal's secret `git merge` puts README.md in conflict until a side is accepted
     const conflict = useMergeConflict();
     const { code, tones, at } = useMemo(
