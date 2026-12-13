@@ -35,7 +35,7 @@ There is no test suite.
   - `dist/robots.txt` (all crawlers allowed, AI search/assistant bots named explicitly) and `dist/sitemap.xml`.
   - For AI assistants and recruiting tools: `llms.txt` (llmstxt.org: short Markdown map), `llms-full.txt` (the whole profile in Markdown) and `resume.json` (JSON Resume schema), linked from `<head>` as alternates.
 - Don't put meta tags in `index.html` by hand: the plugin drops them.
-- `public/og.png` (1200×630) is the link-preview image, made with `npm run og` (headless Chrome, like the résumé). It is committed, so rerun it after changing the name, photo or role.
+- `public/og.png` (1200×630) is the link-preview image, made with `npm run og` (headless Chrome over the DevTools protocol at an exact 1200×630 viewport, waiting for the web font). It carries an "n hidden easter eggs" badge counted from `utils/achievements.ts`. It is committed, so rerun it after changing the name, photo or role.
 - `public/intro.mp4` is the intro reel as a video (see Intro reel), made with `npm run reel`. Rerun it after changing the data or the reel.
 
 ## Architecture

@@ -1,6 +1,8 @@
 // Builds public/og.png (1200×630), the link-preview image for LinkedIn, X, Slack, WhatsApp…, from src/data.
 // Screenshots an HTML card with headless Chrome: `npm run og`. Set CHROME_PATH if Chrome isn't found.
-import { execFileSync } from "node:child_process";
+// Through the DevTools protocol with an exact 1200×630 viewport: Chrome's --screenshot flag renders a shorter page
+// than its window (browser UI height), which cut the card off and pushed it off-centre.
+import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -16,6 +18,9 @@ const { homepage } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")
 const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const years = new Date().getFullYear() - Math.min(...experience.map((e) => +e.period.match(/\d{4}/)[0]));
 const photo = pathToFileURL(join(root, "public", about.photo.replace(/^\//, ""))).href;
+// The site's easter eggs, counted from the achievements list (one per egg)
+const eggs = (readFileSync(join(root, "src/utils/achievements.ts"), "utf8").match(/^\s*\{ id: "/gm) ?? []).length;
+const trophy = `<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>`;
 const tags = ["Kotlin", "Jetpack Compose", "Kotlin Multiplatform", "Offline-first", "Real-time"];
 
 const html = `<!doctype html><html><head><meta charset="utf-8">
@@ -33,6 +38,9 @@ const html = `<!doctype html><html><head><meta charset="utf-8">
   .where { font-size: 22px; margin-top: 10px; color: #cfc6ad; }
   .tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
   .tags span { font-size: 19px; font-weight: 700; padding: 8px 16px; border-radius: 999px; background: #2c2810; color: #f4ce14; }
+  .eggs { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; padding: 10px 20px 10px 12px; border-radius: 999px; background: #f4ce14; color: #15130a; font-size: 21px; font-weight: 800; }
+  .eggs i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 42% 58% 55% 45% / 50% 44% 56% 50%; background: #15130a; color: #f4ce14; font-style: normal; }
+  .eggs small { font-size: 18px; font-weight: 600; opacity: .75; }
   .url { position: absolute; right: 80px; bottom: 36px; font-size: 22px; font-weight: 700; color: #cfc6ad; }
 </style></head><body>
   <div class="blob" style="width:520px;height:520px;right:-160px;top:-200px"></div>
@@ -44,6 +52,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8">
     <div class="role">Android Engineer</div>
     <div class="where">${esc(about.location)} · ${years}+ years · ${projects.length} apps</div>
     <div class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+    ${eggs ? `<div class="eggs"><i>${trophy}</i>${eggs} hidden easter eggs <small>· can you find them all?</small></div>` : ""}
   </div>
   <div class="url">${esc(homepage.replace(/^https?:\/\//, ""))}</div>
 </body></html>`;
@@ -62,27 +71,80 @@ if (!chrome) {
     process.exit(1);
 }
 
+/** A tiny Chrome DevTools Protocol client over the browser's WebSocket (Node 22 has WebSocket built in) */
+async function connect(url) {
+    const ws = new WebSocket(url);
+    await new Promise((ok, fail) => {
+        ws.onopen = ok;
+        ws.onerror = () => fail(new Error("Could not connect to Chrome"));
+    });
+    let id = 0;
+    const pending = new Map();
+    ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        const p = pending.get(msg.id);
+        if (!p) return;
+        pending.delete(msg.id);
+        if (msg.error) p.fail(new Error(`${p.method}: ${msg.error.message}`));
+        else p.ok(msg.result);
+    };
+    const send = (method, params = {}, sessionId) =>
+        new Promise((ok, fail) => {
+            const msgId = ++id;
+            pending.set(msgId, { ok, fail, method });
+            ws.send(JSON.stringify({ id: msgId, method, params, sessionId }));
+        });
+    return { send, close: () => ws.close() };
+}
+
 const work = mkdtempSync(join(tmpdir(), "og-"));
 const htmlPath = join(work, "og.html");
 const out = join(root, "public", "og.png");
 writeFileSync(htmlPath, html);
+
+const browser = spawn(chrome, [
+    "--headless=new",
+    "--disable-gpu",
+    "--hide-scrollbars",
+    "--allow-file-access-from-files",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${join(work, "profile")}`,
+    "about:blank",
+]);
+let cdp;
 try {
-    execFileSync(
-        chrome,
-        [
-            "--headless=new",
-            "--disable-gpu",
-            "--hide-scrollbars",
-            "--allow-file-access-from-files",
-            "--window-size=1200,630",
-            "--virtual-time-budget=8000", // let the web font load
-            `--user-data-dir=${join(work, "profile")}`,
-            `--screenshot=${out}`,
-            pathToFileURL(htmlPath).href,
-        ],
-        { stdio: ["ignore", "ignore", "pipe"] }
-    );
+    const wsUrl = await new Promise((ok, fail) => {
+        let log = "";
+        browser.stderr.on("data", (d) => {
+            log += d;
+            const m = log.match(/DevTools listening on (ws:\/\/\S+)/);
+            if (m) ok(m[1]);
+        });
+        browser.on("exit", () => fail(new Error(`Chrome exited:\n${log}`)));
+    });
+    cdp = await connect(wsUrl);
+    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+    const page = (method, params) => cdp.send(method, params, sessionId);
+    await page("Emulation.setDeviceMetricsOverride", { width: 1200, height: 630, deviceScaleFactor: 1, mobile: false });
+    await page("Page.enable");
+    await page("Page.navigate", { url: pathToFileURL(htmlPath).href });
+    // Wait for the web font and the photo; a fallback font must not end up in the picture
+    const ready = `document.readyState === "complete" && [...document.images].every((i) => i.complete) && document.fonts.check('800 72px "Bricolage Grotesque"')`;
+    let ok = false;
+    for (let i = 0; i < 150 && !ok; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        const r = await page("Runtime.evaluate", { expression: `document.fonts.ready.then(() => ${ready})`, awaitPromise: true, returnByValue: true });
+        ok = r.result.value === true;
+    }
+    if (!ok) throw new Error("The font or the photo didn't load; check the network and run again");
+    const shot = await page("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1200, height: 630, scale: 1 } });
+    writeFileSync(out, Buffer.from(shot.data, "base64"));
     console.log(`Wrote ${out}`);
 } finally {
-    rmSync(work, { recursive: true, force: true });
+    cdp?.close();
+    const exited = new Promise((r) => browser.once("exit", r));
+    browser.kill();
+    await exited;
+    rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
