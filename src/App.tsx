@@ -34,6 +34,7 @@ import PipWindow from "./components/PipWindow.tsx";
 import PrintResume from "./components/PrintResume.tsx";
 import { useTabMissesYou } from "./utils/tabTitle.ts";
 import { clockTime, markLateNightGreeted, shouldGreetLateNight } from "./utils/lateNight.ts";
+import { trackView } from "./utils/analytics.ts";
 import { unlock } from "./utils/achievements.ts";
 import AchievementToast from "./components/AchievementToast.tsx";
 import AchievementsPanel from "./ide/ui/AchievementsPanel.tsx";
@@ -410,6 +411,7 @@ export default function App() {
         const name = view === "overview" ? OVERVIEW_HASH : activeId ? FILE_BY_ID[activeId]?.name : null;
         const url = name ? `#${encodeURIComponent(name)}` : window.location.pathname + window.location.search;
         window.history.replaceState(null, "", url);
+        trackView(name ? `#${name}` : "");
     }, [activeId, view, missing]);
 
     useEffect(() => {

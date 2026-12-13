@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { consoleGreeting } from './utils/consoleGreeting.ts'
+import { initAnalytics } from './utils/analytics.ts'
 
 const root = createRoot(document.getElementById('root')!)
 
@@ -11,6 +12,7 @@ if (new URLSearchParams(window.location.search).has('reel-export')) {
   import('./reel/ReelExport.tsx').then(({ default: ReelExport }) => root.render(<ReelExport />))
 } else {
   consoleGreeting()
+  initAnalytics()
   root.render(
     <StrictMode>
       <App />
