@@ -1,9 +1,8 @@
 import { type ReactNode, useState } from "react";
 import type { IconType } from "react-icons";
-import { FiChevronDown, FiChevronRight, FiExternalLink, FiMinus, FiPlay, FiTool } from "react-icons/fi";
+import { FiChevronDown, FiChevronRight, FiMinus, FiPlay, FiTool } from "react-icons/fi";
 import { VscSourceControl } from "react-icons/vsc";
 import { AppIcon, Logo } from "../../components/ui.tsx";
-import { about } from "../../utils/content.ts";
 import { projects } from "../../utils/projects.ts";
 import { APPS, type RunApp } from "../apps.ts";
 import { DEVICES, type Device } from "../devices.ts";
@@ -83,9 +82,9 @@ function Section({ title, children, defaultOpen = true, plain = false }: { title
     );
 }
 
-/* ---------- Git: branches of this repo and its recent commits ---------- */
+/* ---------- Git: the portfolio's branches ---------- */
+// Plain rows on purpose: no links to the repo and no commit log, so the site never leads visitors to its source (and the easter-egg spoilers)
 
-const REPO = `${about.socials.github}/KvRae.github.io`;
 const CURRENT_BRANCH = "android-site";
 const BRANCHES = [
     { name: "android-site", note: "this IDE portfolio" },
@@ -93,16 +92,7 @@ const BRANCHES = [
     { name: "react-v2", note: "retro desktop-OS portfolio" },
 ];
 
-const relativeDate = (iso: string) => {
-    const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-    if (days <= 0) return "today";
-    if (days === 1) return "yesterday";
-    if (days < 30) return `${days} days ago`;
-    return new Date(iso).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" });
-};
-
 export function GitPanel({ onHide }: { onHide: () => void }) {
-    const commits = __GIT_LOG__;
     return (
         <div data-tour="git" className="flex h-full flex-col bg-ide-panel text-[14px] text-ide-text">
             <Header title="Git" onHide={onHide}>
@@ -114,55 +104,16 @@ export function GitPanel({ onHide }: { onHide: () => void }) {
                 <Section title="Branches">
                     <ul className="pb-2">
                         {BRANCHES.map((b) => (
-                            <li key={b.name}>
-                                <a
-                                    href={`${REPO}/tree/${b.name}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className={`flex items-center gap-2 py-[3px] pl-7 pr-2 hover:bg-ide-hover ${b.name === CURRENT_BRANCH ? "text-white" : ""}`}
-                                    title={`Open ${b.name} on GitHub`}
-                                >
-                                    <VscSourceControl size={13} className={b.name === CURRENT_BRANCH ? "text-primary" : "text-ide-muted"} />
-                                    <span className="shrink-0">{b.name}</span>
-                                    <span className="truncate text-[12.5px] text-ide-gutter">{b.note}</span>
-                                </a>
+                            <li
+                                key={b.name}
+                                className={`flex items-center gap-2 py-[3px] pl-7 pr-2 ${b.name === CURRENT_BRANCH ? "text-white" : ""}`}
+                            >
+                                <VscSourceControl size={13} className={b.name === CURRENT_BRANCH ? "text-primary" : "text-ide-muted"} />
+                                <span className="shrink-0">{b.name}</span>
+                                <span className="truncate text-[12.5px] text-ide-gutter">{b.note}</span>
                             </li>
                         ))}
                     </ul>
-                </Section>
-                <Section title="Log">
-                    {commits.length === 0 ? (
-                        <p className="px-7 py-2 text-[12.5px] text-ide-muted">No history in this build.</p>
-                    ) : (
-                        <ol>
-                            {commits.map((c, i) => (
-                                <li key={c.hash}>
-                                    <a href={`${REPO}/commit/${c.hash}`} target="_blank" rel="noopener noreferrer" className="group flex items-stretch gap-2 pr-2 hover:bg-ide-hover" title={`${c.hash} · ${c.subject}`}>
-                                        {/* Graph: one line of history with a node per commit */}
-                                        <span className="relative ml-4 w-3 shrink-0">
-                                            <span className={`absolute left-1/2 w-px -translate-x-1/2 bg-ide-run/60 ${i === 0 ? "top-1/2" : "top-0"} ${i === commits.length - 1 ? "bottom-1/2" : "bottom-0"}`} />
-                                            <span className={`absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ${i === 0 ? "bg-primary" : "bg-ide-run"}`} />
-                                        </span>
-                                        <span className="min-w-0 flex-1 py-1">
-                                            <span className="flex min-w-0 items-center gap-1.5">
-                                                <span className="truncate">{c.subject}</span>
-                                            </span>
-                                            <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-ide-gutter">
-                                                <span className="font-mono">{c.hash}</span>
-                                                <span>{relativeDate(c.date)}</span>
-                                                {c.refs.map((r) => (
-                                                    <span key={r} className="rounded bg-ide-hover px-1 text-[11.5px] text-ide-text">
-                                                        {r.replace("HEAD -> ", "")}
-                                                    </span>
-                                                ))}
-                                            </span>
-                                        </span>
-                                        <FiExternalLink size={12} className="mt-1.5 shrink-0 text-ide-muted opacity-0 group-hover:opacity-100" />
-                                    </a>
-                                </li>
-                            ))}
-                        </ol>
-                    )}
                 </Section>
             </div>
         </div>

@@ -130,7 +130,7 @@ There is no test suite.
 - **Layout** (`App.tsx`): toolbar, tool window stripes on both sides, editor (Code / Split / Design), bottom panel and status bar.
   - **Toolbar** keeps the essentials: project widget (logo flip), the branch widget (opens Git), the Overview/IDE switch, device, run configuration, Run, Make, Search, Contact, Résumé, GitHub and LinkedIn. The menu button only shows below 1024px.
   - **Stripes and tool windows** (`ui/ToolWindows.tsx`, `ToolStripe`), one open per side:
-    - Left top: Project (`ProjectTree`), Git (branches, plus the site's real commit log from `__GIT_LOG__`, which `vite.config.ts` reads with `scripts/git-log.mjs` at build time; the deploy checks out full history for it), Resource Manager (launcher icons; each opens its file).
+    - Left top: Project (`ProjectTree`), Git (the three branches as plain rows: no links to the repo and no commit log, so the site never leads visitors to its source and the README's easter-egg spoilers; don't add repo links anywhere on the site. Only the latest commit's date reaches the bundle, `__BUILD_DATE__` from `scripts/git-log.mjs`, for the phone's Build number), Resource Manager (launcher icons; each opens its file).
     - Left bottom: Logcat, Profiler, Terminal and Build, which toggle the bottom panel on that tab.
     - Right: Gradle (assembleDebug / installDebug per run configuration), Device Manager and Running Devices (shows or hides the emulator). Below them are Feedback, Tip of the Day and Replay intro, moved off the toolbar.
     - Below 1280px, opening a tool window on one side closes the other.

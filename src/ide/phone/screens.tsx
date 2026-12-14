@@ -91,9 +91,8 @@ const SKILL_ICONS: [RegExp, IconType][] = [
     [/backend|devops/i, MdCloudQueue],
     [/collab/i, MdGroups],
 ];
-/** About's Build number row: the site's latest commit */
-const head = __GIT_LOG__[0];
-const BUILD_NUMBER = head ? `kvrae.portfolio · ${head.date.slice(0, 10)} · ${head.hash}` : "kvrae.portfolio · dev build";
+/** About's Build number row: the date of the site's latest commit */
+const BUILD_NUMBER = __BUILD_DATE__ ? `kvrae.portfolio · ${__BUILD_DATE__}` : "kvrae.portfolio · dev build";
 
 const skillIcon = (group: string) => SKILL_ICONS.find(([re]) => re.test(group))?.[1] ?? MdCode;
 

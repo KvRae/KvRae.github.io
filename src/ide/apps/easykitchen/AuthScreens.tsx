@@ -196,9 +196,8 @@ export function RegisterScreen() {
     return (
         <div className="phone-scroll relative flex h-full flex-col items-center overflow-y-auto bg-surface pb-5 medium:px-[calc(50%-176px)]">
             <ThemeToggle className="absolute right-2 top-2" />
-            <span className="mt-5 grid h-[78px] w-[78px] shrink-0 place-items-center overflow-hidden">
-                <Logo className="h-[104px] w-[104px] max-w-none" />
-            </span>
+            {/* The whole logo (the app's is never cropped), kept 78px tall so the form below doesn't move */}
+            <Logo className="mt-5 h-[78px] w-[108px] shrink-0" />
             <div className="ek-rise flex w-full flex-1 flex-col items-center">
                 <h2 className="mt-3 text-[20px] font-bold text-on-surface">Join Us</h2>
                 <p className="px-4 py-2 text-center text-[11.5px] leading-[16px] text-on-surface-variant">Create your account to discover delicious recipes</p>

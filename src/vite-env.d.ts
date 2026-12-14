@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
-/** Recent commits, injected at build time by vite.config.ts */
-declare const __GIT_LOG__: { hash: string; subject: string; date: string; refs: string[] }[];
+/** The latest commit's date (YYYY-MM-DD), injected at build time by vite.config.ts; null without git */
+declare const __BUILD_DATE__: string | null;
 
 /** The site's canonical URL (package.json `homepage`), injected by vite.config.ts */
 declare const __HOMEPAGE__: string;

@@ -1,17 +1,13 @@
 import { execFileSync } from "node:child_process";
 
-/** Recent commits of this site, for the IDE's Git tool window (empty if git isn't available) */
-export function gitLog(count = 40) {
+/**
+ * The date (YYYY-MM-DD) of this site's latest commit, for the phone's "Build number" row; null if git isn't available.
+ * Only the date: no commit messages or hashes reach the site, so it never points visitors at the repo (or its easter-egg spoilers).
+ */
+export function buildDate() {
     try {
-        const out = execFileSync("git", ["log", "-n", String(count), "--pretty=format:%h%x1f%s%x1f%aI%x1f%D"], { encoding: "utf8" });
-        return out
-            .split("\n")
-            .filter(Boolean)
-            .map((line) => {
-                const [hash, subject, date, refs] = line.split("\x1f");
-                return { hash, subject, date, refs: refs ? refs.split(", ").filter((r) => !r.endsWith("/HEAD")) : [] };
-            });
+        return execFileSync("git", ["log", "-1", "--pretty=format:%cs"], { encoding: "utf8" }).trim() || null;
     } catch {
-        return [];
+        return null;
     }
 }
