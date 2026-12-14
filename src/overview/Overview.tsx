@@ -301,7 +301,7 @@ function Section({ id, title, subtitle, action, children }: { id: SectionId; tit
                 <div className="flex items-start gap-4">
                     <ShapeIcon icon={NAV[index].activeIcon} shape={shapeAt(index)} tone={toneAt(index)} size={52} className="ov-item mt-0.5" />
                     <div>
-                        <h2 className="text-[30px] font-bold leading-9 tracking-tight text-on-surface sm:text-[36px] sm:leading-[44px]">{title}</h2>
+                        <h2 className="text-[30px] font-bold leading-9 tracking-tight text-on-surface sm:text-[36px] sm:leading-[44px]"><span className="ov-grad">{title}</span></h2>
                         {subtitle && <p className="mt-1 text-base text-on-surface-variant">{subtitle}</p>}
                     </div>
                 </div>
@@ -368,8 +368,8 @@ function Hero({ theme, onToggleTheme, onWatchIntro }: { theme: "dark" | "light";
                         <h1 className="ov-rise text-[40px] font-extrabold leading-[46px] tracking-[-0.03em] sm:text-[58px] sm:leading-[64px]" style={{ animationDelay: "140ms" }} aria-live="polite">
                             {/* Both names share one spot and cross-fade, so the line never jumps */}
                             <span className="avatar-name">
-                                <span data-on={!real} aria-hidden={real}>{about.alias}<VerifiedBadge /></span>
-                                <span data-on={real} aria-hidden={!real}>{about.fullName.trim()}<VerifiedBadge /></span>
+                                <span data-on={!real} aria-hidden={real}><span className="ov-grad ov-grad-hero ov-grad-now">{about.alias}</span><VerifiedBadge /></span>
+                                <span data-on={real} aria-hidden={!real}><span className="ov-grad ov-grad-hero ov-grad-now">{about.fullName.trim()}</span><VerifiedBadge /></span>
                             </span>
                         </h1>
                         <p className="ov-rise mt-1 text-[22px] font-semibold leading-7" style={{ animationDelay: "200ms" }}>
@@ -947,7 +947,7 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
                         <svg viewBox="0 0 200 200" className="ov-spin-slow pointer-events-none absolute -left-10 -top-10 h-40 w-40 opacity-30" aria-hidden>
                             <path d={COOKIE_9} className="fill-tertiary-container" />
                         </svg>
-                        <p className="relative text-[26px] font-bold leading-8 tracking-tight">Want to see more?</p>
+                        <p className="relative text-[26px] font-bold leading-8 tracking-tight"><span className="ov-grad ov-grad-now">Want to see more?</span></p>
                         <p className="relative mx-auto mt-2 max-w-md text-on-surface-variant">
                             See my apps running on a virtual phone, with the code behind them. Click around freely, nothing can break.
                         </p>
@@ -1027,7 +1027,14 @@ function FooterMeta({ onAchievements }: { onAchievements: () => void }) {
         <div className="relative mx-auto mt-7 flex max-w-2xl flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-outline-variant pt-4 text-sm text-on-surface-variant">
             {done ? (
                 <button type="button" onClick={openShareCard} data-share-card-chip className={`${link} text-primary`}>
-                    <MdEmojiEvents size={18} aria-hidden /> All {ACHIEVEMENT_TOTAL} found, <span className="font-bold">share your trophy card</span>
+                    {/* Everything found: a wiggling trophy with sparkles, and the line in shimmering gold */}
+                    <span className="relative mr-1 inline-grid place-items-center" aria-hidden>
+                        <MdEmojiEvents size={20} className="ov-trophy-icon" />
+                        <span className="ov-trophy-spark -left-2.5 -top-2" style={{ "--i": 0 } as CSSProperties} />
+                        <span className="ov-trophy-spark -right-3 -top-1" style={{ "--i": 1 } as CSSProperties} />
+                        <span className="ov-trophy-spark -bottom-1.5 -left-2" style={{ "--i": 2 } as CSSProperties} />
+                    </span>
+                    <span className="ov-trophy-text">All {ACHIEVEMENT_TOTAL} found, <span className="font-bold">share your trophy card</span></span>
                 </button>
             ) : (
                 <button type="button" onClick={onAchievements} data-achievements-chip className={link}>
