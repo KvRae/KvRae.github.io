@@ -947,14 +947,14 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
                         <svg viewBox="0 0 200 200" className="ov-spin-slow pointer-events-none absolute -left-10 -top-10 h-40 w-40 opacity-30" aria-hidden>
                             <path d={COOKIE_9} className="fill-tertiary-container" />
                         </svg>
-                        <p className="relative text-[26px] font-bold leading-8 tracking-tight"><span className="ov-grad ov-grad-now">Want to see more?</span></p>
+                        <p className="relative text-[26px] font-bold leading-8 tracking-tight"><span className="ov-grad ov-grad-now">Step behind the screen</span></p>
                         <p className="relative mx-auto mt-2 max-w-md text-on-surface-variant">
-                            See my apps running on a virtual phone, with the code behind them. Click around freely, nothing can break.
+                            See my apps run on a virtual phone, with the code right beside them. Nothing can break, and {ACHIEVEMENT_TOTAL} easter eggs are hiding in there 👀
                         </p>
                         <M3Button className="ov-nudge relative mt-5 !h-12 !text-base" onClick={() => onOpenInIde("readme")}>
                             Open Developer mode <MdArrowForward size={18} className="ov-nudge-arrow" />
                         </M3Button>
-                        {/* One quiet line of extras under a divider, so the button stays the only call to action */}
+                        {/* The trophy card button once every egg is found, then one quiet line of extras under a divider */}
                         <FooterMeta onAchievements={onAchievements} />
                     </footer>
                 </div>
@@ -1024,22 +1024,40 @@ function FooterMeta({ onAchievements }: { onAchievements: () => void }) {
     const more = countries.length - top.length;
     const link = "m3-state ov-press -mx-2 inline-flex whitespace-nowrap h-9 items-center gap-1.5 rounded-full px-2 font-medium";
     return (
+        <>
+        {/* Everything found: a big, obvious button that says what it makes (an image to share), like the apps' "Try it live" */}
+        {done && (
+            <button
+                type="button"
+                onClick={openShareCard}
+                data-share-card-chip
+                className="m3-state ov-press ov-nudge group/trophy relative mx-auto mt-6 flex w-full max-w-lg flex-wrap items-center gap-3 rounded-[24px] bg-primary-container p-3 text-left text-on-primary-container"
+            >
+                <span className="relative grid h-14 w-14 shrink-0 place-items-center text-on-primary" aria-hidden>
+                    <Shape name="cookie9" className="absolute inset-0 h-full w-full fill-primary transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover/trophy:rotate-45" />
+                    <MdEmojiEvents size={28} className="ov-trophy-icon relative" />
+                    <span className="ov-trophy-spark -left-1 top-0" style={{ "--i": 0 } as CSSProperties} />
+                    <span className="ov-trophy-spark -right-1 top-1" style={{ "--i": 1 } as CSSProperties} />
+                    <span className="ov-trophy-spark -bottom-0.5 left-1" style={{ "--i": 2 } as CSSProperties} />
+                </span>
+                <span className="min-w-0 flex-1 basis-40">
+                    <span className="ov-trophy-text block text-base font-bold leading-6">You found all {ACHIEVEMENT_TOTAL} easter eggs!</span>
+                    <span className="block text-sm leading-5 opacity-85">Create your trophy card, an image to share on LinkedIn.</span>
+                </span>
+                {/* Phones: a full-width button under the text, so "Create card" is never squeezed to an icon */}
+                <span className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-on-primary max-sm:w-full">
+                    <MdAutoAwesome size={17} aria-hidden /> Create card
+                </span>
+            </button>
+        )}
         <div className="relative mx-auto mt-7 flex max-w-2xl flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-outline-variant pt-4 text-sm text-on-surface-variant">
-            {done ? (
-                <button type="button" onClick={openShareCard} data-share-card-chip className={`${link} text-primary`}>
-                    {/* Everything found: a wiggling trophy with sparkles, and the line in shimmering gold */}
-                    <span className="relative mr-1 inline-grid place-items-center" aria-hidden>
-                        <MdEmojiEvents size={20} className="ov-trophy-icon" />
-                        <span className="ov-trophy-spark -left-2.5 -top-2" style={{ "--i": 0 } as CSSProperties} />
-                        <span className="ov-trophy-spark -right-3 -top-1" style={{ "--i": 1 } as CSSProperties} />
-                        <span className="ov-trophy-spark -bottom-1.5 -left-2" style={{ "--i": 2 } as CSSProperties} />
-                    </span>
-                    <span className="ov-trophy-text">All {ACHIEVEMENT_TOTAL} found, <span className="font-bold">share your trophy card</span></span>
-                </button>
-            ) : (
-                <button type="button" onClick={onAchievements} data-achievements-chip className={link}>
+            {/* Once everything is found the trophy card button above says it; the count would only repeat it */}
+            {!done && (
+                <button type="button" onClick={onAchievements} data-achievements-chip className={`${link} group/eggs`}>
                     <MdEmojiEvents size={18} className="text-primary" aria-hidden />
                     <span><span className="font-bold tabular-nums text-on-surface">{count}/{ACHIEVEMENT_TOTAL}</span> easter eggs found</span>
+                    {/* A chevron, so it reads as something to open (the list, with a hint for each) */}
+                    <MdChevronRight size={18} className="-ml-1 transition-transform duration-300 group-hover/eggs:translate-x-0.5" aria-hidden />
                 </button>
             )}
             {(total || top.length > 0) && (
@@ -1067,5 +1085,6 @@ function FooterMeta({ onAchievements }: { onAchievements: () => void }) {
                 </span>
             )}
         </div>
+        </>
     );
 }
