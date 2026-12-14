@@ -99,19 +99,24 @@ export function ProfileScreen({ initialTab = "bio" }: { initialTab?: ProfileTab 
     const { me } = useSlk();
     const [tab, setTab] = useState<ProfileTab>(initialTab);
     return (
-        <div className="h-full overflow-y-auto bg-surface pb-5">
-            <ProfileHeader u={me} />
-            <div className="sticky top-0 z-10 mt-3 bg-surface/95 py-2 backdrop-blur">
-                <div className="flex gap-1 overflow-x-auto px-4">
-                    {TABS.map(([id, label]) => (
-                        <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`m3-state shrink-0 rounded-full px-3 py-1.5 text-[10.5px] font-semibold transition-colors ${tab === id ? "bg-on-surface text-surface" : "bg-white text-on-surface ring-1 ring-outline-variant/70"}`}>
-                            {label}
-                        </button>
-                    ))}
-                </div>
+        <div className="h-full overflow-y-auto bg-surface pb-5 expanded:flex expanded:overflow-hidden expanded:pb-0">
+            {/* On tablets (landscape) the header stays on the left and the tabs scroll beside it */}
+            <div className="expanded:h-full expanded:w-[42%] expanded:shrink-0 expanded:overflow-y-auto expanded:pb-4">
+                <ProfileHeader u={me} />
             </div>
-            <div key={tab} className="m3-fade-through mx-auto max-w-[560px] px-4 pt-1">
-                {tab === "bio" ? <Bio u={me} /> : tab === "offers" ? <Offers /> : tab === "invitations" ? <Invitations /> : tab === "reservations" ? <Reservations /> : <ReviewsTab />}
+            <div className="expanded:h-full expanded:min-w-0 expanded:flex-1 expanded:overflow-y-auto expanded:pb-5">
+                <div className="sticky top-0 z-10 mt-3 bg-surface/95 py-2 backdrop-blur">
+                    <div className="flex gap-1 overflow-x-auto px-4">
+                        {TABS.map(([id, label]) => (
+                            <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`m3-state shrink-0 rounded-full px-3 py-1.5 text-[10.5px] font-semibold transition-colors ${tab === id ? "bg-on-surface text-surface" : "bg-white text-on-surface ring-1 ring-outline-variant/70"}`}>
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                <div key={tab} className="m3-fade-through mx-auto max-w-[560px] px-4 pt-1">
+                    {tab === "bio" ? <Bio u={me} /> : tab === "offers" ? <Offers /> : tab === "invitations" ? <Invitations /> : tab === "reservations" ? <Reservations /> : <ReviewsTab />}
+                </div>
             </div>
         </div>
     );
@@ -124,13 +129,15 @@ export function UserProfileScreen({ id }: { id: number }) {
     if (!u) return <EmptyState icon="personSearch" title="Utilisateur non trouvée" />;
     const tables = state.meals.filter((m) => m.iduser === id);
     return (
-        <div className="h-full overflow-y-auto bg-surface pb-5">
-            <ProfileHeader u={u} />
-            <div className="mx-auto max-w-[560px] px-4 pt-4">
+        <div className="h-full overflow-y-auto bg-surface pb-5 expanded:flex expanded:overflow-hidden expanded:pb-0">
+            <div className="expanded:h-full expanded:w-[42%] expanded:shrink-0 expanded:overflow-y-auto expanded:pb-4">
+                <ProfileHeader u={u} />
+            </div>
+            <div className="mx-auto max-w-[560px] px-4 pt-4 expanded:h-full expanded:min-w-0 expanded:flex-1 expanded:overflow-y-auto expanded:pb-5">
                 {tables.length > 0 && (
                     <>
                         <h2 className="mb-2 font-fraunces text-[15px] font-semibold">{S.mesOffres}</h2>
-                        <div className="mb-4 grid gap-2.5 medium:grid-cols-2">
+                        <div className="mb-4 grid gap-2.5 medium:grid-cols-2 expanded:grid-cols-1">
                             {tables.map((m) => (
                                 <TableRow key={m.id} meal={m} />
                             ))}
@@ -259,7 +266,7 @@ function Offers() {
             />
         );
     return (
-        <div className="grid gap-3 medium:grid-cols-2">
+        <div className="grid gap-3 medium:grid-cols-2 expanded:grid-cols-1">
             {mine.map((m, i) => (
                 <div key={m.id} className="ek-rise" style={{ animationDelay: `${i * 50}ms` }}>
                     <TableRow meal={m} />
@@ -311,7 +318,7 @@ function Invitations() {
     const set = (id: number, status: Status) => update((s) => ({ ...s, invitations: s.invitations.map((i) => (i.id === id ? { ...i, status } : i)) }));
     if (state.invitations.length === 0) return <EmptyState icon="noMeals" title={S.noInvits} />;
     return (
-        <div className="grid gap-3 medium:grid-cols-2">
+        <div className="grid gap-3 medium:grid-cols-2 expanded:grid-cols-1">
             {[...state.invitations].reverse().map((inv, i) => {
                 const u = user(inv.userDemander);
                 const m = meal(inv.meal);
@@ -353,7 +360,7 @@ function Reservations() {
     const cancel = (id: number) => update((s) => ({ ...s, reservations: s.reservations.filter((r) => r.id !== id) }));
     if (state.reservations.length === 0) return <EmptyState icon="noDrinks" title={S.noReservations} />;
     return (
-        <div className="grid gap-3 medium:grid-cols-2">
+        <div className="grid gap-3 medium:grid-cols-2 expanded:grid-cols-1">
             {[...state.reservations].reverse().map((r, i) => {
                 const m = meal(r.meal);
                 if (!m) return null;
@@ -451,16 +458,19 @@ function ReviewSheet({ item, onClose }: { item: Reviewable; onClose: () => void 
     };
     return (
         <Sheet label={S.yourFeedback} onClose={onClose}>
-            <div className="flex flex-col items-center text-center">
-                {item.image ? <Cover meal={{ avatar: item.image }} className="h-[70px] w-[70px] rounded-full" /> : <Avatar user={item.user} size={70} />}
-                <p className="mt-2 font-fraunces text-[18px] font-semibold leading-tight">{item.image ? item.title : `${item.user.prenom} ${item.user.nom}`}</p>
-                <p className="text-[10px] text-on-surface-variant">{item.image ? `${S.by}${item.user.prenom}` : item.title}</p>
-                <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.08em] text-on-surface-variant">{S.yourFeedback}</p>
-                <div className="mt-1">
-                    <Stars rate={rate} size={28} onRate={given ? undefined : setRate} />
+            {/* On tablets (landscape) the picture sits beside the name and stars, so the whole sheet fits without scrolling */}
+            <div className="flex flex-col items-center text-center expanded:flex-row expanded:gap-4 expanded:text-start">
+                {item.image ? <Cover meal={{ avatar: item.image }} className="h-[70px] w-[70px] shrink-0 rounded-full" /> : <Avatar user={item.user} size={70} />}
+                <div className="flex min-w-0 flex-col items-center expanded:items-start">
+                    <p className="mt-2 font-fraunces text-[18px] font-semibold leading-tight expanded:mt-0">{item.image ? item.title : `${item.user.prenom} ${item.user.nom}`}</p>
+                    <p className="text-[10px] text-on-surface-variant">{item.image ? `${S.by}${item.user.prenom}` : item.title}</p>
+                    <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.08em] text-on-surface-variant expanded:mt-2">{S.yourFeedback}</p>
+                    <div className="mt-1">
+                        <Stars rate={rate} size={28} onRate={given ? undefined : setRate} />
+                    </div>
                 </div>
             </div>
-            <Field className="mt-4" label={S.comment} value={comment} onChange={setComment} readOnly={!!given} multiline icon={<SIcon name="feedback" className="h-[14px] w-[14px]" />} />
+            <Field className="mt-4 expanded:mt-3" label={S.comment} value={comment} onChange={setComment} readOnly={!!given} multiline icon={<SIcon name="feedback" className="h-[14px] w-[14px]" />} />
             {!given && (
                 <Btn full className="mt-4" onClick={submit} disabled={!rate}>
                     {S.submit}

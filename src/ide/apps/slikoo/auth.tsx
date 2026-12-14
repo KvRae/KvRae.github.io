@@ -47,21 +47,22 @@ export function SignInScreen() {
         });
     };
     return (
-        <div className="h-full overflow-y-auto bg-surface">
-            <div className="relative h-[250px] overflow-hidden medium:h-[270px]">
+        // On tablets (landscape) the photo and the form sit side by side, so the form isn't pushed below the fold
+        <div className="h-full overflow-y-auto bg-surface expanded:flex expanded:overflow-hidden">
+            <div className="relative h-[250px] overflow-hidden medium:h-[270px] expanded:h-full expanded:w-[46%] expanded:shrink-0">
                 <img src={asset("img/slikoo/login.webp")} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover" />
                 {/* Dark wash under the white text, so it stays readable over any part of the photo */}
                 <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-primary/75 to-[#8a0026]" />
                 <img src={LOGO_WHITE} alt="Slikoo" className="ek-fade-in absolute start-4 top-3 w-[70px]" />
-                <div className="absolute inset-x-4 bottom-8 text-white">
+                <div className="absolute inset-x-4 bottom-8 text-white expanded:end-9">
                     <h1 className="ek-rise font-fraunces text-[27px] font-semibold leading-none [text-shadow:0_2px_10px_rgba(0,0,0,0.35)]">{S.heroTitle}</h1>
                     <p className="ek-rise mt-2 max-w-[300px] text-[11px] font-medium leading-snug text-white/95 [text-shadow:0_1px_6px_rgba(0,0,0,0.4)]" style={{ animationDelay: "80ms" }}>
                         {S.heroText}
                     </p>
                 </div>
             </div>
-            <div className="ek-sheet relative -mt-5 rounded-t-[26px] bg-surface">
-            <div className="mx-auto flex max-w-[360px] flex-col gap-3 px-4 pb-6 pt-5">
+            <div className="ek-sheet relative -mt-5 rounded-t-[26px] bg-surface expanded:-ms-5 expanded:mt-0 expanded:flex expanded:min-w-0 expanded:flex-1 expanded:flex-col expanded:overflow-y-auto expanded:rounded-e-none expanded:rounded-s-[26px]">
+            <div className="mx-auto flex w-full max-w-[360px] flex-col gap-3 px-4 pb-6 pt-5 expanded:my-auto">
                 <Field label={S.email} value={email} onChange={setEmail} type="email" icon={<MdEmail size={ic} />} error={error} errorText={S.emailError} />
                 <PasswordField label={S.password} placeholder={S.passwordPlaceholder} value={password} onChange={setPassword} error={error} errorText={S.passwordError} />
                 <button type="button" onClick={() => push({ name: "forgot" })} className="-mt-1 self-end text-[10.5px] font-semibold text-primary">

@@ -103,6 +103,21 @@ export function OnboardingScreen() {
 /** Mock only: a demo account, prefilled (the mock accepts any input; nothing is sent) */
 const DEMO = { user: "demo@easykitchen.app", password: "demo1234" };
 
+function DemoCard({ className = "", onUse }: { className?: string; onUse: () => void }) {
+    return (
+        <div className={`w-full items-center gap-2.5 rounded-[10px] border border-dashed border-primary/50 bg-primary/10 px-3 py-2 ${className}`}>
+            <div className="min-w-0 flex-1 text-[10.5px] leading-[15px] text-on-surface">
+                <p className="font-semibold">Demo account</p>
+                <p className="truncate text-on-surface-variant">{DEMO.user}</p>
+                <p className="truncate text-on-surface-variant">Password: {DEMO.password}</p>
+            </div>
+            <button type="button" onClick={onUse} className="m3-state shrink-0 rounded-full bg-primary px-2.5 py-1 text-[10.5px] font-semibold text-on-primary">
+                Use
+            </button>
+        </div>
+    );
+}
+
 export function LoginScreen() {
     const { push, replace, update } = useEk();
     const [user, setUser] = useState(DEMO.user);
@@ -112,13 +127,23 @@ export function LoginScreen() {
         update((s) => ({ ...s, loggedIn: true, onboarded: true }));
         replace({ name: "main" });
     };
+    const fillDemo = () => {
+        setUser(DEMO.user);
+        setPassword(DEMO.password);
+    };
+    // Tablets (landscape, short): logo, greeting and the demo account on the left, the form on the right, so Login needs no scrolling
     return (
-        <div className="phone-scroll relative flex h-full flex-col items-center overflow-y-auto bg-surface px-4 pb-3 medium:px-[calc(50%-160px)]">
+        <div className="phone-scroll relative flex h-full flex-col items-center overflow-y-auto bg-surface px-4 pb-3 medium:px-[calc(50%-160px)] expanded:flex-row expanded:gap-7 expanded:px-[calc(50%-245px)] expanded:pb-0">
             <ThemeToggle className="absolute right-2 top-2" />
-            <Logo className="mt-6 h-[104px] w-[104px]" />
-            <div className="ek-fade-in mt-2 flex w-full flex-1 flex-col items-center">
-                <h2 className="text-[21px] font-bold text-on-surface">Welcome Back</h2>
-                <p className="mb-5 text-[12px] text-on-surface-variant">Login to your account to continue</p>
+            <div className="flex shrink-0 flex-col items-center expanded:my-auto expanded:w-[210px] expanded:py-3">
+                <Logo className="mt-6 h-[104px] w-[104px] expanded:mt-0 expanded:h-[88px] expanded:w-[88px]" />
+                <div className="ek-fade-in mt-2 flex flex-col items-center text-center">
+                    <h2 className="text-[21px] font-bold text-on-surface">Welcome Back</h2>
+                    <p className="mb-5 text-[12px] text-on-surface-variant expanded:mb-4">Login to your account to continue</p>
+                </div>
+                <DemoCard className="hidden expanded:flex" onUse={fillDemo} />
+            </div>
+            <div className="ek-fade-in flex w-full flex-1 flex-col items-center expanded:min-w-0 expanded:py-3">
                 <div className="w-full">
                     <TextField label="Username or Email" placeholder="Username or Email" icon={MdEmail} value={user} onChange={setUser} />
                     <div className="h-1.5" />
@@ -133,23 +158,7 @@ export function LoginScreen() {
                         Forget Password?
                     </button>
                 </div>
-                <div className="mt-2 flex w-full items-center gap-2.5 rounded-[10px] border border-dashed border-primary/50 bg-primary/10 px-3 py-2">
-                    <div className="min-w-0 flex-1 text-[10.5px] leading-[15px] text-on-surface">
-                        <p className="font-semibold">Demo account</p>
-                        <p className="truncate text-on-surface-variant">{DEMO.user}</p>
-                        <p className="truncate text-on-surface-variant">Password: {DEMO.password}</p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setUser(DEMO.user);
-                            setPassword(DEMO.password);
-                        }}
-                        className="m3-state shrink-0 rounded-full bg-primary px-2.5 py-1 text-[10.5px] font-semibold text-on-primary"
-                    >
-                        Use
-                    </button>
-                </div>
+                <DemoCard className="mt-2 flex expanded:hidden" onUse={fillDemo} />
                 <FormButton onClick={login} className="mt-4">
                     Login
                 </FormButton>
@@ -187,7 +196,7 @@ export function RegisterScreen() {
     return (
         <div className="phone-scroll relative flex h-full flex-col items-center overflow-y-auto bg-surface pb-5 medium:px-[calc(50%-176px)]">
             <ThemeToggle className="absolute right-2 top-2" />
-            <span className="mt-5 grid h-[78px] w-[78px] place-items-center overflow-hidden">
+            <span className="mt-5 grid h-[78px] w-[78px] shrink-0 place-items-center overflow-hidden">
                 <Logo className="h-[104px] w-[104px] max-w-none" />
             </span>
             <div className="ek-rise flex w-full flex-1 flex-col items-center">
@@ -251,7 +260,7 @@ export function ForgotPasswordScreen() {
                 </button>
                 <p className="text-[16px] text-on-surface">{s.bar}</p>
             </header>
-            <div key={step} className="ek-rise phone-scroll flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-6 text-center medium:px-[calc(50%-160px)]">
+            <div key={step} className="ek-rise phone-scroll flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto px-4 pb-6 *:shrink-0 text-center medium:px-[calc(50%-160px)]">
                 <span className="mb-5 grid h-[66px] w-[66px] place-items-center rounded-[16px] bg-primary-container/50 text-on-surface">
                     <Icon size={38} />
                 </span>

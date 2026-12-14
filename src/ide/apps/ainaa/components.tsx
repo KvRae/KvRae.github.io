@@ -90,11 +90,15 @@ export function TextField({ label, placeholder, value, onChange, error = false, 
     );
 }
 
-/** Dialog: scrim and a centered Surface (90% wide, 16dp corners) */
+/**
+ * Dialog: scrim and a centered Surface (90% wide, 16dp corners). It never grows past the scrim's padded area
+ * (the landscape tablet is short): taller content scrolls inside it. A flex scrim, not a grid, so the cap resolves.
+ * Tablets give it more width, so the text wraps less and it stays short enough to fit.
+ */
 export function Dialog({ children, onDismiss, label, className = "" }: { children: ReactNode; onDismiss: () => void; label: string; className?: string }) {
     return (
-        <div className="ek-scrim absolute inset-0 z-40 grid place-items-center bg-black/45 p-[5%]" onClick={onDismiss}>
-            <div role="dialog" aria-label={label} className={`ek-dialog w-full max-w-[320px] rounded-[10px] bg-surface-container-high text-on-surface shadow-xl [--field-bg:var(--color-surface-container-high)] ${className}`} onClick={(e) => e.stopPropagation()}>
+        <div className="ek-scrim absolute inset-0 z-40 flex items-center justify-center bg-black/45 px-[5%] py-2" onClick={onDismiss}>
+            <div role="dialog" aria-label={label} className={`ek-dialog max-h-full w-full max-w-[320px] overflow-y-auto expanded:max-w-[400px] rounded-[10px] bg-surface-container-high text-on-surface shadow-xl [--field-bg:var(--color-surface-container-high)] ${className}`} onClick={(e) => e.stopPropagation()}>
                 {children}
             </div>
         </div>

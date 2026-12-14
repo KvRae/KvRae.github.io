@@ -284,12 +284,16 @@ export default function PhoneShell({ screenKey, tab, detail, onOpen, onFeedback,
         const left = Math.min(Math.max((a.left - s.left) / scale, 8), screen.offsetWidth - width - 8);
         const below = (a.bottom - s.top) / scale + 6;
         const height = 40 + menu.items.length * 44;
+        const above = (a.top - s.top) / scale - 6;
         unlock("long-press");
-        setShortcuts(
-            below + height < screen.offsetHeight - 24
-                ? { menu, left, top: below }
-                : { menu, left, bottom: screen.offsetHeight - (a.top - s.top) / scale + 6 }
-        );
+        if (below + height < screen.offsetHeight - 24) setShortcuts({ menu, left, top: below });
+        else if (above - height >= 8) setShortcuts({ menu, left, bottom: screen.offsetHeight - above });
+        else {
+            // Short screens (a landscape tablet): no room above or below, so it opens beside the app, kept on screen
+            const right = (a.right - s.left) / scale + 6;
+            const side = right + width <= screen.offsetWidth - 8 ? right : Math.max((a.left - s.left) / scale - 6 - width, 8);
+            setShortcuts({ menu, left: side, top: Math.min(Math.max(above + 6, 8), screen.offsetHeight - height - 8) });
+        }
     }, []);
 
     /* ---------- Material You (you.ts / you.tsx) ---------- */

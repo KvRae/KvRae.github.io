@@ -172,7 +172,7 @@ function Drawer({ onClose, onSelect, onLogout }: { onClose: () => void; onSelect
     return (
         <div className="absolute inset-0 z-30" onClick={onClose}>
             <div className="ek-scrim absolute inset-0 bg-black/40" />
-            <aside className="ek-drawer absolute inset-y-0 left-0 flex w-[80%] max-w-[250px] flex-col rounded-r-[16px] bg-surface px-2.5 pb-3" onClick={(e) => e.stopPropagation()} aria-label="Navigation drawer">
+            <aside className="ek-drawer phone-scroll absolute inset-y-0 left-0 flex w-[80%] max-w-[250px] flex-col overflow-y-auto rounded-r-[16px] bg-surface px-2.5 pb-3 *:shrink-0" onClick={(e) => e.stopPropagation()} aria-label="Navigation drawer">
                 <div className="px-2 py-5">
                     <EkIcon className="h-[42px] w-[42px]" />
                     <p className="mt-2.5 text-[18px] font-extrabold text-on-surface">EasyKitchen</p>
@@ -380,7 +380,8 @@ function FilterSheet({ value, onApply, onClose }: { value: Filters; onApply: (f:
                         </button>
                     ))}
                 </div>
-                <div className="mt-4 flex gap-2">
+                {/* Tablets (short, landscape): kept in view while the chips scroll, so Apply is always reachable */}
+                <div className="mt-4 flex gap-2 expanded:sticky expanded:-bottom-3 expanded:-mx-3 expanded:bg-surface expanded:px-3 expanded:pb-3 expanded:pt-2">
                     <button type="button" onClick={() => setDraft(NO_FILTERS)} className="m3-state flex-1 rounded-full text-[12px] font-medium text-primary">
                         Clear All
                     </button>

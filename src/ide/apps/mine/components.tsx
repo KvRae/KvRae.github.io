@@ -104,9 +104,11 @@ export function LocationDialog({ onAllow, onDeny }: { onAllow: () => void; onDen
             <span className={`text-[11.5px] ${precise ? "font-semibold" : ""}`}>{label}</span>
         </div>
     );
+    // A bottom sheet on phones; on foldables and tablets a centred dialog of capped width, as Android shows it there
+    const { wide } = useMine();
     return (
-        <div className="ek-scrim absolute inset-0 z-40 flex items-end bg-black/50 p-2.5" onClick={(e) => e.stopPropagation()}>
-            <div className="ek-sheet w-full rounded-[26px] bg-surface-container-high p-4 text-center text-on-surface">
+        <div className={`ek-scrim absolute inset-0 z-40 flex bg-black/50 p-2.5 ${wide ? "items-center justify-center" : "items-end"}`} onClick={(e) => e.stopPropagation()}>
+            <div className={`${wide ? "ek-dialog max-w-[340px]" : "ek-sheet"} w-full rounded-[26px] bg-surface-container-high p-4 text-center text-on-surface`}>
                 <MdOutlineLocationOn className="mx-auto text-[22px] text-on-surface-variant" />
                 <p className="mx-auto mt-2 max-w-[230px] text-[14px] font-semibold leading-[19px]">{S.allowLocation(S.appName)}</p>
                 <div className="my-4 flex justify-center gap-7">
@@ -240,6 +242,8 @@ function OnboardingArt({ page }: { page: number }) {
 export function Onboarding({ page, onPage, onDone }: { page: number; onPage: (p: number) => void; onDone: () => void }) {
     const pages = S.onboarding;
     const last = page === pages.length - 1;
+    // Foldables and tablets (landscape, short): the picture beside the text, and the dots beside a button of capped width
+    const { wide } = useMine();
     return (
         <div className="absolute inset-0 z-40 flex flex-col bg-surface text-on-surface" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-4 pt-3">
@@ -255,22 +259,24 @@ export function Onboarding({ page, onPage, onDone }: { page: number; onPage: (p:
             </div>
             {/* The page scrolls if it can't fit, so it never runs into the dots and the button */}
             <div className="phone-scroll min-h-0 flex-1 overflow-y-auto px-6">
-                <div key={page} className="ek-slide-left flex min-h-full flex-col items-center justify-center py-3 text-center">
-                    <div className="flex w-full justify-center rounded-[28px] bg-surface-container-low px-3 py-5 compact:rounded-[22px] compact:py-2.5">
+                <div key={page} className={`ek-slide-left mx-auto flex min-h-full items-center justify-center py-3 ${wide ? "max-w-[620px] flex-row gap-6 text-left" : "flex-col text-center"}`}>
+                    <div className={`flex justify-center rounded-[28px] bg-surface-container-low px-3 py-5 compact:rounded-[22px] compact:py-2.5 ${wide ? "w-1/2 shrink-0" : "w-full"}`}>
                         <OnboardingArt page={page} />
                     </div>
-                    <h2 className="mt-6 text-[20px] font-semibold leading-[26px] compact:mt-4 compact:text-[17px] compact:leading-[22px]">{pages[page].title}</h2>
-                    <p className="mt-2 max-w-[320px] text-[13px] leading-[19px] text-on-surface-variant compact:text-[12px] compact:leading-[17px]">{pages[page].text}</p>
-                    {last && <p className="mt-3 text-[11px] text-on-surface-variant/80">{S.demoNote}</p>}
+                    <div className={wide ? "min-w-0 flex-1" : "contents"}>
+                        <h2 className={`text-[20px] font-semibold leading-[26px] compact:mt-4 compact:text-[17px] compact:leading-[22px] ${wide ? "" : "mt-6"}`}>{pages[page].title}</h2>
+                        <p className="mt-2 max-w-[320px] text-[13px] leading-[19px] text-on-surface-variant compact:text-[12px] compact:leading-[17px]">{pages[page].text}</p>
+                        {last && <p className="mt-3 text-[11px] text-on-surface-variant/80">{S.demoNote}</p>}
+                    </div>
                 </div>
             </div>
-            <div className="shrink-0 px-5 pb-5 pt-2 compact:pb-4">
-                <div className="mb-4 flex justify-center gap-1.5 compact:mb-3">
+            <div className={`shrink-0 px-5 pb-5 pt-2 compact:pb-4 ${wide ? "mx-auto flex w-full max-w-[668px] items-center justify-between gap-4" : ""}`}>
+                <div className={`flex justify-center gap-1.5 ${wide ? "" : "mb-4 compact:mb-3"}`}>
                     {pages.map((_, i) => (
                         <button key={i} type="button" aria-label={`${i + 1}`} onClick={() => onPage(i)} className={`h-[7px] rounded-full transition-all duration-300 ${i === page ? "w-6 bg-primary" : "w-[7px] bg-on-surface-variant/40"}`} />
                     ))}
                 </div>
-                <Btn onClick={() => (last ? onDone() : onPage(page + 1))} className="h-[42px] w-full text-[13.5px]">
+                <Btn onClick={() => (last ? onDone() : onPage(page + 1))} className={`h-[42px] text-[13.5px] ${wide ? "w-[220px]" : "w-full"}`}>
                     {last ? S.getStarted : S.next}
                 </Btn>
             </div>

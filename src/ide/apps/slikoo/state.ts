@@ -84,6 +84,8 @@ export interface Slk {
     me: User;
     /** Foldable/tablet */
     wide: boolean;
+    /** The app's root, where sheets are portalled so they cover the whole screen, not the scroller they're opened from */
+    overlays: HTMLElement | null;
     push: (route: Route) => void;
     /** Clears the back stack (popUpTo inclusive) */
     replace: (route: Route) => void;

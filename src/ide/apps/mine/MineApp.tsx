@@ -135,6 +135,12 @@ export default function MineApp({ device, launchKey }: { device: Device; launchK
     // Floors you walk on (the elevator passes the others)
     const pathFloors = path ? [...new Set(path.filter((p, i) => i > 0 && p.floor === path[i - 1].floor).map((p) => p.floor))] : [state.floor];
     const youFloor = here ? here.floor : state.perm === "granted" && (!routing || ends?.[0] === "me") ? ME.floor : null;
+    const dialogs = (
+        <>
+            {!state.splash && state.onboarding === null && state.perm === "location" && <LocationDialog onAllow={() => set({ perm: "bluetooth" })} onDeny={() => set({ perm: "denied", toast: { text: S.noLocation, key: Date.now() } })} />}
+            {state.perm === "bluetooth" && <BluetoothDialog onEnable={() => set({ perm: "locating", toast: { text: S.locating, key: Date.now() } })} onCancel={() => set({ perm: "denied", toast: { text: S.noLocation, key: Date.now() } })} />}
+        </>
+    );
     const sidePanel = device.rail && ((view === "explore" && sheet) || view === "preview" || view === "arrived");
 
     return (
@@ -209,10 +215,11 @@ export default function MineApp({ device, launchKey }: { device: Device; launchK
                         {view === "live" && path && <LiveGuidance path={path} />}
                         {view === "arrived" && <ArrivedSheet />}
                         {view === "planner" && <RoutePlanner />}
-                        {!state.splash && state.onboarding === null && state.perm === "location" && <LocationDialog onAllow={() => set({ perm: "bluetooth" })} onDeny={() => set({ perm: "denied", toast: { text: S.noLocation, key: Date.now() } })} />}
-                        {state.perm === "bluetooth" && <BluetoothDialog onEnable={() => set({ perm: "locating", toast: { text: S.locating, key: Date.now() } })} onCancel={() => set({ perm: "denied", toast: { text: S.noLocation, key: Date.now() } })} />}
+                        {!device.rail && dialogs}
                         <Toast />
                     </div>
+                    {/* On foldables and tablets the system dialogs dim the whole screen, the rail included */}
+                    {device.rail && dialogs}
                     {!state.splash && state.onboarding !== null && <Onboarding page={state.onboarding} onPage={(p) => set({ onboarding: p })} onDone={() => set({ onboarding: null })} />}
                     {!device.rail && view !== "planner" && view !== "live" && <NavBar />}
                 </div>

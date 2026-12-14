@@ -330,7 +330,7 @@ export function OutlinedTextField({ label, value, onChange, type = "text", multi
 
 export function Snackbar({ message, onDismiss }: { message: string; onDismiss: () => void }) {
     return (
-        <div role="status" className="m3-snackbar absolute inset-x-3 bottom-3 z-40 flex items-center gap-2 rounded-[14px] bg-inverse-surface py-1 pl-4 pr-1 text-inverse-on-surface shadow-lg">
+        <div role="status" className="m3-snackbar absolute inset-x-3 bottom-3 z-40 mx-auto flex items-center expanded:max-w-[420px] gap-2 rounded-[14px] bg-inverse-surface py-1 pl-4 pr-1 text-inverse-on-surface shadow-lg">
             <p className="m3-body-md flex-1 py-2">{message}</p>
             <button type="button" onClick={onDismiss} className="m3-state m3-label-lg rounded-full px-3 py-2 text-inverse-primary">
                 OK

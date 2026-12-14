@@ -39,7 +39,7 @@ const at = (i: number) => ({ "--i": i }) as CSSProperties;
 /** Android-style toast: a small pill above the navigation bar */
 export function Toast({ message }: { message: string }) {
     return (
-        <div className="pointer-events-none absolute inset-x-0 bottom-24 z-[49] flex justify-center px-6" role="status" aria-live="polite">
+        <div className="pointer-events-none absolute inset-x-0 bottom-24 z-[49] flex justify-center px-6 expanded:bottom-12" role="status" aria-live="polite">
             <p className="egg-phone-toast m3-body-sm flex items-center gap-2 rounded-full bg-inverse-surface py-2 pl-2 pr-3.5 text-inverse-on-surface shadow-lg">
                 <Logo className="h-4 w-4 shrink-0" />
                 {message}
@@ -367,7 +367,7 @@ export function NotificationShade({ open, pull, onClose, qs, setQs }: ShadeProps
             <div
                 role="dialog"
                 aria-label="Notifications and quick settings"
-                className="egg-phone-shade absolute inset-x-0 top-0 touch-none rounded-b-[28px] bg-surface-container px-3 pb-2 pt-3 shadow-[0_8px_24px_rgb(0_0_0/0.35)]"
+                className="egg-phone-shade absolute inset-x-0 top-0 flex max-h-full touch-none flex-col rounded-b-[28px] bg-surface-container px-3 pb-2 pt-3 shadow-[0_8px_24px_rgb(0_0_0/0.35)]"
                 style={{ transform, transition: dragging ? "none" : undefined, visibility: visible ? "visible" : undefined }}
                 onPointerDown={onPanelDown}
                 onPointerMove={onPanelMove}
@@ -379,35 +379,39 @@ export function NotificationShade({ open, pull, onClose, qs, setQs }: ShadeProps
                     <p className="m3-label-md text-on-surface-variant">{date}</p>
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2 compact:grid-cols-1">
-                    <Tile i={0} icon={qs.wifi && !qs.airplane ? MdWifi : MdWifiOff} label="Wi-Fi" state={qs.wifi && !qs.airplane ? "KvRae-5G" : "Off"} on={qs.wifi && !qs.airplane} onClick={() => setQs({ wifi: !(qs.wifi && !qs.airplane), airplane: false })} />
-                    <Tile i={1} icon={MdAirplanemodeActive} label="Airplane mode" state={qs.airplane ? "On" : "Off"} on={qs.airplane} onClick={() => setQs({ airplane: !qs.airplane })} />
-                    <Tile i={2} icon={MdDarkMode} label="Dark theme" state={theme === "dark" ? "On" : "Off"} on={theme === "dark"} onClick={toggleTheme} />
-                    <Tile i={3} icon={MdDoNotDisturbOn} label="Do not disturb" state={qs.dnd ? "Shh" : "Off"} on={qs.dnd} onClick={() => setQs({ dnd: !qs.dnd })} />
+                {/* Tablets split the shade like large-screen Android: quick settings left, notifications right (scrolling) */}
+                <div className="flex min-h-0 flex-1 flex-col expanded:mt-3 expanded:flex-row expanded:gap-3">
+                    <div className="mt-3 grid shrink-0 grid-cols-2 gap-2 compact:grid-cols-1 expanded:mt-0 expanded:w-[40%] expanded:grid-cols-1 expanded:self-start">
+                        <Tile i={0} icon={qs.wifi && !qs.airplane ? MdWifi : MdWifiOff} label="Wi-Fi" state={qs.wifi && !qs.airplane ? "KvRae-5G" : "Off"} on={qs.wifi && !qs.airplane} onClick={() => setQs({ wifi: !(qs.wifi && !qs.airplane), airplane: false })} />
+                        <Tile i={1} icon={MdAirplanemodeActive} label="Airplane mode" state={qs.airplane ? "On" : "Off"} on={qs.airplane} onClick={() => setQs({ airplane: !qs.airplane })} />
+                        <Tile i={2} icon={MdDarkMode} label="Dark theme" state={theme === "dark" ? "On" : "Off"} on={theme === "dark"} onClick={toggleTheme} />
+                        <Tile i={3} icon={MdDoNotDisturbOn} label="Do not disturb" state={qs.dnd ? "Shh" : "Off"} on={qs.dnd} onClick={() => setQs({ dnd: !qs.dnd })} />
+                    </div>
+                    <div className="flex min-h-0 flex-1 flex-col">
+                        <div className="mt-3 flex items-center justify-between px-1 expanded:mt-0 expanded:min-h-8">
+                            <p className="m3x-label text-primary">Notifications</p>
+                            {notes.length > 0 && (
+                                <button type="button" onClick={clearAll} className="m3-state m3x-press m3-label-lg rounded-full bg-secondary-container px-3 py-1 text-on-secondary-container">
+                                    Clear all
+                                </button>
+                            )}
+                        </div>
+                        {qs.dnd && notes.length > 0 ? (
+                            <p className="m3-body-sm px-1 py-3 text-on-surface-variant">Do not disturb is on. {notes.length} notifications are waiting quietly.</p>
+                        ) : notes.length > 0 ? (
+                            <ul className="phone-scroll mt-2 min-h-0 space-y-1.5 overflow-y-auto overflow-x-hidden overscroll-contain">
+                                {notes.map((note, i) => (
+                                    <NotificationCard key={note.id} note={note} index={i} leaving={clearing} onDismiss={remove} />
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="m3-body-sm px-1 py-3 text-on-surface-variant">No notifications. Inbox zero, look at you.</p>
+                        )}
+                    </div>
                 </div>
-
-                <div className="mt-3 flex items-center justify-between px-1">
-                    <p className="m3x-label text-primary">Notifications</p>
-                    {notes.length > 0 && (
-                        <button type="button" onClick={clearAll} className="m3-state m3x-press m3-label-lg rounded-full bg-secondary-container px-3 py-1 text-on-secondary-container">
-                            Clear all
-                        </button>
-                    )}
-                </div>
-                {qs.dnd && notes.length > 0 ? (
-                    <p className="m3-body-sm px-1 py-3 text-on-surface-variant">Do not disturb is on. {notes.length} notifications are waiting quietly.</p>
-                ) : notes.length > 0 ? (
-                    <ul className="mt-2 space-y-1.5 overflow-hidden">
-                        {notes.map((note, i) => (
-                            <NotificationCard key={note.id} note={note} index={i} leaving={clearing} onDismiss={remove} />
-                        ))}
-                    </ul>
-                ) : (
-                    <p className="m3-body-sm px-1 py-3 text-on-surface-variant">No notifications. Inbox zero, look at you.</p>
-                )}
 
                 {/* Handle: tap or drag up to close */}
-                <button type="button" onClick={onClose} aria-label="Close" className="mx-auto mt-2 flex h-5 w-16 items-center justify-center">
+                <button type="button" onClick={onClose} aria-label="Close" className="mx-auto mt-2 flex h-5 w-16 shrink-0 items-center justify-center">
                     <span className="h-1 w-8 rounded-full bg-on-surface-variant/50" />
                 </button>
             </div>

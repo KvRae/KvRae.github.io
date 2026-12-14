@@ -336,7 +336,7 @@ export function PermissionDialog({ permission }: { permission: Permission }) {
         setTimeout(permission === "admin" ? startProtection : enableProtection, 250);
     };
     return (
-        <Dialog label={t(title)} onDismiss={later} className="overflow-hidden rounded-[20px]!">
+        <Dialog label={t(title)} onDismiss={later} className="rounded-[20px]!">
             <div className="bg-gradient-to-b from-primary-container/35 to-transparent px-3 pt-3 pb-1">
                 <ol className="flex items-center justify-center" aria-label={`${t("permissionOf")} ${index + 1} ${t("of")} ${asked.length}`}>
                     {asked.map((p, i) => {
@@ -357,9 +357,10 @@ export function PermissionDialog({ permission }: { permission: Permission }) {
                         );
                     })}
                 </ol>
-                <div className="relative mx-auto mt-3 grid h-[58px] w-[58px] place-items-center">
+                {/* Smaller on the short landscape tablet, so the longest permission (device admin) fits without scrolling */}
+                <div className="relative mx-auto mt-3 grid h-[58px] w-[58px] place-items-center expanded:mt-2 expanded:h-[46px] expanded:w-[46px]">
                     <span className="ain-ring absolute inset-0 rounded-full bg-primary/25" />
-                    <span className="ek-pop relative grid h-[52px] w-[52px] place-items-center rounded-full bg-primary text-on-primary shadow-md">
+                    <span className="ek-pop relative grid h-[52px] w-[52px] place-items-center rounded-full bg-primary text-on-primary shadow-md expanded:h-[42px] expanded:w-[42px]">
                         <Icon size={26} />
                     </span>
                 </div>
@@ -470,7 +471,7 @@ export function ReportProblemDialog() {
         showSnack(t("reportSent"), true);
     };
     return (
-        <Dialog label={t("reportTitle")} onDismiss={close} className="max-h-[92%] overflow-y-auto p-[13px]">
+        <Dialog label={t("reportTitle")} onDismiss={close} className="p-[13px]">
             <div className="relative mb-2.5 flex items-center justify-center">
                 <span className="absolute start-0">
                     <CloseBtn onClick={close} label={t("close")} />
@@ -497,7 +498,7 @@ export function HowItWorksDialog() {
     const close = () => set({ dialog: null });
     const link = "text-[11px] text-primary underline underline-offset-2";
     return (
-        <Dialog label={t("congrats")} onDismiss={close} className="flex max-h-[90%] flex-col">
+        <Dialog label={t("congrats")} onDismiss={close} className="flex flex-col">
             <div className="overflow-y-auto p-2.5 text-[11px] leading-relaxed">
                 <p className="mb-[5px] text-center text-[13px] font-bold">{t("congrats")}</p>
                 <p>{t("howIntro")}</p>
@@ -526,7 +527,7 @@ export function AboutDialog() {
         [MdShield, "ob3Title", "ob3Sub"],
     ];
     return (
-        <Dialog label={t("whoWeAre")} onDismiss={close} className="overflow-hidden rounded-[20px]!">
+        <Dialog label={t("whoWeAre")} onDismiss={close} className="rounded-[20px]!">
             <div className="flex flex-col items-center bg-gradient-to-b from-primary-container/30 to-transparent px-3 pt-4 pb-2 text-center">
                 <img src={asset("img/ainan-salsabila/icon.webp")} alt="" draggable={false} className="ek-pop h-[54px] w-[54px] rounded-full object-cover shadow-md" />
                 <p className="mt-2 text-[13px] font-bold">{t("whoWeAre")}</p>

@@ -272,7 +272,7 @@ export function TurnOffSheet() {
                         {step === "intro" && (
                             <>
                                 <p className="text-[10.5px] leading-relaxed text-on-surface-variant">{t("turnOffText")}</p>
-                                <ol className="mt-2.5 grid gap-1.5">
+                                <ol className="mt-2.5 grid gap-1.5 expanded:grid-cols-3">
                                     {steps.map((k, i) => (
                                         <li
                                             key={k}

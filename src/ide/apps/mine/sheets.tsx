@@ -277,7 +277,7 @@ const MANEUVER_ICON = { left: MdTurnLeft, right: MdTurnRight, elevator: MdElevat
 
 /** Live navigation: the next turn on top, what is left at the bottom */
 export function LiveGuidance({ path }: { path: Pt[] }) {
-    const { state, set } = useMine();
+    const { state, set, wide } = useMine();
     const ends = legEnds(state);
     if (!ends) return null;
     const steps = instructions(path, placeName(ends[1]));
@@ -289,7 +289,8 @@ export function LiveGuidance({ path }: { path: Pt[] }) {
     const here = positionAt(path, state.progress);
     return (
         <>
-            <div className="ek-rise absolute inset-x-3 top-3 z-20 flex items-center gap-3 rounded-[20px] bg-primary-container px-3.5 py-3 text-on-primary-container shadow-lg">
+            {/* On foldables and tablets both cards keep the side panel's width, so the map stays in view */}
+            <div className={`ek-rise absolute top-3 z-20 flex items-center gap-3 rounded-[20px] bg-primary-container px-3.5 py-3 text-on-primary-container shadow-lg ${wide ? "left-3 w-[290px]" : "inset-x-3"}`}>
                 <Icon className="shrink-0 text-[34px]" />
                 <div className="min-w-0">
                     <p className="text-[18px] font-semibold leading-[22px]">{S.inMeters(toNext)}</p>
@@ -297,7 +298,11 @@ export function LiveGuidance({ path }: { path: Pt[] }) {
                 </div>
                 <span className="ml-auto shrink-0 rounded-full bg-on-primary-container/15 px-2 py-0.5 text-[10.5px] font-medium">{S.level(here.floor)}</span>
             </div>
-            <div className="ek-sheet absolute inset-x-0 bottom-0 z-20 flex items-center gap-3 rounded-t-[24px] bg-surface-container-low px-4 pb-4 pt-3.5 shadow-[0_-6px_24px_rgba(0,0,0,0.35)]">
+            <div
+                className={`absolute z-20 flex items-center gap-3 bg-surface-container-low px-4 pb-4 pt-3.5 shadow-[0_-6px_24px_rgba(0,0,0,0.35)] ${
+                    wide ? "ek-dialog bottom-3 left-3 w-[290px] rounded-[24px]" : "ek-sheet inset-x-0 bottom-0 rounded-t-[24px]"
+                }`}
+            >
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-semibold">{placeName(ends[1])}</p>
                     <p className="text-[12px] text-on-surface-variant">{S.remaining(left, Math.max(1, Math.round(left / 60)))}</p>

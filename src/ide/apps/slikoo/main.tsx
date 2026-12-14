@@ -12,12 +12,13 @@ export function MainScreen() {
     const { state, me, set, push, toast } = useSlk();
     const organise = () => (me.Hasdetails ? push({ name: "organize" }) : toast(S.advancedProfMsg));
     return (
-        <div className="relative flex h-full flex-col bg-surface">
-            <div key={state.tab} className="m3-fade-through relative min-h-0 flex-1 overflow-y-auto pb-4">
+        // On tablets the bottom bar becomes a navigation rail on the left, so landscape keeps its height for content
+        <div className="relative flex h-full flex-col bg-surface expanded:flex-row">
+            <div key={state.tab} className="m3-fade-through relative min-h-0 flex-1 overflow-y-auto pb-4 expanded:min-w-0">
                 {state.tab === "Home" ? <HomeTab onHost={organise} /> : state.tab === "Repas" ? <TablesTab /> : state.tab === "Notifications" ? <ActivityTab /> : <AccountTab />}
             </div>
             {!me.verified && !state.snackDismissed && (
-                <div className="ek-rise absolute inset-x-3 bottom-[74px] z-10 flex items-center gap-2 rounded-[14px] bg-inverse-surface px-3 py-2 text-[10.5px] text-inverse-on-surface shadow-lg">
+                <div className="ek-rise absolute inset-x-3 bottom-[74px] z-10 flex expanded:bottom-3 expanded:start-[86px] expanded:mx-auto expanded:max-w-[420px] items-center gap-2 rounded-[14px] bg-inverse-surface px-3 py-2 text-[10.5px] text-inverse-on-surface shadow-lg">
                     <span className="flex-1">{S.completeProfile}</span>
                     <button type="button" onClick={() => set({ snackDismissed: true })} className="font-semibold text-tertiary">
                         {S.ok}
@@ -35,7 +36,7 @@ function BottomNav({ onHost }: { onHost: () => void }) {
     const item = (tab: Tab, icon: IconName, label: string, dot = false) => {
         const on = state.tab === tab;
         return (
-            <button type="button" aria-label={label} aria-current={on ? "page" : undefined} onClick={() => set({ tab })} className="relative flex h-full flex-1 flex-col items-center justify-center gap-0.5">
+            <button type="button" aria-label={label} aria-current={on ? "page" : undefined} onClick={() => set({ tab })} className="relative flex h-full flex-1 flex-col items-center justify-center gap-0.5 expanded:h-[50px] expanded:w-full expanded:flex-none">
                 <span className={`relative grid h-[24px] w-[42px] place-items-center rounded-full transition-colors duration-300 ${on ? "bg-primary-container text-primary" : "text-on-surface-variant"}`}>
                     <SIcon name={icon} className="h-[15px] w-[15px]" />
                     {dot && <span className="absolute end-2.5 top-0.5 h-[7px] w-[7px] rounded-full bg-primary ring-2 ring-white" />}
@@ -46,12 +47,12 @@ function BottomNav({ onHost }: { onHost: () => void }) {
     };
     return (
         // Docked under the content (not floating over it), so cards never slide behind it and blend in
-        <nav className="relative z-20 shrink-0 bg-surface px-3 pb-2.5 pt-3 shadow-[0_-10px_18px_-12px_rgba(91,40,20,0.35)]">
-            <div className="mx-auto flex h-[52px] max-w-[440px] items-center rounded-[22px] bg-white px-1 shadow-[0_4px_14px_-4px_rgba(91,40,20,0.3)] ring-1 ring-outline-variant/70">
+        <nav className="relative z-20 shrink-0 bg-surface px-3 pb-2.5 pt-3 shadow-[0_-10px_18px_-12px_rgba(91,40,20,0.35)] expanded:order-first expanded:flex expanded:px-2.5 expanded:py-2.5 expanded:shadow-[10px_0_18px_-12px_rgba(91,40,20,0.35)]">
+            <div className="mx-auto flex h-[52px] max-w-[440px] items-center rounded-[22px] bg-white px-1 shadow-[0_4px_14px_-4px_rgba(91,40,20,0.3)] ring-1 ring-outline-variant/70 expanded:h-full expanded:w-[62px] expanded:flex-col expanded:justify-start expanded:gap-1 expanded:px-0 expanded:py-2">
                 {item("Home", "homeIcon", S.home)}
                 {item("Repas", "platIcon", S.tables)}
-                <div className="flex flex-1 justify-center">
-                    <button type="button" aria-label={S.host} onClick={onHost} className="m3-state -mt-6 grid h-[46px] w-[46px] place-items-center rounded-full bg-primary text-white shadow-[0_8px_18px_-4px_rgba(219,0,60,0.7)] ring-4 ring-surface transition-transform active:scale-90">
+                <div className="flex flex-1 justify-center expanded:order-first expanded:mb-2 expanded:flex-none">
+                    <button type="button" aria-label={S.host} onClick={onHost} className="m3-state -mt-6 grid expanded:mt-0 h-[46px] w-[46px] place-items-center rounded-full bg-primary text-white shadow-[0_8px_18px_-4px_rgba(219,0,60,0.7)] ring-4 ring-surface transition-transform active:scale-90">
                         <MdAdd size={24} />
                     </button>
                 </div>

@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { createContext, type CSSProperties, type ReactNode, useContext, useState } from "react";
 import {
     MdArrowBack,
     MdChatBubble,
@@ -45,10 +45,13 @@ const SPARKS = Array.from({ length: 12 }, (_, i) => {
  */
 export function Splash() {
     const { go } = useBl();
+    // On a short screen (a tablet in landscape) the dots follow the text instead of sitting at the bottom edge
+    const [ref, { h }] = useSize<HTMLButtonElement>();
+    const short = h > 0 && h < 420;
     // The little board's points, as percentages of its box
     const at = (p: number) => pointXY(p).map((v) => `${((v - 0.11) / 0.772) * 100}%`) as [string, string];
     return (
-        <button type="button" aria-label={S.skipIntro} onClick={() => go("login", { loginPanel: "welcome" })} className="relative flex h-full w-full cursor-pointer flex-col items-center justify-center">
+        <button ref={ref} type="button" aria-label={S.skipIntro} onClick={() => go("login", { loginPanel: "welcome" })} className="relative flex h-full w-full cursor-pointer flex-col items-center justify-center">
             <div aria-hidden className="bl-bleed bl-splash-bg absolute inset-x-0 bg-surface" />
 
             <div className="relative aspect-square w-[min(52cqw,190px)]">
@@ -93,7 +96,7 @@ export function Splash() {
 
             <img src={img("kvr-word.webp")} alt="" aria-hidden className="bl-splash-word mt-5 w-[min(52cqw,190px)]" draggable={false} />
             <p className="bl-splash-sub mt-3 font-fredoka text-[11px] font-semibold tracking-[0.45em] text-white/60">{S.presents}</p>
-            <span aria-hidden className="bl-splash-sub absolute bottom-10 flex gap-2" style={{ animationDelay: "2300ms" }}>
+            <span aria-hidden className={`bl-splash-sub flex gap-2 ${short ? "relative mt-6" : "absolute bottom-10"}`} style={{ animationDelay: "2300ms" }}>
                 {["var(--bl-p1)", "var(--bl-yellow)", "var(--bl-p2)"].map((bead, i) => (
                     <span key={i} className="bl-bead bl-dot h-2.5 w-2.5" style={{ "--bead": bead, "--i": i } as CSSProperties} />
                 ))}
@@ -117,6 +120,10 @@ export function Closed() {
     );
 }
 
+/** The menu scene is wider than tall (a tablet in landscape): tall cards lay out in two columns */
+const Landscape = createContext(false);
+const useLandscape = () => useContext(Landscape);
+
 /**
  * A menu scene: the wood with drifting beads, its content centred, scaled to the screen (a little larger on
  * foldables, a little smaller on small phones) and scrolling if still too tall. On a screen wider than tall, the
@@ -127,14 +134,27 @@ function Scene({ children, row = false, top }: { children: ReactNode; row?: bool
     const landscape = w > h * 1.1;
     const zoom = w ? Math.min(1.2, Math.max(0.85, landscape ? h / 400 : Math.min(w / 260, h / 500))) : 1;
     return (
-        <div ref={ref} className="relative h-full">
-            <Backdrop kind="wood" beads />
-            <div className="relative flex h-full flex-col overflow-y-auto" style={{ zoom }}>
-                {top}
-                <div className={`flex flex-1 items-center justify-center gap-x-8 gap-y-5 px-3 pb-6 pt-3 ${row && landscape ? "flex-row" : "flex-col"}`}>{children}</div>
+        <Landscape.Provider value={landscape}>
+            <div ref={ref} className="relative h-full">
+                <Backdrop kind="wood" beads />
+                <div className="relative flex h-full flex-col overflow-y-auto" style={{ zoom }}>
+                    {top}
+                    <div className={`flex flex-1 items-center justify-center gap-x-8 gap-y-5 px-3 pb-6 pt-3 ${row && landscape ? "flex-row" : "flex-col"}`}>{children}</div>
+                </div>
             </div>
-        </div>
+        </Landscape.Provider>
     );
+}
+
+/** A panel that grows to wideWidth in a landscape scene, for cards whose content goes into two columns there */
+function WidePanel({ wideWidth, width, ...props }: Parameters<typeof Panel>[0] & { wideWidth: number }) {
+    return <Panel {...props} width={useLandscape() ? wideWidth : width} />;
+}
+
+/** Card content stacked, or side by side (two columns) in a landscape scene */
+function Cols({ children, className = "", wideClassName = "grid-cols-2" }: { children: ReactNode; className?: string; wideClassName?: string }) {
+    const wide = useLandscape();
+    return <div className={`w-full ${wide ? `grid gap-x-4 ${wideClassName}` : className}`}>{children}</div>;
 }
 
 const Logo = ({ className = "" }: { className?: string }) => (
@@ -198,34 +218,38 @@ export function LoginScene() {
                 </>
             )}
             {state.loginPanel === "signin" && (
-                <Panel key="signin" title={S.signInScreen} tone="blue" width={236}>
+                <WidePanel key="signin" title={S.signInScreen} tone="blue" width={236} wideWidth={430}>
                     <form
-                        className="flex w-full flex-col gap-2.5"
+                        className="w-full"
                         onSubmit={(e) => {
                             e.preventDefault();
                             login();
                         }}
                     >
-                        <div className="bl-in flex flex-col gap-2" style={stagger(1)}>
-                            <Field value={username} onChange={setUsername} placeholder={S.username} />
-                            <Field value={mail} onChange={setMail} placeholder={S.mail} type="email" />
-                            <Field value={password} onChange={setPassword} placeholder={S.password} type="password" small />
-                        </div>
-                        <div className="mt-1 flex gap-2">
-                            <Btn i={2} tone="green" onClick={login} className="flex-1 px-2">
-                                {S.login}
-                            </Btn>
-                            <Btn i={3} tone="yellow" onClick={register} className="flex-[1.25] px-2">
-                                {S.register}
-                            </Btn>
-                        </div>
-                        <Btn i={4} tone="cream" size="sm" onClick={reset}>
-                            {S.resetPassword}
-                        </Btn>
-                        <Note i={5}>{S.demoLogin}</Note>
+                        <Cols className="flex flex-col gap-2.5" wideClassName="grid-cols-2 items-center">
+                            <div className="bl-in flex flex-col gap-2" style={stagger(1)}>
+                                <Field value={username} onChange={setUsername} placeholder={S.username} />
+                                <Field value={mail} onChange={setMail} placeholder={S.mail} type="email" />
+                                <Field value={password} onChange={setPassword} placeholder={S.password} type="password" small />
+                            </div>
+                            <div className="flex flex-col gap-2.5">
+                                <div className="mt-1 flex gap-2">
+                                    <Btn i={2} tone="green" onClick={login} className="flex-1 px-2">
+                                        {S.login}
+                                    </Btn>
+                                    <Btn i={3} tone="yellow" onClick={register} className="flex-[1.25] px-2">
+                                        {S.register}
+                                    </Btn>
+                                </div>
+                                <Btn i={4} tone="cream" size="sm" onClick={reset}>
+                                    {S.resetPassword}
+                                </Btn>
+                                <Note i={5}>{S.demoLogin}</Note>
+                            </div>
+                        </Cols>
                     </form>
                     <Back i={6} onClick={() => set({ loginPanel: "welcome" })} />
-                </Panel>
+                </WidePanel>
             )}
             {state.loginPanel === "verify" && (
                 <Panel key="verify" title={S.verifyScreen} tone={ok ? "green" : "red"} width={226}>
@@ -295,7 +319,7 @@ const LEVEL_TONE = { easy: "green", normal: "yellow", hard: "red" } as const;
 /** The how-to picture: the board with three beads landing on a diagonal */
 function HowToBoard() {
     return (
-        <div aria-hidden className="bl-in relative h-[96px] w-[96px] shrink-0" style={stagger(1)}>
+        <div aria-hidden className="bl-in relative mb-3 h-[96px] w-[96px] shrink-0" style={stagger(1)}>
             <img src={img("board.webp")} alt="" className="h-full w-full drop-shadow-[0_3px_0_rgb(59_35_20/0.35)]" draggable={false} />
             {[0, 4, 8].map((p, k) => {
                 const [x, y] = pointXY(p);
@@ -394,98 +418,102 @@ export function MenuScene() {
             )}
 
             {panel === "settings" && (
-                <Panel key="settings" title={S.gameSettings} tone="blue" width={246}>
-                    <div className="flex w-full flex-col gap-2.5">
-                        <Row i={1} className="flex items-center justify-between">
-                            <Label className="flex items-center gap-1.5">
-                                {state.sound ? <MdVolumeUp aria-hidden size={18} /> : <MdVolumeOff aria-hidden size={18} />}
-                                {S.sounds}
-                            </Label>
-                            <Toggle on={state.sound} onChange={(sound) => set({ sound })} label={S.sounds} />
-                        </Row>
-                        <Row i={2} className="flex flex-col gap-2">
-                            <Label>{S.beadColors}</Label>
-                            <Choice
-                                value={state.beadColor}
-                                options={S.beadOptions}
-                                onChange={(v) => set({ beadColor: v as 0 | 1 })}
-                                label={S.beadColors}
-                                swatch={(i) => (
-                                    <span aria-hidden className={`flex -space-x-1 ${i === 1 ? "bl-lemon" : "bl-default"}`}>
-                                        <BeadDot player={1} size={12} className="border-2" />
-                                        <BeadDot player={2} size={12} className="border-2" />
-                                    </span>
-                                )}
-                            />
-                        </Row>
-                        <Row i={3} className="flex flex-col gap-2">
-                            <Label>{S.background}</Label>
-                            <Choice
-                                value={state.bg}
-                                options={S.bgOptions}
-                                onChange={(v) => set({ bg: v as 0 | 1 })}
-                                label={S.background}
-                                swatch={(i) => <span aria-hidden className="h-3.5 w-3.5 rounded-full border-2 border-[var(--bl-ink)] bg-cover" style={{ backgroundImage: `url(${img(i === 0 ? "bg-default.webp" : "bg-classic.webp")})` }} />}
-                            />
-                        </Row>
-                        <Row i={4} className="flex flex-col gap-2">
-                            <Label className="flex items-center gap-1.5">
-                                <MdTimer aria-hidden size={18} />
-                                {S.moveTimer}
-                            </Label>
-                            <Choice value={state.timer} options={S.timerOptions} onChange={(timer) => set({ timer })} label={S.moveTimer} />
-                            <p className="font-fredoka text-[11.5px] leading-tight font-semibold text-on-surface-variant">{S.timerNote}</p>
-                        </Row>
-                    </div>
+                <WidePanel key="settings" title={S.gameSettings} tone="blue" width={246} wideWidth={470}>
+                    <Cols className="flex flex-col gap-2.5" wideClassName="grid-cols-2 gap-y-2.5">
+                            <Row i={1} className="flex items-center justify-between">
+                                <Label className="flex items-center gap-1.5">
+                                    {state.sound ? <MdVolumeUp aria-hidden size={18} /> : <MdVolumeOff aria-hidden size={18} />}
+                                    {S.sounds}
+                                </Label>
+                                <Toggle on={state.sound} onChange={(sound) => set({ sound })} label={S.sounds} />
+                            </Row>
+                            <Row i={2} className="flex flex-col gap-2">
+                                <Label>{S.beadColors}</Label>
+                                <Choice
+                                    value={state.beadColor}
+                                    options={S.beadOptions}
+                                    onChange={(v) => set({ beadColor: v as 0 | 1 })}
+                                    label={S.beadColors}
+                                    swatch={(i) => (
+                                        <span aria-hidden className={`flex -space-x-1 ${i === 1 ? "bl-lemon" : "bl-default"}`}>
+                                            <BeadDot player={1} size={12} className="border-2" />
+                                            <BeadDot player={2} size={12} className="border-2" />
+                                        </span>
+                                    )}
+                                />
+                            </Row>
+                            <Row i={3} className="flex flex-col gap-2">
+                                <Label>{S.background}</Label>
+                                <Choice
+                                    value={state.bg}
+                                    options={S.bgOptions}
+                                    onChange={(v) => set({ bg: v as 0 | 1 })}
+                                    label={S.background}
+                                    swatch={(i) => <span aria-hidden className="h-3.5 w-3.5 rounded-full border-2 border-[var(--bl-ink)] bg-cover" style={{ backgroundImage: `url(${img(i === 0 ? "bg-default.webp" : "bg-classic.webp")})` }} />}
+                                />
+                            </Row>
+                            <Row i={4} className="flex flex-col gap-2">
+                                <Label className="flex items-center gap-1.5">
+                                    <MdTimer aria-hidden size={18} />
+                                    {S.moveTimer}
+                                </Label>
+                                <Choice value={state.timer} options={S.timerOptions} onChange={(timer) => set({ timer })} label={S.moveTimer} />
+                                <p className="font-fredoka text-[11.5px] leading-tight font-semibold text-on-surface-variant">{S.timerNote}</p>
+                            </Row>
+                    </Cols>
                     <Back i={5} onClick={() => open("main")} />
-                </Panel>
+                </WidePanel>
             )}
 
             {panel === "account" && (
-                <Panel key="account" title={S.account} width={240}>
-                    <div className="bl-in flex flex-col items-center gap-1.5" style={stagger(1)}>
-                        <BeadDot player={1} size={46} />
-                        <p className="max-w-[200px] truncate font-candy text-[18px] text-on-surface">
-                            <span className="text-on-surface-variant">{S.user} </span>
-                            {state.user}
-                        </p>
-                    </div>
-                    <div className="mt-3 grid w-full grid-cols-2 gap-2">
-                        {(
-                            [
-                                [S.gamesPlayed, state.stats.played],
-                                [S.gamesWon, state.stats.won],
-                            ] as const
-                        ).map(([label, n], i) => (
-                            <Row key={label} i={i + 2} className="flex flex-col items-center gap-1 px-1">
-                                <span className="font-candy text-[26px] leading-none tabular-nums text-on-surface">{n}</span>
-                                <span className="text-center font-fredoka text-[11.5px] font-semibold uppercase leading-tight text-on-surface-variant">{label.replace(":", "")}</span>
-                            </Row>
-                        ))}
-                    </div>
-                    <div aria-hidden className="bl-in mt-2.5 h-3 w-full overflow-hidden rounded-full border-2 border-[var(--bl-ink)] bg-[#e9d9bf]" style={stagger(4)}>
-                        <div className="h-full rounded-full bg-[var(--bl-green)] transition-[width] duration-700" style={{ width: `${rate}%` }} />
-                    </div>
-                    <div className="mt-3 flex w-full flex-col gap-2">
-                        <Btn
-                            i={5}
-                            tone="yellow"
-                            size="sm"
-                            icon={MdRefresh}
-                            onClick={() => {
-                                localStorage.removeItem(STATS_KEY);
-                                update((s) => ({ ...s, stats: { played: 0, won: 0 } }));
-                            }}
-                            className="w-full"
-                        >
-                            {S.resetStats.replace("\n", " ")}
-                        </Btn>
-                        <Btn i={6} tone="red" size="sm" icon={MdLogout} onClick={() => go("login", { loginPanel: "welcome", user: S.guestName })} className="w-full">
-                            {S.signOut.replace("\n", " ").toUpperCase()}
-                        </Btn>
-                    </div>
+                <WidePanel key="account" title={S.account} width={240} wideWidth={440}>
+                    <Cols className="flex flex-col" wideClassName="grid-cols-2 items-center">
+                        <div className="flex w-full flex-col items-center">
+                            <div className="bl-in flex flex-col items-center gap-1.5" style={stagger(1)}>
+                                <BeadDot player={1} size={46} />
+                                <p className="max-w-[200px] truncate font-candy text-[18px] text-on-surface">
+                                    <span className="text-on-surface-variant">{S.user} </span>
+                                    {state.user}
+                                </p>
+                            </div>
+                            <div className="mt-3 grid w-full grid-cols-2 gap-2">
+                                {(
+                                    [
+                                        [S.gamesPlayed, state.stats.played],
+                                        [S.gamesWon, state.stats.won],
+                                    ] as const
+                                ).map(([label, n], i) => (
+                                    <Row key={label} i={i + 2} className="flex flex-col items-center gap-1 px-1">
+                                        <span className="font-candy text-[26px] leading-none tabular-nums text-on-surface">{n}</span>
+                                        <span className="text-center font-fredoka text-[11.5px] font-semibold uppercase leading-tight text-on-surface-variant">{label.replace(":", "")}</span>
+                                    </Row>
+                                ))}
+                            </div>
+                            <div aria-hidden className="bl-in mt-2.5 h-3 w-full overflow-hidden rounded-full border-2 border-[var(--bl-ink)] bg-[#e9d9bf]" style={stagger(4)}>
+                                <div className="h-full rounded-full bg-[var(--bl-green)] transition-[width] duration-700" style={{ width: `${rate}%` }} />
+                            </div>
+                        </div>
+                        <div className="mt-3 flex w-full flex-col gap-2">
+                            <Btn
+                                i={5}
+                                tone="yellow"
+                                size="sm"
+                                icon={MdRefresh}
+                                onClick={() => {
+                                    localStorage.removeItem(STATS_KEY);
+                                    update((s) => ({ ...s, stats: { played: 0, won: 0 } }));
+                                }}
+                                className="w-full"
+                            >
+                                {S.resetStats.replace("\n", " ")}
+                            </Btn>
+                            <Btn i={6} tone="red" size="sm" icon={MdLogout} onClick={() => go("login", { loginPanel: "welcome", user: S.guestName })} className="w-full">
+                                {S.signOut.replace("\n", " ").toUpperCase()}
+                            </Btn>
+                        </div>
+                    </Cols>
                     <Back i={7} onClick={() => open("main")} />
-                </Panel>
+                </WidePanel>
             )}
 
             {panel === "feedback" && (
@@ -528,26 +556,30 @@ export function MenuScene() {
             )}
 
             {panel === "howto" && (
-                <Panel key="howto" title={S.howToPlay} tone="green" width={250}>
-                    <HowToBoard />
-                    <ol className="mt-3 flex w-full flex-col gap-2">
-                        {S.rules.map((rule, i) => (
-                            <li key={rule} className="bl-in flex items-start gap-2" style={stagger(i + 2)}>
-                                <span className="bl-ribbon bl-yellow grid h-6 w-6 shrink-0 place-items-center rounded-full! p-0">
-                                    <span className="bl-ink text-[13px] leading-none">{i + 1}</span>
-                                </span>
-                                <span className="font-fredoka text-[12.5px] font-medium leading-snug text-on-surface">{rule}</span>
-                            </li>
-                        ))}
-                    </ol>
-                    <Note i={6} className="mt-2">
-                        {S.tapHint}
-                    </Note>
-                    <Btn i={7} tone="blue" size="sm" icon={MdPlayCircle} onClick={() => window.open(S.videoUrl, "_blank", "noopener")} className="mt-3">
-                        {S.watchVideo}
-                    </Btn>
+                <WidePanel key="howto" title={S.howToPlay} tone="green" width={250} wideWidth={500}>
+                    <Cols className="flex flex-col items-center" wideClassName="grid-cols-[auto_1fr] items-center">
+                        <HowToBoard />
+                        <div className="flex w-full flex-col items-center">
+                            <ol className="flex w-full flex-col gap-2">
+                                {S.rules.map((rule, i) => (
+                                    <li key={rule} className="bl-in flex items-start gap-2" style={stagger(i + 2)}>
+                                        <span className="bl-ribbon bl-yellow grid h-6 w-6 shrink-0 place-items-center rounded-full! p-0">
+                                            <span className="bl-ink text-[13px] leading-none">{i + 1}</span>
+                                        </span>
+                                        <span className="font-fredoka text-[12.5px] font-medium leading-snug text-on-surface">{rule}</span>
+                                    </li>
+                                ))}
+                            </ol>
+                            <Note i={6} className="mt-2">
+                                {S.tapHint}
+                            </Note>
+                            <Btn i={7} tone="blue" size="sm" icon={MdPlayCircle} onClick={() => window.open(S.videoUrl, "_blank", "noopener")} className="mt-3">
+                                {S.watchVideo}
+                            </Btn>
+                        </div>
+                    </Cols>
                     <Back i={8} onClick={() => open("main")} />
-                </Panel>
+                </WidePanel>
             )}
         </Scene>
     );

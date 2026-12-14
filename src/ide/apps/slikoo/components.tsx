@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MdArrowBack, MdCalendarToday, MdCheck, MdClear, MdFavorite, MdFavoriteBorder, MdLocationOn, MdLock, MdPhotoCamera, MdSchedule, MdStar, MdStarBorder } from "react-icons/md";
 import { ICONS, type IconData, type IconName } from "./iconData.ts";
 import { type Meal, rating, seatsTaken, seatsTotal, type User } from "./data.ts";
@@ -628,7 +629,8 @@ export function Celebrate() {
 
 /** Bottom sheet with a grabber */
 export function Sheet({ children, onClose, label }: { children: ReactNode; onClose: () => void; label: string }) {
-    return (
+    const { overlays } = useSlk();
+    const sheet = (
         <div className="ek-scrim absolute inset-0 z-30 flex items-end justify-center bg-[#2b1b1f]/40" onClick={onClose}>
             <div role="dialog" aria-label={label} className="ek-sheet max-h-[92%] w-full max-w-[440px] overflow-y-auto rounded-t-[26px] bg-surface p-4 pt-2.5" onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-center pb-3">
@@ -638,6 +640,8 @@ export function Sheet({ children, onClose, label }: { children: ReactNode; onClo
             </div>
         </div>
     );
+    // Portalled to the app's root: opened from inside a scroller, an absolute sheet would only cover that scroller
+    return overlays ? createPortal(sheet, overlays) : sheet;
 }
 
 /** Icon in a tinted square, for info rows and settings */

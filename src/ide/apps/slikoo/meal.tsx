@@ -135,11 +135,12 @@ export function MealDetailsScreen({ id }: { id: number }) {
 
     return (
         <div className="relative flex h-full flex-col bg-surface">
-            <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="relative h-[230px] medium:h-[260px]">
+            {/* On tablets (landscape) the photo stays on the left and the details scroll beside it */}
+            <div className="min-h-0 flex-1 overflow-y-auto expanded:flex expanded:overflow-hidden">
+                <div className="relative h-[230px] medium:h-[260px] expanded:h-full expanded:w-[42%] expanded:shrink-0">
                     <Cover meal={meal} className="absolute inset-0 h-full w-full" />
                     <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/10" />
-                    <div className="absolute inset-x-3 top-2 flex items-center gap-2">
+                    <div className="absolute inset-x-3 top-2 flex items-center gap-2 expanded:end-9">
                         <IconBtn label={S.back} tone="glass" onClick={back}>
                             <MdArrowBack size={16} />
                         </IconBtn>
@@ -153,7 +154,7 @@ export function MealDetailsScreen({ id }: { id: number }) {
                         </IconBtn>
                     </div>
                 </div>
-                <div className="ek-sheet relative -mt-6 rounded-t-[26px] bg-surface px-4 pb-4 pt-4">
+                <div className="ek-sheet relative -mt-6 rounded-t-[26px] bg-surface px-4 pb-4 pt-4 expanded:-ms-6 expanded:mt-0 expanded:min-w-0 expanded:flex-1 expanded:overflow-y-auto expanded:rounded-e-none expanded:rounded-s-[26px]">
                     <div className="mx-auto max-w-[520px]">
                         <div className="flex flex-wrap gap-1.5">
                             {[meal.theme, meal.genrenourriture, meal.genre].filter(Boolean).map((t, i) => (
@@ -361,10 +362,15 @@ export function OrganizeScreen() {
                                 <h2 className="font-fraunces text-[19px] font-semibold leading-tight">{S.stepThree}</h2>
                                 <p className="mt-0.5 text-[10px] text-on-surface-variant">{S.stepThreeHint}</p>
                             </div>
-                            <ImagePicker label={S.pickImage} value={d.avatar} onChange={(avatar) => setD({ ...d, avatar })} />
-                            <p className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-on-surface-variant">{S.preview}</p>
-                            <div className="pointer-events-none" aria-hidden="true">
-                                <TableCard meal={toMeal(d, -1)} className="w-full max-w-[280px]" />
+                            {/* Side by side on tablets, so the live preview shows without scrolling in landscape */}
+                            <div className="flex flex-col gap-3.5 expanded:grid expanded:grid-cols-2 expanded:items-start expanded:gap-3">
+                                <ImagePicker label={S.pickImage} value={d.avatar} onChange={(avatar) => setD({ ...d, avatar })} className="expanded:mt-[22px]" />
+                                <div className="flex flex-col gap-3.5 expanded:gap-2">
+                                    <p className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-on-surface-variant">{S.preview}</p>
+                                    <div className="pointer-events-none" aria-hidden="true">
+                                        <TableCard meal={toMeal(d, -1)} className="w-full max-w-[280px]" />
+                                    </div>
+                                </div>
                             </div>
                         </>
                     )}

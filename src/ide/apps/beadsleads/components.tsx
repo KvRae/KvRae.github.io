@@ -12,7 +12,7 @@ export type Tone = "green" | "yellow" | "blue" | "red" | "cream";
  */
 export function Panel({ title, tone = "yellow", width = 230, children, className = "" }: { title?: ReactNode; tone?: Tone; width?: number; children: ReactNode; className?: string }) {
     return (
-        <section className={`bl-pop relative mx-auto flex shrink-0 flex-col items-center ${title ? "mt-5" : ""} ${className}`} style={{ width: `min(${width}px, 90cqw)` }}>
+        <section className={`bl-pop relative flex shrink-0 flex-col items-center ${title ? "mt-5" : ""} ${className}`} style={{ width: `min(${width}px, 90cqw)` }}>
             <div className="bl-card flex w-full flex-col items-center px-4 pb-5 pt-4">
                 {title && <div className="h-5" />}
                 {children}

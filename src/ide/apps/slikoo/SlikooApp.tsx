@@ -22,6 +22,7 @@ let lastLaunch = 0;
  */
 export default function SlikooApp({ device, launchKey }: { device: Device; launchKey: number }) {
     const [state, setState] = useState<SlkState>(saved);
+    const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
 
     useEffect(() => {
         saved = state;
@@ -67,8 +68,8 @@ export default function SlikooApp({ device, launchKey }: { device: Device; launc
     const me = user(ME);
 
     const slk = useMemo<Slk>(
-        () => ({ state, me, wide: device.rail, push, replace, back, update, set, toast, celebrate, toggleSaved, dialog, request, user, meal }),
-        [state, me, device.rail, push, replace, back, update, set, toast, celebrate, toggleSaved, dialog, request, user, meal],
+        () => ({ state, me, wide: device.rail, overlays, push, replace, back, update, set, toast, celebrate, toggleSaved, dialog, request, user, meal }),
+        [state, me, device.rail, overlays, push, replace, back, update, set, toast, celebrate, toggleSaved, dialog, request, user, meal],
     );
 
     const screen = (() => {
@@ -124,7 +125,7 @@ export default function SlikooApp({ device, launchKey }: { device: Device; launc
                     )
                 }
             >
-                <div className="relative h-full bg-surface text-on-surface">
+                <div ref={setOverlays} className="relative h-full bg-surface text-on-surface">
                     <main key={state.stack.length + route.name} className="m3-slide-in h-full">
                         {screen}
                     </main>
