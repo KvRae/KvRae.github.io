@@ -1,5 +1,4 @@
 import { openShareCard } from "../utils/shareCard.ts";
-import { MdShare } from "react-icons/md";
 import { type CSSProperties, lazy, type MouseEvent, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import VibeRole from "../components/VibeRole.tsx";
 import { flushSync } from "react-dom";
@@ -949,17 +948,14 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
                             <path d={COOKIE_9} className="fill-tertiary-container" />
                         </svg>
                         <p className="relative text-[26px] font-bold leading-8 tracking-tight">Want to see more?</p>
-                        <p className="relative mx-auto mt-2 max-w-xl text-on-surface-variant">
-                            Developer mode shows this same profile the way I work every day: my apps running on a virtual phone, with the code behind them. You can click around freely, nothing can break.
+                        <p className="relative mx-auto mt-2 max-w-md text-on-surface-variant">
+                            See my apps running on a virtual phone, with the code behind them. Click around freely, nothing can break.
                         </p>
                         <M3Button className="ov-nudge relative mt-5 !h-12 !text-base" onClick={() => onOpenInIde("readme")}>
                             Open Developer mode <MdArrowForward size={18} className="ov-nudge-arrow" />
                         </M3Button>
-                        <div className="relative mt-4 flex flex-wrap items-center justify-center gap-2">
-                            <AchievementsChip onClick={onAchievements} />
-                            <VisitorsChip />
-                        </div>
-                        <VisitorCountries />
+                        {/* One quiet line of extras under a divider, so the button stays the only call to action */}
+                        <FooterMeta onAchievements={onAchievements} />
                     </footer>
                 </div>
             </div>
@@ -1008,88 +1004,61 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
     );
 }
 
-/** The footer's trophy chip: how many easter eggs this visitor has found; opens the list in Developer mode */
-function AchievementsChip({ onClick }: { onClick: () => void }) {
+/** The footer's extras on one line: easter eggs found (opens the list; the trophy card once all are found), the visitor
+ * count (GoatCounter's public total) and where visitors come from (flags, from visitors.json). Plain text, no pills;
+ * the visitor parts stay hidden until they load, so they never show a 0 or an error. */
+function FooterMeta({ onAchievements }: { onAchievements: () => void }) {
     const count = unlockedCount(useAchievements());
-    return (
-        <p className="inline-flex flex-wrap justify-center gap-2">
-            <button
-                type="button"
-                onClick={onClick}
-                data-achievements-chip
-                className="m3-state ov-press inline-flex h-9 items-center gap-2 rounded-full border border-outline-variant pl-1.5 pr-4 text-sm font-medium text-on-surface-variant"
-            >
-                <ShapeIcon icon={MdEmojiEvents} shape="sunny" tone="primary" size={26} />
-                <span>
-                    <span className="font-bold tabular-nums text-on-surface">{count}/{ACHIEVEMENT_TOTAL}</span> easter eggs found
-                </span>
-            </button>
-            {/* Everything found: the trophy card to share, right beside it */}
-            {count === ACHIEVEMENT_TOTAL && (
-                <button
-                    type="button"
-                    onClick={openShareCard}
-                    data-share-card-chip
-                    className="m3-state ov-press inline-flex h-9 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-on-primary"
-                >
-                    <MdShare size={16} aria-hidden /> Share your trophy card
-                </button>
-            )}
-        </p>
-    );
-}
-
-/** The footer's visitor count (GoatCounter's public total); hidden until it loads, so it never shows a 0 or an error */
-function VisitorsChip() {
+    const done = count === ACHIEVEMENT_TOTAL;
     const [total, setTotal] = useState<string | null>(null);
-    useEffect(() => {
-        let live = true;
-        void fetchVisitorTotal().then((t) => live && setTotal(t));
-        return () => {
-            live = false;
-        };
-    }, []);
-    if (!total) return null;
-    return (
-        <p className="ov-item inline-flex h-9 items-center gap-2 rounded-full border border-outline-variant pl-1.5 pr-4 text-sm font-medium text-on-surface-variant" style={{ "--i": 0 } as CSSProperties} data-visitors>
-            <ShapeIcon icon={MdPeopleAlt} shape="cookie9" tone="tertiary" size={26} />
-            <span>
-                <span className="font-bold tabular-nums text-on-surface">{total}</span> {total === "1" ? "visitor" : "visitors"} so far
-            </span>
-        </p>
-    );
-}
-
-/** Where visitors come from: the top countries as flag chips, from visitors.json; hidden when there is none */
-function VisitorCountries() {
     const [countries, setCountries] = useState<VisitorCountry[]>([]);
     useEffect(() => {
         let live = true;
+        void fetchVisitorTotal().then((t) => live && setTotal(t));
         void fetchVisitorCountries().then((c) => live && setCountries(c));
         return () => {
             live = false;
         };
     }, []);
-    if (!countries.length) return null;
-    const top = countries.slice(0, 8);
+    const top = countries.slice(0, 6);
     const more = countries.length - top.length;
+    const link = "m3-state ov-press -mx-2 inline-flex whitespace-nowrap h-9 items-center gap-1.5 rounded-full px-2 font-medium";
     return (
-        <div className="relative mt-3" data-visitor-countries>
-            <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Visitors from</p>
-            <ul className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-                {top.map((c, i) => (
-                    <li
-                        key={c.code}
-                        className="ov-item inline-flex h-8 items-center gap-1.5 rounded-full bg-secondary-container pl-2 pr-3 text-sm font-medium text-on-secondary-container"
-                        style={{ "--i": i } as CSSProperties}
-                        title={`${c.count.toLocaleString()} ${c.count === 1 ? "visit" : "visits"}`}
-                    >
-                        <span aria-hidden className="text-base leading-none">{flagOf(c.code)}</span>
-                        {c.name}
-                    </li>
-                ))}
-                {more > 0 && <li className="text-sm text-on-surface-variant">+{more} more</li>}
-            </ul>
+        <div className="relative mx-auto mt-7 flex max-w-2xl flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-outline-variant pt-4 text-sm text-on-surface-variant">
+            {done ? (
+                <button type="button" onClick={openShareCard} data-share-card-chip className={`${link} text-primary`}>
+                    <MdEmojiEvents size={18} aria-hidden /> All {ACHIEVEMENT_TOTAL} found, <span className="font-bold">share your trophy card</span>
+                </button>
+            ) : (
+                <button type="button" onClick={onAchievements} data-achievements-chip className={link}>
+                    <MdEmojiEvents size={18} className="text-primary" aria-hidden />
+                    <span><span className="font-bold tabular-nums text-on-surface">{count}/{ACHIEVEMENT_TOTAL}</span> easter eggs found</span>
+                </button>
+            )}
+            {(total || top.length > 0) && (
+                // Visitors and their flags stay together (on phones, the second line)
+                <span className="inline-flex items-center gap-x-5 whitespace-nowrap">
+                    {total && (
+                        <span className="ov-item inline-flex items-center gap-1.5" style={{ "--i": 0 } as CSSProperties} data-visitors>
+                            <MdPeopleAlt size={17} className="text-tertiary" aria-hidden />
+                            <span><span className="font-bold tabular-nums text-on-surface">{total}</span> {total === "1" ? "visitor" : "visitors"}</span>
+                        </span>
+                    )}
+                    {top.length > 0 && (
+                        <span className="ov-item inline-flex items-center gap-1.5" style={{ "--i": 1 } as CSSProperties} data-visitor-countries>
+                            <span className="sr-only">Visitors from </span>
+                            <span className="inline-flex items-center gap-1 text-base leading-none">
+                                {top.map((c) => (
+                                    <span key={c.code} role="img" aria-label={c.name} title={`${c.name}: ${c.count.toLocaleString()} ${c.count === 1 ? "visit" : "visits"}`}>
+                                        {flagOf(c.code)}
+                                    </span>
+                                ))}
+                            </span>
+                            {more > 0 && <span>+{more}</span>}
+                        </span>
+                    )}
+                </span>
+            )}
         </div>
     );
 }
