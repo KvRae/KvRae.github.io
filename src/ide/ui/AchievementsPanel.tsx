@@ -8,6 +8,8 @@ import { Shape, ShapeIcon } from "../phone/shapes.tsx";
 import type { ShapeName } from "../../utils/shapes.ts";
 import { toneAt, type Tone } from "../phone/tones.ts";
 import { Header } from "./ToolWindows.tsx";
+import { openShareCard } from "../../utils/shareCard.ts";
+import { MdShare } from "react-icons/md";
 
 const GROUPS: AchievementGroup[] = ["Exploring", "Phone", "Terminal", "Debugger", "Editor", "Around the site"];
 
@@ -78,6 +80,16 @@ export default function AchievementsPanel({ onHide }: { onHide: () => void }) {
                             />
                         ))}
                     </div>
+                    {count === ACHIEVEMENT_TOTAL && (
+                        <button
+                            type="button"
+                            data-share-card
+                            onClick={openShareCard}
+                            className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-primary text-[13.5px] font-bold text-on-primary hover:brightness-110"
+                        >
+                            <MdShare size={16} aria-hidden /> Get your trophy card
+                        </button>
+                    )}
                     <div className="mt-3 flex items-center justify-between gap-2">
                         <button
                             type="button"

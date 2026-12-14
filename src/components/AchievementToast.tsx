@@ -1,5 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { MdClose, MdEmojiEvents, MdOutlineMail } from "react-icons/md";
+import { MdClose, MdEmojiEvents, MdOutlineMail, MdShare } from "react-icons/md";
+import ShareCardDialog from "./ShareCardDialog.tsx";
+import { SHARE_CARD_EVENT } from "../utils/shareCard.ts";
 import { Shape, ShapeIcon } from "../ide/phone/shapes.tsx";
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_EVENT, ACHIEVEMENT_TOTAL, type AchievementUnlock, unlock } from "../utils/achievements.ts";
 import { resumeUrl } from "../utils/content.ts";
@@ -20,6 +22,7 @@ export default function AchievementToast({ onContact }: { onContact: () => void 
     const [queue, setQueue] = useState<AchievementUnlock[]>([]);
     const [leaving, setLeaving] = useState(false);
     const [celebrate, setCelebrate] = useState(false);
+    const [sharing, setSharing] = useState(false);
     const pendingCelebration = useRef(false);
 
     useEffect(() => {
@@ -28,8 +31,13 @@ export default function AchievementToast({ onContact }: { onContact: () => void 
             if (detail.complete) pendingCelebration.current = true;
             setQueue((q) => [...q, detail]);
         };
+        const onShare = () => setSharing(true);
         window.addEventListener(ACHIEVEMENT_EVENT, onUnlock);
-        return () => window.removeEventListener(ACHIEVEMENT_EVENT, onUnlock);
+        window.addEventListener(SHARE_CARD_EVENT, onShare);
+        return () => {
+            window.removeEventListener(ACHIEVEMENT_EVENT, onUnlock);
+            window.removeEventListener(SHARE_CARD_EVENT, onShare);
+        };
     }, []);
 
     // The résumé's download links (toolbar, Profile, README, phone) all count
@@ -102,7 +110,14 @@ export default function AchievementToast({ onContact }: { onContact: () => void 
                     </div>
                 </div>
             )}
-            {celebrate && <Celebration onClose={() => setCelebrate(false)} onContact={() => { setCelebrate(false); onContact(); }} />}
+            {celebrate && (
+                <Celebration
+                    onClose={() => setCelebrate(false)}
+                    onContact={() => { setCelebrate(false); onContact(); }}
+                    onShare={() => { setCelebrate(false); setSharing(true); }}
+                />
+            )}
+            {sharing && <ShareCardDialog onClose={() => setSharing(false)} />}
         </>
     );
 }
@@ -110,7 +125,7 @@ export default function AchievementToast({ onContact }: { onContact: () => void 
 const CONFETTI_TONES = ["bg-primary", "bg-secondary", "bg-tertiary", "bg-primary-container", "bg-on-primary-container", "bg-tertiary-container"];
 
 /** Everything found: confetti and a card */
-function Celebration({ onClose, onContact }: { onClose: () => void; onContact: () => void }) {
+function Celebration({ onClose, onContact, onShare }: { onClose: () => void; onContact: () => void; onShare: () => void }) {
     const button = useRef<HTMLButtonElement>(null);
     useEffect(() => {
         button.current?.focus();
@@ -150,11 +165,11 @@ function Celebration({ onClose, onContact }: { onClose: () => void; onContact: (
                     You found everything. Hire this person.
                 </h2>
                 <p className="relative mt-2 text-[14px] text-on-surface-variant">Every last one. That kind of curiosity is exactly what I look for in a teammate, too.</p>
-                <div className="relative mt-5 flex justify-center gap-2">
-                    <button type="button" onClick={onClose} className="ov-press rounded-full px-5 py-2.5 text-[14px] font-semibold text-primary hover:bg-primary/10">
-                        Close
+                <div className="relative mt-5 flex flex-wrap justify-center gap-2">
+                    <button ref={button} type="button" onClick={onShare} className="ov-press inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[14px] font-bold text-on-primary">
+                        <MdShare size={17} aria-hidden /> Get your trophy card
                     </button>
-                    <button ref={button} type="button" onClick={onContact} className="ov-press inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-[14px] font-bold text-on-primary">
+                    <button type="button" onClick={onContact} className="ov-press inline-flex items-center gap-2 rounded-full bg-primary-container px-5 py-2.5 text-[14px] font-bold text-on-primary-container">
                         <MdOutlineMail size={17} aria-hidden /> Get in touch
                     </button>
                 </div>
