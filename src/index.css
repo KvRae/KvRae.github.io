@@ -26,6 +26,13 @@
     }
 }
 
+/* Short windows (laptops at 720px, small phones): screens that should fit without scrolling tighten up */
+@custom-variant short {
+    @media (max-height: 780px) {
+        @slot;
+    }
+}
+
 /* Material 3-inspired dark tonal palette seeded from the KvRae gold (#F4CE14) */
 @theme {
     /* Bricolage Grotesque: SIL Open Font License, free for any use. If it can't load, each platform's own UI font takes over. */
@@ -2595,22 +2602,116 @@ html[data-theme-swap] * { transition: none !important; }
 .ach-celebrate-card {
     animation: ach-toast-in 640ms cubic-bezier(0.34, 1.45, 0.64, 1) 120ms both;
 }
-.ach-celebrate-sun {
-    animation: ach-turn 18s linear infinite;
-}
 @keyframes ach-turn {
     to { transform: rotate(360deg); }
 }
-.ach-confetti {
+
+/* Everything found, the full-screen moment (components/AchievementCelebration.tsx). Timings in --t; transform/opacity only. */
+.ach-fx-scrim { animation: ach-fade 400ms ease-out both; }
+.ach-fx-rays {
+    translate: -50% -50%;
+    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--color-primary) 13%, transparent) 0deg 9deg, transparent 9deg 22.5deg);
+    mask-image: radial-gradient(closest-side, #000 18%, transparent 70%);
+    -webkit-mask-image: radial-gradient(closest-side, #000 18%, transparent 70%);
+    animation: ach-fade 900ms ease-out 150ms both, ach-turn 60s linear infinite;
+}
+.ach-fx-glow {
+    translate: -50% -50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--color-primary) 34%, transparent), transparent);
+    animation: ach-fx-breathe 3.6s ease-in-out 300ms infinite alternate both;
+}
+@keyframes ach-fx-breathe { from { opacity: 0.55; transform: scale(0.9); } to { opacity: 1; transform: scale(1.08); } }
+.ach-fx-float { animation: ach-fx-float 9s ease-in-out infinite alternate, ach-fade 900ms ease-out both; }
+@keyframes ach-fx-float { from { transform: translateY(0) rotate(0); } to { transform: translateY(-26px) rotate(40deg); } }
+
+/* The trophy springs in big, the halo turns, rings ripple out three times, sparks fly from it once */
+.ach-fx-trophy { animation: ach-fx-trophy 900ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms both; }
+@keyframes ach-fx-trophy {
+    0% { opacity: 0; transform: scale(0.2) rotate(-40deg); }
+    60% { opacity: 1; }
+    100% { transform: none; }
+}
+.ach-fx-halo { animation: ach-fx-halo 900ms cubic-bezier(0.2, 0, 0, 1) 250ms both, ach-turn 24s linear 1.2s infinite; }
+@keyframes ach-fx-halo { from { opacity: 0; transform: scale(0.5) rotate(-60deg); } }
+.ach-fx-ring {
+    opacity: 0;
+    animation: ach-fx-ring 1500ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(450ms + var(--i) * 260ms);
+}
+@keyframes ach-fx-ring {
+    from { opacity: 0.85; transform: scale(0.85); }
+    to { opacity: 0; transform: scale(2.4); }
+}
+.ach-fx-spark {
     position: absolute;
-    top: -16px;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px;
+    background: var(--color-primary);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    opacity: 0;
+    animation: ach-fx-spark 1100ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(500ms + var(--i) * 40ms);
+}
+.ach-fx-spark:nth-child(even) { background: var(--color-tertiary); }
+@keyframes ach-fx-spark {
+    0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(0.3); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(var(--a)) translateY(-150px) scale(1.1) rotate(180deg); }
+}
+
+/* Text and buttons rise in on cue; the collection pops in icon by icon */
+.ach-fx-rise { animation: ach-fx-rise 650ms cubic-bezier(0.05, 0.7, 0.1, 1) both; animation-delay: var(--t, 0s); }
+@keyframes ach-fx-rise { from { opacity: 0; transform: translateY(18px); } }
+.ach-fx-pop { animation: ach-fx-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(1.35s + var(--i) * 28ms); }
+@keyframes ach-fx-pop { from { opacity: 0; transform: scale(0) rotate(-90deg); } }
+/* The main button breathes a glow so the eye lands on it */
+.ach-fx-cta { position: relative; }
+.ach-fx-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 55%, transparent);
+    animation: ach-fx-pulse 2.2s ease-out 3.2s infinite;
+}
+@keyframes ach-fx-pulse { to { box-shadow: 0 0 0 16px transparent; } }
+
+/* It rains cats and pizza: each drop falls a few times with its own speed, sway and spin, then the shower stops */
+.ach-rain-layer {
+    /* Fainter behind the text column, so a light slice never swallows the words */
+    mask-image: linear-gradient(90deg, #000 18%, rgb(0 0 0 / 0.4) 34%, rgb(0 0 0 / 0.4) 66%, #000 82%);
+    -webkit-mask-image: linear-gradient(90deg, #000 18%, rgb(0 0 0 / 0.4) 34%, rgb(0 0 0 / 0.4) 66%, #000 82%);
+}
+.ach-rain {
+    opacity: 0;
+    animation: ach-rain var(--dur) linear var(--d) 3 both;
+}
+@keyframes ach-rain {
+    0% { opacity: 1; transform: translate(0, -80px); }
+    25% { transform: translate(var(--sway), 22vh); }
+    50% { transform: translate(calc(var(--sway) * -1), 50vh); }
+    75% { transform: translate(var(--sway), 78vh); }
+    100% { opacity: 1; transform: translate(0, calc(100vh + 80px)); }
+}
+.ach-rain-spin { animation: ach-rain-spin var(--dur) linear var(--d) 3 both; }
+@keyframes ach-rain-spin { to { transform: rotate(var(--r)); } }
+
+/* Confetti: bursts up from a bottom corner, then tumbles down */
+.ach-fx-confetti {
+    position: absolute;
+    bottom: -12px;
     width: 9px;
     height: 14px;
-    animation: ach-confetti 2.8s cubic-bezier(0.3, 0.2, 0.6, 1) var(--d) 2 both;
+    opacity: 0;
+    animation: ach-fx-confetti 3.4s cubic-bezier(0.25, 0.6, 0.4, 1) var(--d) both;
 }
-@keyframes ach-confetti {
-    from { transform: translate(0, 0) rotate(0); opacity: 1; }
-    to { transform: translate(var(--x), 110vh) rotate(var(--r)); opacity: 0.85; }
+@keyframes ach-fx-confetti {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+    40% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--r) * 0.5)); }
+    100% { opacity: 0; transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 110vh)) rotate(var(--r)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2623,9 +2724,10 @@ html[data-theme-swap] * { transition: none !important; }
         animation-delay: 0ms;
     }
     .ach-toast-badge,
-    .ach-celebrate-sun { animation: none; }
-    .ach-spark,
-    .ach-confetti { display: none; }
+    .ach-fx-rays, .ach-fx-glow, .ach-fx-float, .ach-fx-halo, .ach-fx-trophy, .ach-fx-rise, .ach-fx-pop, .ach-fx-scrim,
+    .ach-fx-cta::after { animation: none; }
+    .ach-spark, .ach-fx-ring, .ach-fx-spark, .ach-rain,
+    .ach-fx-confetti { display: none; }
     .ach-seg { transition: none; }
     .ach-claimed-seal, .ach-claimed-check { animation: none; }
     .ach-locked-outline { transition: none; }

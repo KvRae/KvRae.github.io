@@ -150,6 +150,29 @@ function read(): Unlocked {
     }
 }
 
+/**
+ * Dev server only (never live, where it would hand out trophies): `?trophies=all` unlocks all 40 (the celebration counts
+ * as seen), `?trophies=almost` unlocks all but "Two Sides" so switching Profile ↔ IDE earns the last one and plays the
+ * real celebration, `?trophies=reset` locks them all again. Unlock times are spread over the last 2 hours.
+ */
+function devTrophies() {
+    if (!import.meta.env.DEV) return;
+    const mode = new URLSearchParams(window.location.search).get("trophies");
+    if (!mode) return;
+    const now = Date.now();
+    const ids = LIST.map((a) => a.id).filter((id) => mode !== "almost" || id !== "two-sides");
+    const step = (2 * 3600_000) / ids.length;
+    try {
+        if (mode === "reset") localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, Math.round(now - (ids.length - i) * step)]))));
+        if (mode === "all") localStorage.setItem(CELEBRATED_KEY, "1");
+        else localStorage.removeItem(CELEBRATED_KEY);
+    } catch {
+        /* private mode */
+    }
+}
+if (typeof window !== "undefined") devTrophies();
+
 let state: Unlocked = typeof window === "undefined" ? {} : read();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
