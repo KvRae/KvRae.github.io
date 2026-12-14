@@ -251,7 +251,7 @@ function MorphPath({ shapes, dur, className }: { shapes: string[]; dur: number; 
 /* ---------- Motion hooks ---------- */
 
 /** Adds is-visible once the element scrolls into view (sections rise in) */
-function useReveal<T extends HTMLElement>() {
+function useReveal<T extends HTMLElement>(rootMargin = "0px 0px -12% 0px") {
     const ref = useRef<T>(null);
     const [visible, setVisible] = useState(prefersReducedMotion);
     useEffect(() => {
@@ -262,16 +262,19 @@ function useReveal<T extends HTMLElement>() {
                 setVisible(true);
                 io.disconnect();
             }
-        }, { threshold: 0.12 });
+        // A ratio threshold can never be reached by a section taller than the screen
+        // divided by it (Apps on a phone), so reveal once its top edge is a bit inside instead
+        }, { threshold: 0, rootMargin });
         io.observe(el);
         return () => io.disconnect();
-    }, [visible]);
+    }, [visible, rootMargin]);
     return { ref, visible };
 }
 
 /** Counts up from 0 once visible */
 function CountUp({ to, suffix = "" }: { to: number; suffix?: string }) {
-    const { ref, visible } = useReveal<HTMLSpanElement>();
+    // Counts as soon as any of it shows, so a number peeking at the bottom never sits at 0
+    const { ref, visible } = useReveal<HTMLSpanElement>("0px");
     const [value, setValue] = useState(() => (prefersReducedMotion() ? to : 0));
     useEffect(() => {
         if (!visible || prefersReducedMotion()) return;
@@ -320,7 +323,7 @@ function Hero({ theme, onToggleTheme, onWatchIntro }: { theme: "dark" | "light";
     const { real, bind } = useAvatarSwap();
 
     return (
-        <section id="about" data-section="about" className="scroll-mt-6">
+        <section id="about" data-section="about" className="scroll-mt-6 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:gap-4">
             <div
                 className={`ov-hero relative overflow-hidden rounded-[36px] bg-primary-container px-6 pb-7 pt-6 text-on-primary-container avatar-tint sm:px-10 sm:pb-10 sm:pt-8 ${real ? "android-tint" : ""}`}
             >
@@ -440,11 +443,12 @@ function Hero({ theme, onToggleTheme, onWatchIntro }: { theme: "dark" | "light";
             </div>
 
             {/* Stats on tonal tiles, each with its own turning shape */}
-            <dl className="mt-4 grid grid-cols-3 gap-3">
+            {/* Wide screens: the tiles stand beside the hero, filling its height */}
+            <dl className="mt-4 grid grid-cols-3 gap-3 2xl:mt-0 2xl:grid-cols-1 2xl:grid-rows-3">
                 {facts.map((f, i) => {
                     const tone = TONE_CLASS[toneAt(i)];
                     return (
-                        <div key={f.label} className={`ov-rise ov-lift group relative overflow-hidden rounded-[28px] p-4 sm:p-6 ${tone.bg} ${tone.text}`} style={{ animationDelay: `${440 + i * 70}ms` }}>
+                        <div key={f.label} className={`ov-rise ov-lift group relative overflow-hidden rounded-[28px] p-4 sm:p-6 2xl:flex 2xl:flex-col 2xl:justify-end ${tone.bg} ${tone.text}`} style={{ animationDelay: `${440 + i * 70}ms` }}>
                             <Shape name={(["cookie9", "flower", "sunny"] as const)[i]} className="ov-spin-slow pointer-events-none absolute -bottom-10 -right-10 h-32 w-32 fill-current opacity-10 transition-transform duration-500 group-hover:scale-125 sm:h-40 sm:w-40" />
                             <dd className="relative text-[34px] font-extrabold leading-10 tracking-tight sm:text-[52px] sm:leading-[56px]">
                                 <CountUp to={f.to} suffix={f.suffix} />
@@ -471,7 +475,7 @@ function Skills() {
                     </FilterChip>
                 ))}
             </div>
-            <div key={group ?? "all"} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div key={group ?? "all"} className="mt-4 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                 {shown.map((g, i) => {
                     const k = profile.skills.indexOf(g);
                     return (
@@ -512,7 +516,7 @@ function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "on
                     <p className="text-sm leading-5 text-on-surface-variant">{group.text}</p>
                 </div>
             </div>
-            <ul className="grid gap-4 sm:grid-cols-2">
+            <ul className={`grid gap-4 sm:grid-cols-2 ${group.apps.length >= 3 ? "2xl:grid-cols-3" : ""}`}>
                 {group.apps.map((app) => {
                     const i = appIndex(app);
                     const demo = demoFor(app.name);
@@ -929,7 +933,7 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
             </nav>
 
             <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto" onScroll={(e) => onScroll(e.currentTarget)}>
-                <div className="mx-auto max-w-5xl space-y-16 px-5 pb-24 pt-5 sm:pt-8 lg:pb-16">
+                <div className="mx-auto max-w-5xl space-y-16 xl:max-w-6xl 2xl:max-w-7xl px-5 pb-24 pt-5 sm:pt-8 lg:pb-16">
                     <Hero theme={theme} onToggleTheme={toggleTheme} onWatchIntro={() => setIntro(true)} />
                     <Skills />
                     <Apps onOpenInIde={onOpenInIde} onTryApp={onTryApp} />
