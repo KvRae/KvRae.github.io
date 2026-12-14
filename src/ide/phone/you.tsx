@@ -68,11 +68,12 @@ export function WallpaperSheet({ onPick, onClose }: SheetProps) {
     return (
         <div className="absolute inset-0 z-[46] flex flex-col justify-end" data-egg-calm onPointerDown={(e) => e.stopPropagation()}>
             <div className="phone-you-scrim absolute inset-0 bg-surface-container-lowest/60" onClick={onClose} />
+            {/* On foldable and tablet screens the sheet keeps M3's capped width, centred, and the wallpapers fit one row */}
             <div
                 role="dialog"
                 aria-modal
                 aria-labelledby="phone-you-title"
-                className="phone-you-sheet relative max-h-[82%] overflow-y-auto rounded-t-[28px] bg-surface-container-low px-4 pb-4 text-on-surface shadow-[0_-8px_24px_rgb(0_0_0/0.3)]"
+                className="phone-you-sheet phone-scroll relative max-h-[82%] w-full self-center overflow-y-auto rounded-t-[28px] medium:max-w-[440px] bg-surface-container-low px-4 pb-4 text-on-surface shadow-[0_-8px_24px_rgb(0_0_0/0.3)]"
             >
                 <button type="button" onClick={onClose} aria-label="Close" className="mx-auto flex h-6 w-16 items-center justify-center">
                     <span className="h-1 w-8 rounded-full bg-on-surface-variant/50" />
@@ -87,7 +88,7 @@ export function WallpaperSheet({ onPick, onClose }: SheetProps) {
                     </div>
                 </div>
 
-                <div role="radiogroup" aria-label="Wallpaper" className="mt-4 grid grid-cols-3 gap-x-2 gap-y-3 compact:grid-cols-2">
+                <div role="radiogroup" aria-label="Wallpaper" className="mt-4 grid grid-cols-3 gap-x-2 gap-y-3 compact:grid-cols-2 medium:grid-cols-6">
                     {WALLPAPERS.map((w, i) => {
                         const selected = w.id === wallpaper;
                         return (
