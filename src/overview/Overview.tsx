@@ -1,3 +1,5 @@
+import { openShareCard } from "../utils/shareCard.ts";
+import { MdShare } from "react-icons/md";
 import { type CSSProperties, lazy, type MouseEvent, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import VibeRole from "../components/VibeRole.tsx";
 import { flushSync } from "react-dom";
@@ -1010,7 +1012,7 @@ export default function Overview({ onOpenInIde, onTryApp, onFeedback, onAchievem
 function AchievementsChip({ onClick }: { onClick: () => void }) {
     const count = unlockedCount(useAchievements());
     return (
-        <p>
+        <p className="inline-flex flex-wrap justify-center gap-2">
             <button
                 type="button"
                 onClick={onClick}
@@ -1022,6 +1024,17 @@ function AchievementsChip({ onClick }: { onClick: () => void }) {
                     <span className="font-bold tabular-nums text-on-surface">{count}/{ACHIEVEMENT_TOTAL}</span> easter eggs found
                 </span>
             </button>
+            {/* Everything found: the trophy card to share, right beside it */}
+            {count === ACHIEVEMENT_TOTAL && (
+                <button
+                    type="button"
+                    onClick={openShareCard}
+                    data-share-card-chip
+                    className="m3-state ov-press inline-flex h-9 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-on-primary"
+                >
+                    <MdShare size={16} aria-hidden /> Share your trophy card
+                </button>
+            )}
         </p>
     );
 }
