@@ -19,6 +19,10 @@ export interface Project {
     link?: string;
     github?: string;
     playstore?: string;
+    /** Said next to the store's name when the store doesn't have the latest version, e.g. "first version" */
+    storeNote?: string;
+    /** Where to get the Android app itself, for an app that isn't (or not yet) on a store */
+    download?: string;
 }
 
 export const projects = projectsData as Project[];
@@ -59,3 +63,6 @@ export const APP_GROUPS = [
 // The `playstore` field holds either a Google Play or a Huawei AppGallery URL
 export const storeLabel = (url: string) =>
     url.includes("play.google.com") ? "Get it on Google Play" : "Get it on AppGallery";
+
+/** " (first version)", or nothing */
+export const storeNote = (project: Project) => (project.storeNote ? ` (${project.storeNote})` : "");

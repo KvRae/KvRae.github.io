@@ -31,6 +31,8 @@ interface PhoneMockupProps {
      * drawn over it, transparent. Their heights are --phone-inset-top/--phone-inset-bottom, to keep content clear.
      */
     immersive?: boolean;
+    /** Dark status and gesture bars, for an immersive app with a light background */
+    darkBars?: boolean;
     className?: string;
     /** Replaces the status bar's right-hand icons (e.g. airplane mode) */
     statusIcons?: ReactNode;
@@ -54,6 +56,7 @@ export default function PhoneMockup({
     onPointerDown,
     overlay,
     immersive = false,
+    darkBars = false,
     className = "",
     statusIcons,
     onStatusBarPointerDown,
@@ -82,7 +85,7 @@ export default function PhoneMockup({
                 {/* Status bar */}
                 <div
                     onPointerDown={onStatusBarPointerDown}
-                    className={`flex shrink-0 items-center justify-between px-6 pb-1 pt-3 text-[11px] font-medium transition-colors duration-300 ${immersive ? "pointer-events-none absolute inset-x-0 top-0 z-40 text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.6)]" : "bg-surface text-on-surface"} ${onStatusBarPointerDown ? "cursor-grab touch-none select-none" : ""}`}
+                    className={`flex shrink-0 items-center justify-between px-6 pb-1 pt-3 text-[11px] font-medium transition-colors duration-300 ${immersive ? `pointer-events-none absolute inset-x-0 top-0 z-40 ${darkBars ? "text-black/75" : "text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.6)]"}` : "bg-surface text-on-surface"} ${onStatusBarPointerDown ? "cursor-grab touch-none select-none" : ""}`}
                 >
                     <span>{time}</span>
                     {!tablet && <span className="absolute left-1/2 top-3 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-black ring-1 ring-white/10" />}
@@ -106,7 +109,7 @@ export default function PhoneMockup({
                     {bottomBar}
                     {/* Gesture bar */}
                     <div className="flex justify-center pb-2 pt-1.5">
-                        <span className={`h-1 w-24 rounded-full ${immersive ? "bg-white/80 shadow-[0_0_2px_rgb(0_0_0/0.5)]" : "bg-on-surface/60"}`} />
+                        <span className={`h-1 w-24 rounded-full ${immersive ? (darkBars ? "bg-black/60" : "bg-white/80 shadow-[0_0_2px_rgb(0_0_0/0.5)]") : "bg-on-surface/60"}`} />
                     </div>
                 </div>
 

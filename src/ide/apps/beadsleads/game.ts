@@ -1,13 +1,11 @@
 /**
- * BeadsLeads rules, from GameController.cs / DragController.cs: a 3×3 board with both diagonals, three beads each.
- * A bead is dropped on the snap point closest to it, within snapRange. Three of your beads on a row, a column or
- * a diagonal win. Player 1 has beads 0–2, player 2 (or the CPU) beads 3–5.
+ * The rules of BeadsLeads, as in the app's domain module: a 3×3 board with both diagonals, three beads each.
+ * Player 1 has beads 0–2, player 2 (or the CPU) beads 3–5.
  *
- * The mock plays it the classic way, which is harder than the app (where any bead could go to any free point):
- * while you have beads in your tray you place one on any free point; once all three are on the board, a bead only
- * slides along a line to the next point, if it is free, so it can never jump over a bead. A player who can't move
- * loses. It also adds a draw when the same position comes back a third time, and a CPU that knows the game: there
- * are only about 6,800 positions, so they are all solved once (retrograde analysis) and the CPU reads the answer.
+ * While you have beads in your tray you place one on any free point; once all three are on the board, a bead only
+ * slides along a line to the next point, if it is free, so it can never jump over a bead. Three on a row, a column
+ * or a diagonal win; the same position a third time is a draw. There are only about 6,800 positions, so they are
+ * all solved once (retrograde analysis) and the CPU reads the answer.
  */
 
 /** Board point index (0–8, row by row from the top-left), or null for a bead still in its tray */
@@ -16,12 +14,12 @@ export type Beads = Spot[];
 export type Level = "easy" | "normal" | "hard";
 export const LEVELS: Level[] = ["easy", "normal", "hard"];
 
-/** Point centres on board.webp (GridFinal.png), as fractions of its size */
-export const GRID = [0.11, 0.496, 0.882];
+/** Point centres on the board, as fractions of its size */
+export const GRID = [0.14, 0.5, 0.86];
 export const pointXY = (p: number): [number, number] => [GRID[p % 3], GRID[Math.floor(p / 3)]];
 
-/** snapRange 0.7 for points 1.8 apart, in board fractions */
-export const SNAP = (0.7 / 1.8) * (GRID[1] - GRID[0]);
+/** How near a point a bead has to be dropped, in board fractions */
+export const SNAP = 0.4 * (GRID[1] - GRID[0]);
 
 export const LINES = [
     [0, 1, 2],
@@ -175,19 +173,20 @@ const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
 interface Option {
     move: [number, number];
-    /** Value of the position after the move, for the CPU */
+    /** Value of the position after the move, for the player */
     score: number;
     /** Wins at once */
     wins: boolean;
-    /** Lets player 1 win on the next move */
+    /** Lets the opponent win on the next move */
     blunder: boolean;
 }
 
-/** The CPU's moves (player 2), each scored with the solved table: higher is better for the CPU */
-function options(beads: Beads, seen: Record<number, number>): Option[] {
+/** A player's moves, each scored with the solved table: higher is better for that player */
+function options(beads: Beads, seen: Record<number, number>, player: 1 | 2 = 2): Option[] {
     const val = table();
-    const op = maskOf(beads, 1);
-    const own = beadsOf(2);
+    const other = player === 1 ? 2 : 1;
+    const op = maskOf(beads, other);
+    const own = beadsOf(player);
     // Tray beads are all alike: try one of them
     const trayBead = own.find((b) => beads[b] === null);
     const list: Option[] = [];
@@ -196,13 +195,13 @@ function options(beads: Beads, seen: Record<number, number>): Option[] {
         for (let to = 0; to < 9; to++) {
             if (!canMove(beads, b, to)) continue;
             const after = apply(beads, b, to);
-            const next = maskOf(after, 2);
-            const v = val[op | (next << 9)]; // player 1's view of the next position
+            const next = maskOf(after, player);
+            const v = val[op | (next << 9)]; // the opponent's view of the next position
             const wins = hasLine(next);
             // Win fast, lose slow; among draws, set traps (threats) and take the centre
             let score = wins ? 10000 : v < 0 ? 5000 + v * 10 : v > 0 ? -5000 + v * 10 : threats(next, op) * 40 + (to === 4 ? 15 : 0) + Math.random() * 10;
             // Don't walk into a repeated position when something else is as good
-            if (seen[positionKey(after, 1)]) score -= 25;
+            if (seen[positionKey(after, other)]) score -= 25;
             list.push({ move: [b, to], score, wins, blunder: !wins && v === 1 });
         }
     }
@@ -211,7 +210,7 @@ function options(beads: Beads, seen: Record<number, number>): Option[] {
 
 /**
  * The CPU's move, by level. Hard plays the solved game: it never misses a win, never loses a won position, and
- * among drawing moves sets traps. Normal plays like hard most of the time but sometimes picks any move that
+ * among drawing moves sets traps. Normal plays like hard a third of the time and otherwise picks any move that
  * doesn't lose at once. Easy finishes its lines and often (not always) blocks yours.
  */
 export function cpuMove(beads: Beads, level: Level, seen: Record<number, number> = {}): [number, number] {
@@ -222,11 +221,15 @@ export function cpuMove(beads: Beads, level: Level, seen: Record<number, number>
     const safe = list.filter((o) => !o.blunder);
     if (level === "normal") {
         if (win) return win.move;
-        return Math.random() < 0.7 || !safe.length ? best.move : pick(safe).move;
+        return Math.random() < 0.33 || !safe.length ? best.move : pick(safe).move;
     }
     if (win && Math.random() < 0.85) return win.move;
     return safe.length && Math.random() < 0.6 ? pick(safe).move : pick(list).move;
 }
+
+/** The best move for a player: what HARD plays, and what the hint button shows */
+export const bestMove = (beads: Beads, player: 1 | 2, seen: Record<number, number> = {}): [number, number] =>
+    options(beads, seen, player).reduce((a, b) => (b.score > a.score ? b : a)).move;
 
 /** Who wins the starting position with perfect play (1, 2 or 0 for a draw), and in how many plies */
 export function verdict(beads: Beads, turn: 1 | 2) {

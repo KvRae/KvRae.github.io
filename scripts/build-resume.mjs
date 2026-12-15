@@ -53,7 +53,7 @@ const jobs = experience
     .join("");
 
 const projectLinks = (p) =>
-    [p.playstore && link(p.playstore, storeName(p.playstore)), p.link && link(p.link, "Website"), p.github && link(p.github, "Source code")]
+    [p.playstore && link(p.playstore, storeName(p.playstore) + (p.storeNote ? ` (${p.storeNote})` : "")), p.link && link(p.link, "Website"), p.github && link(p.github, "Source code")]
         .filter(Boolean)
         .join(SEP);
 

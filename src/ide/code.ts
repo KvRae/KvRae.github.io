@@ -130,6 +130,7 @@ export function projectCode(project: Project, objectName: string, pkg: string): 
         ...(project.icon ? [arg(1, "icon", [t.type("R"), t.p("."), t.prop("mipmap"), t.p("."), t.prop("ic_launcher")])] : []),
         ...stringList(1, "stack", project.stack),
         ...(project.playstore ? [arg(1, "store", t.str(project.playstore))] : []),
+        ...(project.download ? [arg(1, "download", t.str(project.download))] : []),
         ...(project.github ? [arg(1, "github", t.str(project.github))] : []),
         ...(project.link ? [arg(1, "website", t.str(project.link))] : []),
         [t.p(")")],

@@ -54,7 +54,7 @@ import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import { AppIcon } from "../components/ui.tsx";
 import { about, asset, countryCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
-import { APP_GROUPS, isAndroidProject, ownerLabel, PLATFORM_LABELS, projects, storeAppCount, storeLabel } from "../utils/projects.ts";
+import { APP_GROUPS, isAndroidProject, ownerLabel, PLATFORM_LABELS, projects, storeAppCount, storeLabel, storeNote } from "../utils/projects.ts";
 import { pascal } from "../ide/tokens.ts";
 import { APPS, type AppId } from "../ide/apps.ts";
 import useContactForm from "../utils/useContactForm.ts";
@@ -553,7 +553,8 @@ function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "on
                         <p className="mt-1 flex-1 text-sm leading-6 text-on-surface-variant">{app.summary}</p>
                         <div className="mt-4 flex flex-wrap gap-2">{app.stack.map((s) => <Chip key={s}>{s}</Chip>)}</div>
                         <div className="mt-5 flex flex-wrap items-center gap-2">
-                            {app.playstore && <M3Button icon={MdShop} href={app.playstore}>{storeLabel(app.playstore).replace(/^Get it on /, "")}</M3Button>}
+                            {app.download && <M3Button icon={MdDownload} href={app.download}>Download APK</M3Button>}
+                            {app.playstore && <M3Button variant={app.download ? "tonal" : undefined} icon={MdShop} href={app.playstore}>{storeLabel(app.playstore).replace(/^Get it on /, "") + storeNote(app)}</M3Button>}
                             {app.link && <M3Button variant="tonal" icon={MdOpenInNew} href={app.link}>Website</M3Button>}
                             {!demo && (
                                 <M3Button variant="outlined" icon={MdCode} onClick={() => onOpenInIde(`project-${pascal(app.name)}`)}>See how it's built</M3Button>

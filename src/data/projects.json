@@ -3,23 +3,26 @@
     "name": "BeadsLeads",
     "screenshots": [
       "img/beadsleads/screens/1-menu.webp",
-      "img/beadsleads/screens/2-game.webp"
+      "img/beadsleads/screens/2-game.webp",
+      "img/beadsleads/screens/3-night.webp"
     ],
     "description": "Casual strategy board game",
-    "summary": "A quick two-player strategy game on a classic three-in-a-row board: place three beads, then slide them to make a row. Play against the computer or pass the phone to a friend, with player accounts, game stats and settings. Published on itch.io and Huawei AppGallery.",
+    "summary": "A quick two-player strategy game on a classic three-in-a-row board: place three beads, then slide them to make a row. Play against the computer on three levels or pass the phone to a friend, learn with a playable tutorial, and review your games to see the better move. In English, French and Arabic, with no ads, no account and no internet needed. Version 2 is rebuilt in Kotlin; the first version, made in Unity, is on Huawei AppGallery.",
     "icon": "img/beadsleads/icon.webp",
     "platform": "game",
     "stack": [
-      "Unity",
-      "C#",
-      "Android SDK",
-      "Gradle",
-      "PlayFab",
-      "Huawei AppGallery"
+      "Kotlin",
+      "Jetpack Compose",
+      "Clean Architecture",
+      "MVI",
+      "Coroutines",
+      "DataStore"
     ],
-    "link": "https://kvrae.itch.io/beads-leads",
-    "github": "https://github.com/KvRae/Beads-Leads",
-    "playstore": "https://appgallery.huawei.com/#/app/C107602151"
+    "link": "https://kvrlabs.github.io/BeadsLeadsAndroid/",
+    "github": "https://github.com/KVRLabs/BeadsLeadsAndroid",
+    "download": "https://github.com/KVRLabs/BeadsLeadsAndroid/releases/latest",
+    "playstore": "https://appgallery.huawei.com/#/app/C107602151",
+    "storeNote": "first version"
   },
   {
     "name": "Easy Kitchen",

@@ -1,59 +1,93 @@
 import { createContext, useContext } from "react";
 import { type Beads, EMPTY, type Level, positionKey } from "./game.ts";
 
-/** Unity scenes (Login → Menu → Game1/Game2), plus the splash and the app closed by QUIT GAME */
-export type Scene = "splash" | "login" | "menu" | "game" | "closed";
-/** Panels of the Login scene, switched with SetActive in the app */
-export type LoginPanel = "welcome" | "signin" | "verify";
-/** Panels of the Menu scene; howto replaces the video link */
-export type MenuPanel = "main" | "modes" | "level" | "settings" | "account" | "feedback" | "feedbackSent" | "howto";
+export type Scene = "splash" | "menu" | "game";
+/** howto is a page of rules; the app has a playable tutorial */
+export type MenuPanel = "main" | "modes" | "level" | "settings" | "stats" | "howto";
+
+/** A moment of the game, to go back to */
+type Position = Pick<Match, "beads" | "turn" | "moves" | "seen" | "last">;
 
 export interface Match {
-    /** Game1 plays against the CPU, Game2 is two players on one phone */
+    /** A new number for every game, so the timer starts again */
+    id: number;
     mode: "cpu" | "pvp";
     /** CPU level (vs. CPU only) */
     level: Level;
+    /** Who made the first move; null with two players, when either may */
+    first: 1 | 2 | null;
     beads: Beads;
-    /** Whose move it is; null before the first move of a two-player game (either may start, as in the app) */
+    /** Whose move it is; null before the first move of a two-player game */
     turn: 1 | 2 | null;
     winner: 0 | 1 | 2;
-    /** The same position came back a third time (mock addition: the app never ended a game without a winner) */
+    /** The same position came back a third time */
     draw: boolean;
     line: number[] | null;
     /** The loser had no legal move left */
     blocked: boolean;
     paused: boolean;
-    /** Game-over panel, shown a moment after the winning move */
+    /** Result card, shown a moment after the winning move */
     over: boolean;
     moves: number;
     /** How often each position (positionKey) has been seen, for the draw */
     seen: Record<number, number>;
     /** Last move, for the landing animation */
     last: { bead: number; to: number } | null;
+    /** Every position before this one, for undo */
+    past: Position[];
+    /** The best move, while it is shown */
+    hint: [number, number] | null;
+    /** The move count from which a hint, or an undo, is allowed again */
+    hintReadyAt: number;
+    undoReadyAt: number;
 }
 
-/** Score of the games played in a row in one mode, shown in the game's top bar */
+/** Score of the games played in a row in one mode */
 export interface Series {
     p1: number;
     p2: number;
-    draws: number;
+}
+
+/** Every choice is the index of its option in the lists below */
+export interface Settings {
+    sound: boolean;
+    beads: number;
+    board: number;
+    background: number;
+    timer: number;
+    starter: number;
+    hints: number;
+    undo: boolean;
+}
+
+export const BEADS = ["classic", "lemon", "berry", "royal"] as const;
+export const BOARDS = ["honey", "wood", "ice"] as const;
+export const BACKGROUNDS = ["sand", "garden", "ocean", "night"] as const;
+/** Seconds per move; 0 is off */
+export const TIMERS = [0, 10, 20, 30] as const;
+/** Who makes the first move against the CPU */
+export const STARTERS = ["you", "cpu", "turns"] as const;
+/** One hint in this many turns; 0 is none */
+export const HINTS = [0, 3, 5] as const;
+/** The turns from one undo to the next */
+export const UNDO_EVERY = 3;
+
+export const DEFAULTS: Settings = { sound: true, beads: 0, board: 0, background: 0, timer: 2, starter: 0, hints: 1, undo: true };
+
+/** Games against the CPU */
+export interface Stats {
+    played: number;
+    /** By level: easy, normal, hard */
+    wins: [number, number, number];
+    streak: number;
+    best: number;
 }
 
 export interface BlState {
     scene: Scene;
-    loginPanel: LoginPanel;
     menuPanel: MenuPanel;
-    /** Output of the verify screens */
-    message: string;
-    /** AccountManager.userName: "N/A" for guests */
-    user: string;
-    /** Settings: sound, bead colours (DEFAULT / LEMON), game background (Default / Classic) */
-    sound: boolean;
-    beadColor: 0 | 1;
-    bg: 0 | 1;
-    /** Move timer (mock addition): index into TIMER_SECONDS */
-    timer: number;
-    stats: { played: number; won: number };
+    settings: Settings;
+    stats: Stats;
     match: Match;
     series: Series;
     /** Last CPU level picked */
@@ -62,16 +96,17 @@ export interface BlState {
     wipe: number;
 }
 
-/** Seconds per move for each MOVE TIMER option; 0 is off */
-export const TIMER_SECONDS = [0, 10, 20] as const;
+const STATS_KEY = "kvrae-beadsleads-stats";
+const SETTINGS_KEY = "kvrae-beadsleads-settings";
 
-export const STATS_KEY = "kvrae-beadsleads-stats";
-
-export const newMatch = (mode: Match["mode"], level: Level = "normal"): Match => ({
+let games = 0;
+export const newMatch = (mode: Match["mode"], level: Level = "normal", first: Match["first"] = mode === "cpu" ? 1 : null): Match => ({
+    id: ++games,
     mode,
     level,
+    first,
     beads: EMPTY,
-    turn: mode === "cpu" ? 1 : null,
+    turn: first,
     winner: 0,
     draw: false,
     blocked: false,
@@ -79,33 +114,70 @@ export const newMatch = (mode: Match["mode"], level: Level = "normal"): Match =>
     paused: false,
     over: false,
     moves: 0,
-    seen: { [positionKey(EMPTY, 1)]: 1 },
+    seen: { [positionKey(EMPTY, first ?? 1)]: 1 },
     last: null,
+    past: [],
+    hint: null,
+    hintReadyAt: 0,
+    undoReadyAt: 0,
 });
 
-export const NO_SERIES: Series = { p1: 0, p2: 0, draws: 0 };
+/** As set in Settings. Taking turns, you start the first game, then whoever didn't start the last one. */
+export const firstPlayer = (mode: Match["mode"], settings: Settings, last: Match["first"] = null): Match["first"] => {
+    if (mode === "pvp") return null;
+    const starter = STARTERS[settings.starter];
+    return starter === "cpu" || (starter === "turns" && last === 1) ? 2 : 1;
+};
 
-/** Games played and won are kept on the device (PlayerPrefs in the app) */
-export function loadStats(): BlState["stats"] {
+/** Left before its end, so it can be continued */
+export const unfinished = (m: Match) => m.moves > 0 && !m.winner && !m.draw;
+
+export const NO_SERIES: Series = { p1: 0, p2: 0 };
+export const NO_STATS: Stats = { played: 0, wins: [0, 0, 0], streak: 0, best: 0 };
+
+function read(key: string): unknown {
     try {
-        const s = JSON.parse(localStorage.getItem(STATS_KEY) ?? "");
-        if (typeof s?.played === "number" && typeof s?.won === "number") return s;
+        return JSON.parse(localStorage.getItem(key) ?? "null");
     } catch {
-        /* first run */
+        return null;
     }
-    return { played: 0, won: 0 };
 }
+
+/** Stats and settings stay in the browser, as the app keeps them on the phone */
+function loadStats(): Stats {
+    const s = read(STATS_KEY) as Partial<Stats> | null;
+    const ok = s && Array.isArray(s.wins) && s.wins.length === 3 && [s.played, s.streak, s.best, ...s.wins].every((n) => typeof n === "number");
+    return ok ? (s as Stats) : NO_STATS;
+}
+
+const OPTIONS = { beads: BEADS, board: BOARDS, background: BACKGROUNDS, timer: TIMERS, starter: STARTERS, hints: HINTS };
+
+function loadSettings(): Settings {
+    const s = read(SETTINGS_KEY) as Partial<Settings> | null;
+    const settings = { ...DEFAULTS };
+    if (typeof s?.sound === "boolean") settings.sound = s.sound;
+    if (typeof s?.undo === "boolean") settings.undo = s.undo;
+    for (const key of Object.keys(OPTIONS) as (keyof typeof OPTIONS)[]) {
+        const v = s?.[key];
+        if (typeof v === "number" && v in OPTIONS[key]) settings[key] = v;
+    }
+    return settings;
+}
+
+function write(key: string, value: unknown) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        /* private browsing: kept until the page closes */
+    }
+}
+export const saveStats = (stats: Stats) => write(STATS_KEY, stats);
+export const saveSettings = (settings: Settings) => write(SETTINGS_KEY, settings);
 
 export const freshState = (): BlState => ({
     scene: "splash",
-    loginPanel: "welcome",
     menuPanel: "main",
-    message: "",
-    user: "N/A",
-    sound: true,
-    beadColor: 0,
-    bg: 0,
-    timer: 1,
+    settings: loadSettings(),
     stats: loadStats(),
     match: newMatch("cpu"),
     series: NO_SERIES,
@@ -113,17 +185,16 @@ export const freshState = (): BlState => ({
     wipe: 0,
 });
 
+export type Sound = "click" | "drop" | "fail" | "game-over" | "tick" | "tick-last" | "time-up";
+
 export interface Bl {
     state: BlState;
     set: (patch: Partial<BlState>) => void;
     update: (fn: (s: BlState) => BlState) => void;
     /** Change scene behind the circle wipe */
     go: (scene: Scene, patch?: Partial<BlState>) => void;
-    /** Button click sound, as every Unity button played ClickSound */
     click: () => void;
-    play: (sound: "click" | "drag" | "fail" | "game-over") => void;
-    /** Foldable and tablet */
-    wide: boolean;
+    play: (sound: Sound) => void;
 }
 
 export const BlContext = createContext<Bl | null>(null);

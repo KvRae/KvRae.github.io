@@ -1,21 +1,22 @@
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { MdHome, MdPause, MdPlayArrow, MdReplay, MdVolumeOff, MdVolumeUp } from "react-icons/md";
+import { type CSSProperties, Fragment, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import type { IconType } from "react-icons";
+import { MdHome, MdLightbulb, MdPause, MdPlayArrow, MdReplay, MdUndo, MdVolumeOff, MdVolumeUp } from "react-icons/md";
 import { screenScale } from "../../../utils/screenScale.ts";
-import { img } from "./assets.ts";
-import { Backdrop, BeadDot, Btn, LevelDots, Note, Panel, RoundBtn } from "./components.tsx";
-import { apply, canMove, cpuMove, EMPTY, hasMoves, movable, nearestPoint, owner, pointXY, positionKey, randomMove, verdict, winningLine } from "./game.ts";
+import { Backdrop, BeadDot, Btn, LevelDots, Note, Panel, RoundBtn, type Tone } from "./components.tsx";
+import { apply, bestMove, canMove, cpuMove, EMPTY, hasMoves, LEVELS, movable, nearestPoint, owner, pointXY, positionKey, randomMove, verdict, winningLine } from "./game.ts";
 import { useSize } from "./hooks.ts";
-import { type BlState, newMatch, STATS_KEY, TIMER_SECONDS, useBl } from "./state.ts";
+import { BoardArt } from "./scenery.tsx";
+import { BACKGROUNDS, BOARDS, type BlState, firstPlayer, HINTS, type Match, newMatch, saveSettings, saveStats, TIMERS, UNDO_EVERY, useBl } from "./state.ts";
 import { S } from "./strings.ts";
 
-const CARD_H = 44;
+const CARD_H = 48;
 /** Landscape cards stack the name over the status, so they are taller */
 const CARD_TALL = 56;
 const GAP = 10;
 
 /**
  * Stage geometry: each player's card and tray of three slots, and the board. Portrait stacks them (CPU / player 2
- * on top, you below, as in the Game scenes); a screen wider than tall puts each player in a column beside the board.
+ * on top, you below); a screen wider than tall puts each player in a column beside the board.
  */
 function layout(w: number, h: number) {
     const landscape = w > h * 1.15;
@@ -59,8 +60,8 @@ function layout(w: number, h: number) {
 }
 
 /**
- * Plays a move and ends the match on a line, when the other player can't move, or on a position seen three times. Games played counts every
- * finished game and games won player 1's wins, as in the app; the series score counts this sitting.
+ * Plays a move and ends the match on a line, when the other player can't move, or on a position seen three times.
+ * Only games against the CPU count in the stats; the series score counts this sitting.
  */
 function commit(s: BlState, bead: number, to: number): BlState {
     const m = s.match;
@@ -71,13 +72,31 @@ function commit(s: BlState, bead: number, to: number): BlState {
     const blocked = !winningLine(beads, owner(bead)) && !hasMoves(beads, turn);
     const winner = winningLine(beads, owner(bead)) || blocked ? owner(bead) : 0;
     const draw = !winner && seen[key] >= 3;
-    const next = { ...m, beads, turn, seen, moves: m.moves + 1, last: { bead, to } } as const;
+    const past = [...m.past, { beads: m.beads, turn: m.turn, moves: m.moves, seen: m.seen, last: m.last }];
+    const next = { ...m, beads, turn, seen, moves: m.moves + 1, last: { bead, to }, past, hint: null } as const;
     if (!winner && !draw) return { ...s, match: next };
-    const stats = { played: s.stats.played + 1, won: s.stats.won + (winner === 1 ? 1 : 0) };
-    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
-    const series = { p1: s.series.p1 + (winner === 1 ? 1 : 0), p2: s.series.p2 + (winner === 2 ? 1 : 0), draws: s.series.draws + (draw ? 1 : 0) };
+    let stats = s.stats;
+    if (m.mode === "cpu") {
+        const won = winner === 1;
+        // A draw keeps the streak
+        const streak = won ? stats.streak + 1 : draw ? stats.streak : 0;
+        const wins: typeof stats.wins = [...stats.wins];
+        if (won) wins[LEVELS.indexOf(m.level)]++;
+        stats = { played: stats.played + 1, wins, streak, best: Math.max(stats.best, streak) };
+        saveStats(stats);
+    }
+    const series = { p1: s.series.p1 + (winner === 1 ? 1 : 0), p2: s.series.p2 + (winner === 2 ? 1 : 0) };
     return { ...s, stats, series, match: { ...next, turn: null, winner, draw, blocked, line: winner ? winningLine(beads, winner) : null } };
 }
+
+/** The moves to take back: against the CPU, yours and its answer. 0 when there is nothing to undo. */
+const undoCount = (m: Match) => {
+    const count = m.mode === "cpu" && m.turn === 1 ? 2 : 1;
+    return m.winner || m.draw || m.past.length < count ? 0 : count;
+};
+
+/** Your turns left before a help can be used again */
+const turnsUntil = (m: Match, moves: number) => Math.max(0, Math.floor((moves - m.moves + 1) / 2));
 
 const Thinking = () => (
     <span aria-hidden className="ml-0.5 inline-flex gap-0.5">
@@ -87,73 +106,68 @@ const Thinking = () => (
     </span>
 );
 
-/** The move timer under a player's name: seconds left, and a bar that empties, turning red for the last 3 seconds */
-function countdown({ left, limit }: { left: number; limit: number }) {
-    const secs = Math.max(0, Math.ceil(left / 1000));
-    const urgent = secs <= 3;
-    return {
-        secs: (
-            <span aria-hidden key={urgent ? secs : "calm"} className={`ml-1 inline-block tabular-nums ${urgent ? "bl-pop text-[var(--bl-red-d)]" : ""}`}>
-                · {secs}s
+/**
+ * A player's bead. On their turn it counts down: the seconds left on the bead, and a ring around it that empties,
+ * turning yellow halfway and red for the last three seconds.
+ */
+function TurnCounter({ player, size, clock }: { player: 1 | 2; size: number; clock?: { left: number; limit: number } }) {
+    if (!clock)
+        return (
+            <span className="grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+                <BeadDot player={player} size={size * 0.8} />
             </span>
-        ),
-        bar: (
-            <span aria-hidden className="pointer-events-none absolute inset-x-2.5 bottom-[3px] h-[4px] overflow-hidden rounded-full bg-[var(--bl-ink)]/15">
-                <span
-                    className={`block h-full rounded-full transition-[width] duration-100 ease-linear ${urgent ? "bg-[var(--bl-red)]" : secs <= limit / 2000 ? "bg-[var(--bl-yellow)]" : "bg-[var(--bl-green-d)]"}`}
-                    style={{ width: `${Math.max(0, Math.min(1, left / limit)) * 100}%` }}
-                />
-            </span>
-        ),
-    };
+        );
+    const { left, limit } = clock;
+    const color = left <= 3000 ? "var(--bl-red)" : left <= limit / 2 ? "var(--bl-yellow)" : "var(--bl-green)";
+    return (
+        <span aria-hidden className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+            <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full -rotate-90" fill="none">
+                <circle cx="20" cy="20" r="16.8" stroke="var(--bl-ink)" strokeWidth="6.4" />
+                <circle cx="20" cy="20" r="16.8" stroke={color} strokeWidth="3.8" pathLength={1} strokeDasharray={`${Math.max(0, Math.min(1, left / limit))} 1`} />
+            </svg>
+            <BeadDot player={player} size={size * 0.7} className="border-2" />
+            <span className="bl-ink absolute text-[14px] leading-none tabular-nums">{Math.max(0, Math.ceil(left / 1000))}</span>
+        </span>
+    );
 }
 
 /** A player's card: their bead, name, what they're doing and their wins this sitting. Lights up on their turn. */
 function PlayerCard({ player, name, status, active, wins, thinking, tall, style, clock }: { player: 1 | 2; name: string; status: string; active: boolean; wins: number; thinking: boolean; tall: boolean; style: CSSProperties; clock?: { left: number; limit: number } }) {
-    const timer = clock ? countdown(clock) : null;
-    const badge = (
-        <span aria-label={`${wins}`} className={`grid h-7 min-w-7 shrink-0 place-items-center rounded-full border-[3px] border-[var(--bl-ink)] bg-[var(--bl-yellow)] px-1 font-candy text-[14px] leading-none text-on-surface ${tall ? "absolute -top-3 -right-2" : ""}`}>
-            {wins}
-        </span>
-    );
-    if (tall)
-        return (
-            <div
-                aria-live={active ? "polite" : undefined}
-                className={`absolute flex flex-col justify-center rounded-2xl border-[3px] border-[var(--bl-ink)] px-2 transition-all duration-300 ${active ? "scale-[1.03] bg-[var(--bl-cream)] shadow-[0_4px_0_var(--bl-ink),0_0_0_4px_var(--bl-yellow)]" : "bg-[var(--bl-cream-2)]/85 shadow-[0_3px_0_var(--bl-ink)]"}`}
-                style={{ height: CARD_TALL, ...style }}
-            >
-                <div className="flex min-w-0 items-center gap-1.5">
-                    <BeadDot player={player} size={20} className={active ? "bl-pulse" : ""} />
-                    <p className="truncate font-candy text-[14px] leading-none text-on-surface">{name}</p>
-                </div>
-                <p className={`mt-1 flex items-center truncate font-fredoka text-[10.5px] leading-none font-bold uppercase tracking-wide ${active ? "text-[var(--bl-green-d)]" : "text-on-surface-variant"}`}>
-                    {status}
-                    {thinking && <Thinking />}
-                    {timer?.secs}
-                </p>
-                {badge}
-                {timer?.bar}
-            </div>
-        );
     return (
         <div
             aria-live={active ? "polite" : undefined}
-            className={`absolute flex items-center gap-2 rounded-2xl border-[3px] border-[var(--bl-ink)] px-2 transition-all duration-300 ${active ? "scale-[1.03] bg-[var(--bl-cream)] shadow-[0_4px_0_var(--bl-ink),0_0_0_4px_var(--bl-yellow)]" : "bg-[var(--bl-cream-2)]/85 shadow-[0_3px_0_var(--bl-ink)]"}`}
-            style={{ height: CARD_H, ...style }}
+            className={`absolute flex items-center gap-2 rounded-2xl border-[3px] border-[var(--bl-ink)] px-1.5 transition-all duration-300 ${active ? "scale-[1.02] bg-[var(--bl-cream)] shadow-[0_4px_0_var(--bl-ink),0_0_0_4px_var(--bl-yellow),0_4px_0_4px_var(--bl-yellow)]" : "bg-[var(--bl-cream-2)] shadow-[0_4px_0_var(--bl-ink)]"}`}
+            style={{ height: tall ? CARD_TALL : CARD_H, ...style }}
         >
-            <BeadDot player={player} size={26} className={active ? "bl-pulse" : ""} />
-            <div className="min-w-0 flex-1 leading-none">
-                <p className="truncate font-candy text-[14px] text-on-surface">{name}</p>
-                <p className={`mt-0.5 flex items-center truncate font-fredoka text-[10.5px] font-bold uppercase tracking-wide ${active ? "text-[var(--bl-green-d)]" : "text-on-surface-variant"}`}>
+            <TurnCounter player={player} size={tall ? 32 : 36} clock={clock} />
+            <div className="min-w-0 flex-1">
+                <p className="truncate font-fredoka text-[14.5px] font-bold leading-tight text-on-surface">{name}</p>
+                <p className={`flex items-center truncate font-fredoka text-[10.5px] font-bold leading-tight ${active ? "text-[var(--bl-green-d)]" : "text-on-surface-variant"}`}>
                     {status}
                     {thinking && <Thinking />}
-                    {timer?.secs}
                 </p>
             </div>
-            {badge}
-            {timer?.bar}
+            <span
+                aria-label={`${S.score} ${wins}`}
+                className={`grid h-7 min-w-7 shrink-0 place-items-center rounded-full border-[3px] border-[var(--bl-ink)] bg-[var(--bl-yellow)] px-1 font-fredoka text-[14px] font-bold leading-none text-on-surface ${tall ? "absolute -right-2 -top-3" : ""}`}
+            >
+                {wins}
+            </span>
         </div>
+    );
+}
+
+/** A help with a pause between uses: faded while it isn't ready, with the number of turns to wait */
+function WaitBtn({ icon, label, wait, ready, tone, onClick }: { icon: IconType; label: string; wait: number; ready: boolean; tone: Tone; onClick: () => void }) {
+    return (
+        <span className="relative">
+            <RoundBtn icon={icon} label={label} onClick={onClick} tone={tone} size={36} className={ready ? "" : "opacity-50"} />
+            {wait > 0 && (
+                <span aria-hidden className="pointer-events-none absolute -bottom-1.5 -right-1 grid h-[18px] w-[18px] place-items-center rounded-full border-2 border-[var(--bl-ink)] bg-[var(--bl-cream)] font-fredoka text-[11px] font-bold leading-none text-on-surface">
+                    {wait}
+                </span>
+            )}
+        </span>
     );
 }
 
@@ -189,10 +203,10 @@ function Confetti({ player, x, y, spread }: { player: 1 | 2; x: number; y: numbe
     );
 }
 
-/** Game1 (vs. CPU) and Game2 (two players on one phone) */
+/** The game, against the CPU or with two players on one phone */
 export default function GameScreen() {
-    const { state, set, update, go, play } = useBl();
-    const m = state.match;
+    const { state, update, go, play } = useBl();
+    const { match: m, settings } = state;
     const [stageRef, size] = useSize<HTMLDivElement>();
     const g = layout(size.w, size.h);
     const [drag, setDrag] = useState<{ bead: number; x: number; y: number; dx: number; dy: number; moved: boolean; target: number | null } | null>(null);
@@ -229,17 +243,17 @@ export default function GameScreen() {
                 const [bead, to] = cpuMove(cur.beads, cur.level, cur.seen);
                 return commit(s, bead, to);
             });
-            play("drag");
+            play("drop");
         }, think);
         return () => clearTimeout(timer);
     }, [cpu, m.turn, done, m.paused, m.moves, m.level, update, play]);
 
-    // Move timer (mock addition): a human player who runs out of time gets a random legal move played for them.
-    // It restarts on every move, stops while paused and isn't used on the CPU's turn. Before the first move of a
+    // Move timer: a player who runs out of time gets a random legal move played for them. It restarts on every move
+    // and stops while paused; the CPU's runs too, though it never thinks that long. Before the first move of a
     // two-player game either player may start, so both cards count down and a random player moves at zero.
-    const limit = TIMER_SECONDS[state.timer] * 1000;
-    const clocked = limit > 0 && live && !(cpu && m.turn === 2);
-    const clockKey = `${m.moves}-${m.turn}-${limit}`;
+    const limit = TIMERS[settings.timer] * 1000;
+    const clocked = limit > 0 && live;
+    const clockKey = `${m.id}-${m.moves}-${m.turn}-${limit}`;
     const [clock, setClock] = useState({ key: clockKey, left: limit });
     const left = clock.key === clockKey ? clock.left : limit;
     const leftRef = useRef(left);
@@ -255,8 +269,8 @@ export default function GameScreen() {
             const rest = from - (performance.now() - start);
             setClock({ key: clockKey, left: Math.max(0, rest) });
             const now = Math.ceil(rest / 1000);
-            // A tick for each of the last 3 seconds
-            if (now < secs && now > 0 && now <= 3) play("click");
+            // The last five seconds tick, the last three louder
+            if (now < secs && now > 0 && now <= 5) play(now <= 3 ? "tick-last" : "tick");
             secs = now;
             if (rest > 0) return;
             clearInterval(timer);
@@ -268,7 +282,7 @@ export default function GameScreen() {
                 const [bead, to] = randomMove(cur.beads, turn ?? (Math.random() < 0.5 ? 1 : 2));
                 return commit(s, bead, to);
             });
-            play("drag");
+            play("time-up");
             setNotice({ text: S.timeUp, key: Date.now() });
         }, 100);
         return () => clearInterval(timer);
@@ -289,7 +303,7 @@ export default function GameScreen() {
             setBounce({ bead, key: Date.now() });
             return;
         }
-        play("drag");
+        play("drop");
         update((s) => commit(s, bead, to));
     };
 
@@ -346,16 +360,43 @@ export default function GameScreen() {
 
     const restart = () => {
         setSelected(null);
-        update((s) => ({ ...s, match: newMatch(s.match.mode, s.match.level) }));
+        update((s) => ({ ...s, match: newMatch(s.match.mode, s.match.level, firstPlayer(s.match.mode, s.settings, s.match.first)) }));
     };
     const pause = (paused: boolean) => update((s) => ({ ...s, match: { ...s.match, paused } }));
 
-    const name = (p: 1 | 2) => (p === 1 ? S.player1 : cpu ? S.cpu : S.player2);
+    // Both helps need a few turns before the next one
+    const hintEvery = HINTS[settings.hints];
+    const hintWait = turnsUntil(m, m.hintReadyAt);
+    const canHint = live && m.turn === 1 && hintWait === 0;
+    const showHint = () => {
+        if (canHint) update((s) => ({ ...s, match: { ...s.match, hint: bestMove(s.match.beads, 1, s.match.seen), hintReadyAt: s.match.moves + 2 * hintEvery } }));
+    };
+    const undoWait = turnsUntil(m, m.undoReadyAt);
+    const canUndo = live && undoWait === 0 && undoCount(m) > 0;
+    const undo = () => {
+        if (!canUndo) return;
+        setSelected(null);
+        setDrag(null);
+        update((s) => {
+            const count = undoCount(s.match);
+            if (!count) return s;
+            const back = s.match.past[s.match.past.length - count];
+            return { ...s, match: { ...s.match, ...back, past: s.match.past.slice(0, -count), hint: null, undoReadyAt: back.moves + 2 * UNDO_EVERY } };
+        });
+    };
+    const toggleSound = () =>
+        update((s) => {
+            const next = { ...s.settings, sound: !s.settings.sound };
+            saveSettings(next);
+            return { ...s, settings: next };
+        });
+
+    const name = (p: 1 | 2) => (p === 1 ? (cpu ? S.you : S.player1) : cpu ? S.cpu : S.player2);
     const status = (p: 1 | 2) => {
         const active = live && (m.turn === p || m.turn === null);
         if (!active) return S.waiting;
-        if (m.turn === null) return S.anyoneStarts;
-        return cpu && p === 2 ? S.cpuTurn : S.yourTurn;
+        if (m.turn === null) return S.whoStarts;
+        return cpu && p === 2 ? S.thinking : S.yourTurn;
     };
     const holding = drag?.moved ? drag.bead : selected;
     const ready = size.w > 0;
@@ -367,16 +408,23 @@ export default function GameScreen() {
 
     return (
         <div className="relative h-full select-none">
-            <Backdrop kind={state.bg === 0 ? "default" : "classic"} />
+            <Backdrop name={BACKGROUNDS[settings.background]} />
 
-            {/* Pause, the mode and the sound */}
-            <header className="absolute inset-x-0 top-0 z-10 flex h-14 items-center justify-between px-3">
-                <RoundBtn icon={MdPause} label={S.pause} onClick={() => pause(true)} size={38} />
-                <div className="flex items-center gap-1.5 rounded-full border-[3px] border-[var(--bl-ink)] bg-[var(--bl-cream)] px-3 py-1 shadow-[0_3px_0_var(--bl-ink)]">
-                    {cpu && <LevelDots level={m.level} />}
-                    <span className="font-candy text-[13px] text-on-surface">{cpu ? `${S.vsCpu} · ${S.levels[m.level].name}` : S.vsPlayer}</span>
+            {/* Pause, the mode, and the helps (or the sound, with two players) */}
+            <header className="absolute inset-x-0 top-0 z-10 flex h-14 items-center gap-1.5 px-2.5">
+                <RoundBtn icon={MdPause} label={S.pause} onClick={() => pause(true)} size={36} />
+                <div className="flex min-w-0 flex-1 justify-center">
+                    <div className="flex items-center gap-1.5 rounded-full border-[3px] border-[var(--bl-ink)] bg-[var(--bl-cream)] px-2.5 py-1 shadow-[0_3px_0_var(--bl-ink)]">
+                        {cpu && <LevelDots level={m.level} />}
+                        <span className="font-fredoka text-[13px] font-bold text-on-surface">{cpu ? S.levels[m.level].name : S.vsPlayer}</span>
+                    </div>
                 </div>
-                <RoundBtn icon={state.sound ? MdVolumeUp : MdVolumeOff} label={S.sounds} onClick={() => set({ sound: !state.sound })} size={38} />
+                {settings.undo && <WaitBtn icon={MdUndo} label={undoWait ? S.undoWait(undoWait) : S.undo} wait={undoWait} ready={canUndo} tone="cream" onClick={undo} />}
+                {cpu && hintEvery > 0 ? (
+                    <WaitBtn icon={MdLightbulb} label={hintWait ? S.hintWait(hintWait) : S.hint} wait={hintWait} ready={hintWait === 0} tone="yellow" onClick={showHint} />
+                ) : (
+                    <RoundBtn icon={settings.sound ? MdVolumeUp : MdVolumeOff} label={S.sound} onClick={toggleSound} size={36} />
+                )}
             </header>
 
             <div ref={stageRef} className="absolute inset-x-0 bottom-0 top-14" style={{ touchAction: "none" }}>
@@ -400,7 +448,7 @@ export default function GameScreen() {
                             );
                         })}
 
-                        {/* Tray slots: holes in the wood where waiting beads sit */}
+                        {/* Tray slots: holes where waiting beads sit */}
                         {([1, 2] as const).flatMap((p) =>
                             [0, 1, 2].map((slot) => {
                                 const [x, y] = g.tray(p, slot);
@@ -409,25 +457,33 @@ export default function GameScreen() {
                             }),
                         )}
 
-                        <img src={img("board.webp")} alt="" draggable={false} className="absolute drop-shadow-[0_8px_0_rgb(59_35_20/0.3)]" style={{ left: g.left, top: g.top, width: g.board, height: g.board }} />
+                        <BoardArt name={BOARDS[settings.board]} className="absolute drop-shadow-[0_6px_0_rgb(59_35_20/0.3)]" style={{ left: g.left, top: g.top, width: g.board, height: g.board }} />
 
-                        {/* Snap points (the Place prefab); free ones open up while a bead is held, the one under it lights up */}
+                        {/* The nine points. Those the bead in hand can reach open up, the one under it lights up, and a hint pulses.
+                            The dot is apart from the ring, so it is never seen large as a point closes. */}
                         {Array.from({ length: 9 }, (_, p) => {
                             const [x, y] = g.point(p);
                             const target = holding !== null && holding !== undefined && canMove(m.beads, holding, p);
                             const hot = drag?.moved && drag.target === p;
-                            const s = hot ? g.bead * 1.1 : target ? g.bead * 0.9 : g.bead * 0.3;
+                            const hinted = m.hint?.[1] === p;
+                            const s = hot ? g.bead * 1.1 : target || hinted ? g.bead * 0.92 : g.bead * 0.3;
                             return (
-                                <button
-                                    key={p}
-                                    type="button"
-                                    tabIndex={target ? 0 : -1}
-                                    aria-label={`Point ${p + 1}`}
-                                    disabled={!target}
-                                    onClick={() => selected !== null && move(selected, p)}
-                                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-150 ${hot ? "border-[3px] border-[var(--bl-ink)] bg-[var(--bl-yellow)]" : target ? "border-[3px] border-dashed border-[var(--bl-ink)]/60 bg-white/55 hover:bg-[var(--bl-yellow)]/70" : "bg-[var(--bl-ink)]"}`}
-                                    style={{ left: x, top: y, width: s, height: s }}
-                                />
+                                <Fragment key={p}>
+                                    <span
+                                        aria-hidden
+                                        className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--bl-ink)] transition-opacity duration-150 ${target || hinted ? "opacity-0" : ""}`}
+                                        style={{ left: x, top: y, width: g.bead * 0.3, height: g.bead * 0.3 }}
+                                    />
+                                    <button
+                                        type="button"
+                                        tabIndex={target ? 0 : -1}
+                                        aria-label={`Point ${p + 1}`}
+                                        disabled={!target}
+                                        onClick={() => selected !== null && move(selected, p)}
+                                        className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] transition-all duration-150 ${hot || hinted ? "border-[var(--bl-ink)] bg-[var(--bl-yellow)]" : "border-dashed border-[var(--bl-ink)]/60 bg-white/55 hover:bg-[var(--bl-yellow)]/70"} ${hinted ? "bl-hint" : ""} ${target || hinted ? "" : "opacity-0"}`}
+                                        style={{ left: x, top: y, width: s, height: s }}
+                                    />
+                                </Fragment>
                             );
                         })}
 
@@ -475,7 +531,7 @@ export default function GameScreen() {
                                     <span
                                         key={`${landed ? m.moves : 0}-${shaking ? bounce.key : 0}`}
                                         style={flight}
-                                        className={`block h-full w-full rounded-full transition-transform duration-150 ${dragging ? "scale-125 drop-shadow-[0_8px_6px_rgb(59_35_20/0.35)]" : selected === bead ? "scale-110 ring-4 ring-[var(--bl-yellow)]" : ""} ${inLine ? "bl-win" : shaking ? "bl-shake" : landed ? "bl-land" : ""} ${done && !inLine ? "opacity-60" : ""}`}
+                                        className={`block h-full w-full rounded-full transition-transform duration-150 ${dragging ? "scale-125 drop-shadow-[0_8px_6px_rgb(59_35_20/0.35)]" : selected === bead ? "scale-110 ring-4 ring-[var(--bl-yellow)]" : m.hint?.[0] === bead ? "bl-hint-bead" : ""} ${inLine ? "bl-win" : shaking ? "bl-shake" : landed ? "bl-land" : ""} ${done && !inLine ? "opacity-60" : ""}`}
                                     >
                                         <span className="bl-bead block h-full w-full" style={{ "--bead": `var(--bl-p${player})` } as CSSProperties} />
                                     </span>
@@ -510,7 +566,7 @@ export default function GameScreen() {
                         {m.winner > 0 && humanWon && <Confetti player={m.winner as 1 | 2} x={cx} y={cy} spread={g.board * 0.85} />}
 
                         {/* Hints sit on the board's bottom edge, clear of every point */}
-                        {live && (hint || notice) && (
+                        {live && !m.hint && (hint || notice) && (
                             <p
                                 key={notice?.key ?? hint}
                                 className="bl-pop pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border-[3px] border-[var(--bl-ink)] bg-[var(--bl-cream)] px-3 py-1 font-fredoka text-[12px] font-semibold text-on-surface shadow-[0_3px_0_var(--bl-ink)]"
@@ -543,7 +599,11 @@ export default function GameScreen() {
 
             {m.over && (
                 <div className="bl-bleed absolute inset-x-0 z-30 flex flex-col items-center justify-center-safe overflow-y-auto bg-[rgb(59_35_20/0.5)] px-4 pt-[calc(2rem+var(--phone-inset-top,0px))] pb-[calc(1rem+var(--phone-inset-bottom,0px))] backdrop-blur-[2px]">
-                    <Panel title={m.draw ? S.drawTitle : S.gameOver} tone={m.draw ? "blue" : humanWon ? "green" : "red"} width={g.landscape ? 300 : 236}>
+                    <Panel
+                        title={m.draw ? S.draw : !cpu ? S.playerWins(name(m.winner as 1 | 2)) : humanWon ? S.youWin : S.youLose}
+                        tone={m.draw ? "blue" : humanWon ? "green" : "red"}
+                        width={g.landscape ? 300 : 240}
+                    >
                         <div className={`relative grid w-full place-items-center ${g.landscape ? "h-14" : "h-24"}`}>
                             {!m.draw && humanWon && <div aria-hidden className="bl-rays absolute h-40 w-40" />}
                             {m.winner > 0 ? (
@@ -555,17 +615,17 @@ export default function GameScreen() {
                                 </div>
                             )}
                         </div>
-                        {m.winner > 0 && (
-                            <p role="status" className="bl-ink bl-in text-center text-[24px] leading-tight" style={{ "--i": 1 } as CSSProperties}>
-                                {S.wins(m.winner)}
-                            </p>
-                        )}
-                        <Note i={2} className="mt-1">
-                            {m.draw ? S.drawWhy : m.blocked ? S.blockedWhy(name(m.winner === 1 ? 2 : 1)) : cpu ? (m.winner === 1 ? S.youBeat(S.levels[m.level].name) : S.cpuBeat) : ""}
-                        </Note>
-                        <div className="bl-in mt-3 flex items-center gap-2 rounded-full border-[3px] border-[var(--bl-ink)] bg-white px-3 py-1" style={{ "--i": 3 } as CSSProperties} aria-label={`${S.series} ${state.series.p1} – ${state.series.p2}`}>
+                        <div role="status">
+                            {(m.draw || m.blocked || cpu) && (
+                                <Note i={2} className="mt-1">
+                                    {m.draw ? S.drawWhy : m.blocked ? S.blockedWhy(name(m.winner === 1 ? 2 : 1)) : m.winner === 1 ? S.beatCpu(S.levels[m.level].name) : S.cpuBeatYou}
+                                </Note>
+                            )}
+                            {cpu && m.winner === 1 && state.stats.streak > 1 && <p className="bl-in mt-1 text-center font-fredoka text-[13.5px] font-bold text-[var(--bl-green-d)]" style={{ "--i": 3 } as CSSProperties}>{S.streakNow(state.stats.streak)}</p>}
+                        </div>
+                        <div className="bl-in mt-3 flex items-center gap-2 rounded-full border-[3px] border-[var(--bl-ink)] bg-white px-3 py-1" style={{ "--i": 3 } as CSSProperties} aria-label={`${S.score} ${state.series.p1} – ${state.series.p2}`}>
                             <BeadDot player={1} size={16} className="border-2" />
-                            <span className="font-candy text-[18px] tabular-nums text-on-surface">
+                            <span className="font-fredoka font-bold text-[18px] tabular-nums text-on-surface">
                                 {state.series.p1} – {state.series.p2}
                             </span>
                             <BeadDot player={2} size={16} className="border-2" />

@@ -39,7 +39,7 @@ import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import { AppIcon } from "../../components/ui.tsx";
 import { about, asset, countryCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../../utils/content.ts";
 import { useAvatarSwap } from "../../utils/useAvatarSwap.ts";
-import { APP_GROUPS, isAndroidProject, storeAppCount, PLATFORM_LABELS, type Project, projects, storeLabel } from "../../utils/projects.ts";
+import { APP_GROUPS, isAndroidProject, storeAppCount, PLATFORM_LABELS, type Project, projects, storeLabel, storeNote } from "../../utils/projects.ts";
 import useContactForm from "../../utils/useContactForm.ts";
 import { pascal } from "../tokens.ts";
 import { APPS } from "../apps.ts";
@@ -552,9 +552,14 @@ export function AppDetailScreen({ project }: { project: Project }) {
                         Run it on this phone
                     </Button>
                 )}
+                {project.download && (
+                    <Button variant={runnable ? "tonal" : "filled"} size={runnable ? "md" : "lg"} icon={MdDownload} href={project.download} className="w-full">
+                        Download APK
+                    </Button>
+                )}
                 {project.playstore && (
                     <Button variant={runnable ? "tonal" : "filled"} size={runnable ? "md" : "lg"} icon={MdShop} href={project.playstore} className="w-full">
-                        {storeLabel(project.playstore).replace(/^Get it on /, "Install from ")}
+                        {storeLabel(project.playstore).replace(/^Get it on /, project.storeNote ? "" : "Install from ") + storeNote(project)}
                     </Button>
                 )}
                 {(project.github || project.link) && (

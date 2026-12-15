@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode, useEffect } from "react";
 import { about, currentRole, experience, profile } from "../utils/content.ts";
-import { isAndroidProject, type Project, projects } from "../utils/projects.ts";
+import { isAndroidProject, type Project, projects, storeNote } from "../utils/projects.ts";
 import { unlock } from "../utils/achievements.ts";
 
 // The résumé the browser prints (Ctrl/Cmd+P or its menu), from either view: hidden on screen, and in print the only
@@ -23,7 +23,7 @@ function joined(items: ReactNode[]) {
 
 function ProjectEntry({ p }: { p: Project }) {
     const links = [
-        p.playstore && <a href={p.playstore}>{storeName(p.playstore)}</a>,
+        p.playstore && <a href={p.playstore}>{storeName(p.playstore) + storeNote(p)}</a>,
         p.link && <a href={p.link}>Website</a>,
         p.github && <a href={p.github}>Source code</a>,
     ].filter(Boolean);

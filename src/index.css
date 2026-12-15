@@ -1,13 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&family=Poppins:wght@400;500;600;700;800&family=El+Messiri:wght@400..700&family=Almarai:wght@300;400;700&family=Fredoka:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&display=swap");
 @import "tailwindcss";
 
-/* BeadsLeads' own typeface (Candy Beans, shipped with the Unity game), only inside that app's screens */
-@font-face {
-    font-family: "Candy Beans";
-    src: url("./assets/fonts/candy-beans.otf") format("opentype");
-    font-display: swap;
-}
-
 /* Phone screens narrower than 240px (the foldable's cover screen): tighter navigation, stacked buttons, smaller indents */
 @custom-variant compact {
     @container phone (width < 240px) {
@@ -46,9 +39,7 @@
     --font-messiri: "El Messiri", "Almarai", system-ui, sans-serif;
     /* Slikoo's display serif (headings only), over Roboto Flex */
     --font-fraunces: "Fraunces", Georgia, serif;
-    /* BeadsLeads (the Unity game's font) */
-    --font-candy: "Candy Beans", system-ui, sans-serif;
-    /* BeadsLeads' small text: a rounded sans that sits well beside Candy Beans */
+    /* BeadsLeads' typeface (Fredoka), only inside that app's screens */
     --font-fredoka: "Fredoka", system-ui, sans-serif;
 
     --color-surface: #111112;
@@ -1027,9 +1018,8 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     color-scheme: light;
 }
 
-/* BeadsLeads: a candy-coloured casual-game look over the game's own wood, board and logo. Cocoa ink outlines,
-   cream cards, chunky buttons in four candy colours, glossy beads. --bl-p1/--bl-p2 are the bead colours
-   (Settings › Bead colors: DEFAULT blue/red, LEMON green/yellow). */
+/* BeadsLeads: the app's candy look (Theme.kt). Cocoa ink outlines, cream cards, chunky buttons in four colours,
+   glossy beads. --bl-p1/--bl-p2 are the bead colours picked in Settings. */
 .bl-game {
     --color-primary: #ffcf2e;
     --color-on-primary: #3b2314;
@@ -1044,7 +1034,6 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     --bl-ink: #3b2314;
     --bl-cream: #fff7e6;
     --bl-cream-2: #ffeccc;
-    --bl-wood: #ffb84d;
     --bl-green: #5ccf55;
     --bl-green-d: #2f9e3a;
     --bl-yellow: #ffcf2e;
@@ -1053,20 +1042,13 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     --bl-blue-d: #2a6fd6;
     --bl-red: #ff6161;
     --bl-red-d: #cc3434;
-    --bl-p1: #2f6bff;
-    --bl-p2: #ff4b4b;
     color-scheme: light;
 }
-.bl-game.bl-lemon,
-.bl-game .bl-lemon {
-    --bl-p1: #33c94a;
-    --bl-p2: #ffd21f;
-}
-/* Swatches in Settings show each option whatever is picked */
-.bl-game .bl-default {
-    --bl-p1: #2f6bff;
-    --bl-p2: #ff4b4b;
-}
+/* On the screen for the colours in play, and on the swatches in Settings */
+.bl-classic { --bl-p1: #2f6bff; --bl-p2: #ff4b4b; }
+.bl-lemon { --bl-p1: #33c94a; --bl-p2: #ffd21f; }
+.bl-berry { --bl-p1: #ff5fa2; --bl-p2: #1fc7b6; }
+.bl-royal { --bl-p1: #8b5cf6; --bl-p2: #ff9f2e; }
 
 /* MINE place markers: one colour per category, the same in both themes */
 .mine-dark, .mine-light {
@@ -1083,7 +1065,7 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 
 /* Components layer, so Tailwind utilities (absolute, text-[…]) can still override these */
 @layer components {
-/* BeadsLeads: white Candy Beans with a cocoa outline, like the game's logo */
+/* BeadsLeads: white letters with a cocoa outline, like the game's logo */
 .bl-ink {
     color: #fff;
     -webkit-text-stroke: 3px var(--bl-ink);
@@ -1091,7 +1073,6 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     text-shadow: 0 2px 0 var(--bl-ink);
     letter-spacing: 0.02em;
 }
-.bl-ink-yellow { color: var(--bl-yellow); }
 /* Chunky candy button: colour fill, top shine, darker lip, cocoa outline; pressing pushes it down */
 .bl-btn {
     --c: var(--bl-green);
@@ -1124,11 +1105,11 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     background: var(--c);
     box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.4), inset 0 -4px 0 var(--cd), 0 4px 0 var(--bl-ink);
 }
-/* A hole in the wood where tray beads wait */
+/* A hole where tray beads wait */
 .bl-slot {
     border-radius: 9999px;
-    background: rgb(59 35 20 / 0.22);
-    box-shadow: inset 0 4px 0 rgb(59 35 20 / 0.3), 0 1px 0 rgb(255 255 255 / 0.35);
+    background: rgb(59 35 20 / 0.5);
+    box-shadow: inset 0 3px 0 rgb(59 35 20 / 0.2), 0 1px 0 rgb(255 255 255 / 0.35);
 }
 /* Glossy candy bead: shine, body shading, cocoa outline, a drop under it */
 .bl-bead {
@@ -1141,8 +1122,17 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 }
 /* Reaches under the transparent status and gesture bars of an immersive PhoneMockup */
 .bl-bleed { top: calc(-1 * var(--phone-inset-top, 0px)); bottom: calc(-1 * var(--phone-inset-bottom, 0px)); }
-/* Warm vignette over the wood */
-.bl-vignette { background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgb(120 50 0 / 0.28) 100%); }
+/* Sunbeams behind the menu's logo */
+.bl-sunbeams {
+    background: repeating-conic-gradient(rgb(255 255 255 / 0.28) 0deg 13deg, transparent 13deg 30deg);
+    -webkit-mask: radial-gradient(circle, #000, transparent 70%);
+    mask: radial-gradient(circle, #000, transparent 70%);
+}
+/* A hint: the bead to move and the point to go to */
+.bl-hint { animation: bl-hint 600ms ease-in-out infinite alternate; }
+@keyframes bl-hint { to { scale: 1.15; } }
+.bl-hint-bead { animation: bl-hint-bead 600ms ease-in-out infinite alternate; box-shadow: 0 0 0 4px var(--bl-yellow); }
+@keyframes bl-hint-bead { to { box-shadow: 0 0 0 7px var(--bl-yellow); } }
 /* ---------- Splash: three beads line up, the board bursts into the KVR Lab mark ---------- */
 .bl-splash-bg {
     background-image: radial-gradient(circle at 50% 42%, rgb(255 207 46 / 0.22), transparent 55%), radial-gradient(circle at 50% 42%, rgb(47 107 255 / 0.18), transparent 80%);
@@ -1222,7 +1212,7 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 @media (prefers-reduced-motion: reduce) {
     .bl-rays, .bl-drift, .bl-pulse { animation: none; }
 }
-/* The scene change: the "B" disc (TRANSITION.png) grows over the screen, then shrinks away */
+/* The scene change: a disc with three beads grows over the screen, then shrinks away */
 .bl-wipe {
     animation: bl-wipe 640ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
@@ -1280,11 +1270,8 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
 @keyframes bl-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
 /* Beads you can pick up lift under the pointer */
 .bl-lift:hover > span { transform: translateY(-2px) scale(1.07); }
-/* The player to move: their tray breathes */
-.bl-breathe { animation: bl-breathe 1.8s ease-in-out infinite; }
-@keyframes bl-breathe { 50% { box-shadow: 0 0 0 4px rgb(255 255 255 / 0.35); } }
 @media (prefers-reduced-motion: reduce) {
-    .bl-wipe, .bl-pop, .bl-win, .bl-in, .bl-float, .bl-land, .bl-ring, .bl-shake, .bl-confetti, .bl-dot, .bl-breathe { animation: none; }
+    .bl-wipe, .bl-pop, .bl-win, .bl-in, .bl-float, .bl-land, .bl-ring, .bl-shake, .bl-confetti, .bl-dot, .bl-hint, .bl-hint-bead { animation: none; }
     .bl-line { animation: none; stroke-dashoffset: 0; }
 }
 
