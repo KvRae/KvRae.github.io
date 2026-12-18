@@ -11,12 +11,17 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (name) => JSON.parse(readFileSync(join(root, "src/data", name), "utf8"));
 const about = read("about.json");
-const experience = read("experience.json");
 const projects = read("projects.json");
 const { homepage } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
 const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const years = new Date().getFullYear() - Math.min(...experience.map((e) => +e.period.match(/\d{4}/)[0]));
+// Whole years since about.careerStart ("Jul 2023"), as yearsOfExperience in utils/content.ts
+const years = (() => {
+    const [mon, year] = about.careerStart.split(" ");
+    const startMonth = "JanFebMarAprMayJunJulAugSepOctNovDec".indexOf(mon.slice(0, 3)) / 3;
+    const now = new Date();
+    return Math.max(1, Math.floor(((now.getFullYear() - Number(year)) * 12 + now.getMonth() - startMonth) / 12));
+})();
 const photo = pathToFileURL(join(root, "public", about.photo.replace(/^\//, ""))).href;
 // The site's easter eggs, counted from the achievements list (one per egg)
 const eggs = (readFileSync(join(root, "src/utils/achievements.ts"), "utf8").match(/^\s*\{ id: "/gm) ?? []).length;

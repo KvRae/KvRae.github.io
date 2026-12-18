@@ -66,13 +66,13 @@ export const downloadResume = () => {
 
 export const currentRole = experience.find((e) => /present/i.test(e.period));
 
-/** Whole years since the earliest start date found in experience periods ("May 2021 – Dec 2022"). */
+/** Whole years since `about.careerStart` ("Jul 2023", the first engineering role; earlier freelance and internships don't count). */
 export const yearsOfExperience = (() => {
-    const startYears = experience
-        .map((e) => e.period.match(/\d{4}/)?.[0])
-        .filter((y): y is string => Boolean(y))
-        .map(Number);
-    return new Date().getFullYear() - Math.min(...startYears);
+    const [mon, year] = about.careerStart.split(" ");
+    const startMonth = "JanFebMarAprMayJunJulAugSepOctNovDec".indexOf(mon.slice(0, 3)) / 3;
+    const now = new Date();
+    const months = (now.getFullYear() - Number(year)) * 12 + now.getMonth() - startMonth;
+    return Math.max(1, Math.floor(months / 12));
 })();
 
 /** Countries of the teams worked with, from the jobs' locations ("Paris, Île-de-France, France" → France) */
