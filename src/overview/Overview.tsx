@@ -48,6 +48,7 @@ import {
     MdOutlineArchitecture,
     MdEmojiEvents,
     MdPeopleAlt,
+    MdShare,
 } from "react-icons/md";
 import { RiToolsFill, RiToolsLine } from "react-icons/ri";
 import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
@@ -1059,6 +1060,12 @@ function FooterMeta({ onAchievements }: { onAchievements: () => void }) {
                     <span><span className="font-bold tabular-nums text-on-surface">{count}/{ACHIEVEMENT_TOTAL}</span> easter eggs found</span>
                     {/* A chevron, so it reads as something to open (the list, with a hint for each) */}
                     <MdChevronRight size={18} className="-ml-1 transition-transform duration-300 group-hover/eggs:translate-x-0.5" aria-hidden />
+                </button>
+            )}
+            {/* Still hunting: the progress card, a plain link beside the count (the trophy card button takes over at the end) */}
+            {!done && count > 0 && (
+                <button type="button" onClick={openShareCard} data-share-card-link className={`${link} text-primary`}>
+                    <MdShare size={17} aria-hidden /> Share my card
                 </button>
             )}
             {(total || top.length > 0) && (

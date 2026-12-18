@@ -80,14 +80,17 @@ export default function AchievementsPanel({ onHide }: { onHide: () => void }) {
                             />
                         ))}
                     </div>
-                    {count === ACHIEVEMENT_TOTAL && (
+                    {/* The share card: a progress card while hunting, the gold master edition once all are found */}
+                    {count > 0 && (
                         <button
                             type="button"
                             data-share-card
                             onClick={openShareCard}
-                            className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-primary text-[13.5px] font-bold text-on-primary hover:brightness-110"
+                            className={`mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full text-[13.5px] font-bold hover:brightness-110 ${
+                                count === ACHIEVEMENT_TOTAL ? "bg-primary text-on-primary" : "bg-primary-container text-on-primary-container"
+                            }`}
                         >
-                            <MdShare size={16} aria-hidden /> Get your trophy card
+                            <MdShare size={16} aria-hidden /> {count === ACHIEVEMENT_TOTAL ? "Get your trophy card" : "Share your progress card"}
                         </button>
                     )}
                     <div className="mt-3 flex items-center justify-between gap-2">

@@ -5,6 +5,7 @@ import { FILES } from "../files.tsx";
 import { type AppId, APPS } from "../apps.ts";
 import { startMergeConflict } from "../mergeConflict.ts";
 import { ACHIEVEMENT_TOTAL, achievementLines, unlock, unlockedCount } from "../../utils/achievements.ts";
+import { openShareCard } from "../../utils/shareCard.ts";
 
 interface TerminalProps {
     onOpen: (fileId: string) => void;
@@ -43,6 +44,7 @@ const HELP = `Available commands:
   feedback          Tell me what you think of this site
   intro             Replay the loading screen
   achievements      Easter eggs found so far
+  achievements share  A card of your easter eggs to post
   ./gradlew build   Build the app
   run [app]         Build and launch an app: run app, run easy-kitchen
   clear             Clear the terminal
@@ -269,8 +271,14 @@ export default function Terminal({ onOpen, onRun, onBuild, onSearch, onFeedback,
                 return "clear";
             case "achievements":
             case "trophies": {
+                const found = unlockedCount();
+                if (arg === "share" || arg === "card") {
+                    if (!found) return [out("Nothing to share yet: find an easter egg first.", "err")];
+                    openShareCard();
+                    return [out(found === ACHIEVEMENT_TOTAL ? "Opening your trophy card (master edition)…" : "Opening your progress card…", "ok")];
+                }
                 const lines = achievementLines().map((l) => `${l.done ? "✓" : "🔒"} ${l.title.padEnd(26)} ${l.text}`);
-                return [out(`${unlockedCount()}/${ACHIEVEMENT_TOTAL} easter eggs found\n`, "ok"), out(lines.join("\n")), out("\nThe Achievements tool window (right stripe) has them too.", "dim")];
+                return [out(`${unlockedCount()}/${ACHIEVEMENT_TOTAL} easter eggs found\n`, "ok"), out(lines.join("\n")), out(`\nThe Achievements tool window (right stripe) has them too.${found ? " Run `achievements share` to get a card to post." : ""}`, "dim")];
             }
             // ---- Easter eggs (left out of HELP on purpose) ----
             case "sudo":

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FaLinkedin } from "react-icons/fa";
-import { MdCheck, MdClose, MdContentCopy, MdDarkMode, MdDownload, MdEmojiEvents, MdLightMode, MdShare } from "react-icons/md";
+import { MdCheck, MdClose, MdContentCopy, MdDarkMode, MdDownload, MdEgg, MdEmojiEvents, MdLightMode, MdShare } from "react-icons/md";
 import { ShapeIcon } from "../ide/phone/shapes.tsx";
-import { ACHIEVEMENTS, useAchievements } from "../utils/achievements.ts";
+import { ACHIEVEMENTS, type AchievementId, unlockedCount, useAchievements } from "../utils/achievements.ts";
 import { about } from "../utils/content.ts";
 import { LINKEDIN_POST_URL } from "../utils/consts.ts";
 import { drawShareCard, readScheme, shareCaption } from "../utils/shareCard.ts";
@@ -19,7 +19,8 @@ const stored = (key: string) => {
 };
 
 /**
- * "You found them all": a card to post (a LinkedIn comment, say). It is drawn on a canvas (utils/shareCard.ts) in the site's
+ * A card of the easter eggs found, to post (as a comment on the LinkedIn post): a progress card while hunting, the master
+ * edition once all are found. It is drawn on a canvas (utils/shareCard.ts) in the site's
  * dark or light scheme, with the visitor's name if they give one, and can be downloaded, copied as an image or shared.
  */
 export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
@@ -32,6 +33,8 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
     const iconBox = useRef<HTMLDivElement>(null);
     const trophyBox = useRef<HTMLSpanElement>(null);
     const first = useRef<HTMLButtonElement>(null);
+    const found = unlockedCount(unlocked);
+    const master = found === ACHIEVEMENTS.length;
 
     useEffect(() => {
         first.current?.focus();
@@ -47,13 +50,13 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
         const timer = window.setTimeout(async () => {
             const probe = probes.current[scheme];
             const svgs = [...(iconBox.current?.querySelectorAll("svg") ?? [])].map((s) => s.outerHTML);
-            const trophy = trophyBox.current?.querySelector("svg")?.outerHTML;
+            const trophy = trophyBox.current?.querySelector(master ? "[data-trophy] svg" : "[data-egg] svg")?.outerHTML;
             if (!probe || !trophy) return;
             const blob = await drawShareCard({
                 scheme: readScheme(probe),
                 name,
                 trophy,
-                icons: ACHIEVEMENTS.map((a, i) => ({ svg: svgs[i], shape: a.shape })),
+                icons: ACHIEVEMENTS.map((a, i) => ({ svg: svgs[i], shape: a.shape, found: unlocked[a.id as AchievementId] !== undefined })),
                 times: Object.values(unlocked).filter((t): t is number => typeof t === "number"),
             });
             if (cancelled) return;
@@ -65,7 +68,7 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
             window.clearTimeout(timer);
             if (url) URL.revokeObjectURL(url);
         };
-    }, [scheme, name, unlocked]);
+    }, [scheme, name, unlocked, master]);
 
     useEffect(() => {
         try {
@@ -79,7 +82,8 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
         setDone(what);
         window.setTimeout(() => setDone((d) => (d === what ? null : d)), 1800);
     };
-    const file = card && new File([card.blob], "kvrae-all-easter-eggs.png", { type: "image/png" });
+    const fileName = master ? "kvrae-all-easter-eggs.png" : `kvrae-easter-eggs-${found}-of-${ACHIEVEMENTS.length}.png`;
+    const file = card && new File([card.blob], fileName, { type: "image/png" });
     const canShare = !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
     const canCopy = typeof ClipboardItem !== "undefined" && !!navigator.clipboard?.write;
 
@@ -94,7 +98,7 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
     };
     const copyCaption = async () => {
         try {
-            await navigator.clipboard.writeText(shareCaption());
+            await navigator.clipboard.writeText(shareCaption(found));
             flash("caption");
         } catch {
             /* no clipboard */
@@ -103,7 +107,7 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
     const share = async () => {
         if (!file) return;
         try {
-            await navigator.share({ files: [file], text: shareCaption() });
+            await navigator.share({ files: [file], text: shareCaption(found) });
         } catch {
             /* cancelled */
         }
@@ -116,7 +120,7 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
             <div hidden aria-hidden>
                 <div className="m3-dark" ref={(el) => { probes.current.dark = el; }} />
                 <div className="m3-light" ref={(el) => { probes.current.light = el; }} />
-                <span ref={trophyBox}><MdEmojiEvents /></span>
+                <span ref={trophyBox}><span data-trophy><MdEmojiEvents /></span><span data-egg><MdEgg /></span></span>
                 <div ref={iconBox}>{ACHIEVEMENTS.map((a) => <a.icon key={a.id} />)}</div>
             </div>
             <div
@@ -133,17 +137,19 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
                 {/* Preview */}
                 <div className="relative aspect-square w-full overflow-hidden rounded-[24px] bg-surface-container">
                     {card ? (
-                        <img src={card.url} alt={`Share card: all ${ACHIEVEMENTS.length} easter eggs found on ${about.fullName.trim()}'s portfolio`} className="h-full w-full" />
+                        <img src={card.url} alt={`Share card: ${master ? "all" : `${found} of`} ${ACHIEVEMENTS.length} easter eggs found on ${about.fullName.trim()}'s portfolio`} className="h-full w-full" />
                     ) : (
                         <span className="absolute inset-0 grid place-items-center text-on-surface-variant">Drawing your card…</span>
                     )}
                 </div>
 
                 <div className="flex min-w-0 flex-col">
-                    <ShapeIcon icon={MdEmojiEvents} shape="cookie9" tone="primary" size={56} />
-                    <h2 id="share-card-title" className="mt-3 pr-8 text-[28px] font-bold leading-9 tracking-tight">Your trophy card</h2>
+                    <ShapeIcon icon={master ? MdEmojiEvents : MdEgg} shape="cookie9" tone="primary" size={56} />
+                    <h2 id="share-card-title" className="mt-3 pr-8 text-[28px] font-bold leading-9 tracking-tight">{master ? "Your trophy card" : "Your easter egg card"}</h2>
                     <p className="mt-1 text-[15px] leading-6 text-on-surface-variant">
-                        You found all {ACHIEVEMENTS.length}. Post the card as a comment on my LinkedIn post and show off a little, you earned it.
+                        {master
+                            ? <>You found all {ACHIEVEMENTS.length}: this is the master edition. Post it as a comment on my LinkedIn post and show off a little, you earned it.</>
+                            : <>You found {found} of {ACHIEVEMENTS.length}. Post your card as a comment on my LinkedIn post and challenge others to beat it. Find all {ACHIEVEMENTS.length} to unlock the gold master edition.</>}
                     </p>
 
                     <label className="mt-5 block">
@@ -177,7 +183,7 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
 
                     <div className="mt-auto flex flex-wrap gap-2 pt-6">
                         {card && (
-                            <a href={card.url} download="kvrae-all-easter-eggs.png" className={`${filled} bg-primary text-on-primary`}>
+                            <a href={card.url} download={fileName} className={`${filled} bg-primary text-on-primary`}>
                                 <MdDownload size={19} /> Download
                             </a>
                         )}
