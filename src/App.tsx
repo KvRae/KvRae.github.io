@@ -37,6 +37,8 @@ import { clockTime, markLateNightGreeted, shouldGreetLateNight } from "./utils/l
 import { trackView } from "./utils/analytics.ts";
 import { unlock } from "./utils/achievements.ts";
 import AchievementToast from "./components/AchievementToast.tsx";
+import BigScreenNotice from "./components/BigScreenNotice.tsx";
+import { shouldShowBigScreenNotice } from "./utils/bigScreen.ts";
 import AchievementsPanel from "./ide/ui/AchievementsPanel.tsx";
 import { MdDevices, MdEmojiEvents } from "react-icons/md";
 
@@ -132,6 +134,8 @@ export default function App() {
     const [view, setView] = useState<ViewChoice>(initialView);
     const [welcomeOpen, setWelcomeOpen] = useState(() => !booting && needsWelcome);
     const [tipsOpen, setTipsOpen] = useState(() => !booting && !welcomeOpen && !missing && view === "ide" && shouldShowTips());
+    // Phones and tablets: "better on a computer", once per session after the splash (tips and the birthday wait for it)
+    const [bigScreen, setBigScreen] = useState(shouldShowBigScreenNotice);
     const [searchOpen, setSearchOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
     const openFeedback = useCallback(() => setFeedbackOpen(true), []);
@@ -638,7 +642,7 @@ export default function App() {
     // The screensaver waits for a quiet IDE: nothing covering it, no dialog, no build
     const screensaverOn =
         view === "ide" && !booting && !covered && !closing && !rewinding && !viewSwap && !searchOpen && !tipsOpen && !welcomeOpen &&
-        !feedbackOpen && !missing && !fridayRun && !birthday && !chasing && status !== "building";
+        !feedbackOpen && !missing && !fridayRun && !birthday && !bigScreen && !chasing && status !== "building";
     // What the picture-in-picture window shows: the portfolio on the screen it was on, another app on its launch file
     const pipFile =
         runningApp === DEFAULT_APP.id ? FILE_BY_ID[activeId && isPortfolioScreen(activeId) ? activeId : "about"] : runningApp ? FILE_BY_ID[APP_BY_ID[runningApp].launchFile] : null;
@@ -885,7 +889,7 @@ export default function App() {
             )}
 
             {searchOpen && <SearchEverywhere onOpen={navigate} onClose={() => setSearchOpen(false)} />}
-            {tipsOpen && (
+            {tipsOpen && !(bigScreen && !booting && !welcomeOpen && !missing) && (
                 <TipsDialog
                     onClose={closeTips}
                     onReveal={(what) => {
@@ -952,7 +956,13 @@ export default function App() {
             <AchievementToast onContact={contact} />
             {toast && <EggToast key={toast.id} message={toast.text} onDone={() => setToast(null)} />}
             {chasing && <CatChase onDone={() => setChasing(false)} />}
-            {birthday && !booting && !missing && !welcomeOpen && (
+            {bigScreen && !booting && !missing && !welcomeOpen && (
+                <BigScreenNotice
+                    theme={view === "overview" && localStorage.getItem("kvrae-overview-theme") === "light" ? "light" : "dark"}
+                    onClose={() => setBigScreen(false)}
+                />
+            )}
+            {birthday && !bigScreen && !booting && !missing && !welcomeOpen && (
                 <BirthdayScreen
                     onClose={closeBirthday}
                     onWish={() => {

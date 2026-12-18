@@ -4,6 +4,7 @@ import { MdCheck, MdClose, MdContentCopy, MdDarkMode, MdDownload, MdEmojiEvents,
 import { ShapeIcon } from "../ide/phone/shapes.tsx";
 import { ACHIEVEMENTS, useAchievements } from "../utils/achievements.ts";
 import { about } from "../utils/content.ts";
+import { LINKEDIN_POST_URL } from "../utils/consts.ts";
 import { drawShareCard, readScheme, shareCaption } from "../utils/shareCard.ts";
 
 const NAME_KEY = "kvrae-share-name";
@@ -142,7 +143,7 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
                     <ShapeIcon icon={MdEmojiEvents} shape="cookie9" tone="primary" size={56} />
                     <h2 id="share-card-title" className="mt-3 pr-8 text-[28px] font-bold leading-9 tracking-tight">Your trophy card</h2>
                     <p className="mt-1 text-[15px] leading-6 text-on-surface-variant">
-                        You found all {ACHIEVEMENTS.length}. Post the card as a comment on LinkedIn and show off a little, you earned it.
+                        You found all {ACHIEVEMENTS.length}. Post the card as a comment on my LinkedIn post and show off a little, you earned it.
                     </p>
 
                     <label className="mt-5 block">
@@ -195,8 +196,8 @@ export default function ShareCardDialog({ onClose }: { onClose: () => void }) {
                         <button type="button" onClick={copyCaption} className={`${filled} border border-outline text-on-surface`}>
                             {done === "caption" ? <MdCheck size={18} /> : <MdContentCopy size={17} />} {done === "caption" ? "Caption copied" : "Copy caption"}
                         </button>
-                        <a href={about.socials.linkedin} target="_blank" rel="noopener noreferrer" className={`${filled} text-primary hover:bg-primary/10`}>
-                            <FaLinkedin size={17} /> Open LinkedIn
+                        <a href={LINKEDIN_POST_URL} target="_blank" rel="noopener noreferrer" className={`${filled} text-primary hover:bg-primary/10`}>
+                            <FaLinkedin size={17} /> Comment on the post
                         </a>
                     </div>
                 </div>

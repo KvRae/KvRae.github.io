@@ -198,7 +198,7 @@ export default function AchievementCelebration({ onClose, onShare, onContact }: 
                         </button>
                     </div>
                     <p className="ach-fx-rise mt-3 text-[13px] text-on-surface-variant" style={{ "--t": "2.7s" } as CSSProperties}>
-                        An image to post in the comments on LinkedIn. Show off a little, you earned it.
+                        An image to post in the comments of my LinkedIn post. Show off a little, you earned it.
                     </p>
                 </div>
             </div>
