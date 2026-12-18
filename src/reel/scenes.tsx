@@ -58,7 +58,7 @@ interface SceneDef {
 /* ---------- Pieces ---------- */
 
 /** A decorative shape at (x, y) (its centre), turning with time */
-function Deco({ name, x, y, size, turn = 0, className, style }: { name: ShapeName; x: number; y: number; size: number; turn?: number; className: string; style?: CSSProperties }) {
+export function Deco({ name, x, y, size, turn = 0, className, style }: { name: ShapeName; x: number; y: number; size: number; turn?: number; className: string; style?: CSSProperties }) {
     return (
         <div className="absolute" style={{ left: x - size / 2, top: y - size / 2, width: size, height: size, ...style }}>
             <Shape name={name} className={`h-full w-full ${className}`} style={{ transform: `rotate(${turn}deg)` }} />
@@ -69,7 +69,7 @@ function Deco({ name, x, y, size, turn = 0, className, style }: { name: ShapeNam
 const OUTLINES = Object.fromEntries((["cookie9", "cookie4", "flower", "sunny", "squircle"] as ShapeName[]).map((n) => [n, shapePath(n)])) as Record<ShapeName, string>;
 
 /** An outlined shape (M3 Expressive outline style) */
-function DecoOutline({ name, x, y, size, turn = 0, className, style }: { name: ShapeName; x: number; y: number; size: number; turn?: number; className: string; style?: CSSProperties }) {
+export function DecoOutline({ name, x, y, size, turn = 0, className, style }: { name: ShapeName; x: number; y: number; size: number; turn?: number; className: string; style?: CSSProperties }) {
     return (
         <svg viewBox="-4 -4 208 208" className={`absolute ${className}`} style={{ left: x - size / 2, top: y - size / 2, width: size, height: size, ...style }} aria-hidden>
             <path d={OUTLINES[name]} fill="none" stroke="currentColor" strokeWidth={3} style={{ transform: `rotate(${turn}deg)`, transformOrigin: "100px 100px" }} />
@@ -78,12 +78,12 @@ function DecoOutline({ name, x, y, size, turn = 0, className, style }: { name: S
 }
 
 /** A picture clipped to an expressive shape */
-function ShapedImage({ src, size, shape = "cookie9", className = "", style }: { src: string; size: number; shape?: ShapeName; className?: string; style?: CSSProperties }) {
+export function ShapedImage({ src, size, shape = "cookie9", className = "", style }: { src: string; size: number; shape?: ShapeName; className?: string; style?: CSSProperties }) {
     return <img src={asset(src)} alt="" draggable={false} className={`object-cover ${className}`} style={{ width: size, height: size, ...clipTo(shape), ...style }} />;
 }
 
 /** Words that rise in one after another */
-function Words({ text, t, at, gap = 0.09, className = "", mark }: { text: string; t: number; at: number; gap?: number; className?: string; mark?: (i: number) => ReactNode }) {
+export function Words({ text, t, at, gap = 0.09, className = "", mark }: { text: string; t: number; at: number; gap?: number; className?: string; mark?: (i: number) => ReactNode }) {
     return (
         <>
             {text.split(" ").map((w, i) => (
@@ -98,7 +98,7 @@ function Words({ text, t, at, gap = 0.09, className = "", mark }: { text: string
 }
 
 /** A pill chip */
-function Chip({ icon: Icon, children, className = "", style }: { icon?: IconType; children: ReactNode; className?: string; style?: CSSProperties }) {
+export function Chip({ icon: Icon, children, className = "", style }: { icon?: IconType; children: ReactNode; className?: string; style?: CSSProperties }) {
     return (
         <span className={`inline-flex items-center gap-3 whitespace-nowrap rounded-full px-7 py-3 text-[30px] font-semibold ${className}`} style={style}>
             {Icon && <Icon size={34} />} {children}

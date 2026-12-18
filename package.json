@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "resume": "node scripts/build-resume.mjs",
     "og": "node scripts/build-og.mjs",
-    "reel": "node scripts/build-reel.mjs"
+    "reel": "node scripts/build-reel.mjs",
+    "teaser": "node scripts/build-teaser.mjs"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
@@ -29,6 +30,7 @@
     "eslint": "^9.35.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
+    "gifenc": "^1.0.3",
     "globals": "^16.4.0",
     "mp4-muxer": "^5.2.2",
     "typescript": "~5.8.3",
