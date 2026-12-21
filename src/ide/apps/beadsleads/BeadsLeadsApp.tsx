@@ -19,7 +19,7 @@ const WIPE_COVER = 300;
 
 /**
  * BeadsLeads 2 (com.kvrae.beadsleads), my Kotlin and Compose game, rebuilt for the emulator: the KVR Lab splash, the
- * menu with its panels (game modes, CPU level, settings, stats, how to play) and the game, against the CPU or a second
+ * menu with its panels (game modes, bot level, settings, stats, how to play) and the game, against the bot or a second
  * player, with drag and drop, the turn counter, hints, undo, pause and the result. Colours, art and sounds are the app's.
  */
 export default function BeadsLeadsApp({ device, launchKey }: { device: Device; launchKey: number }) {

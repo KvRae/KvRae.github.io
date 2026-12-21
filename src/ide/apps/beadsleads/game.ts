@@ -56,18 +56,21 @@ export const ADJ = Array.from({ length: 9 }, (_, p) =>
 /** Still placing: the player has a bead in the tray */
 const placing = (beads: Beads, player: 1 | 2) => beadsOf(player).some((b) => beads[b] === null);
 
-export function canMove(beads: Beads, bead: number, to: number) {
-    if (!isFree(beads, to)) return false;
+/** Fair start: the center is closed to both players' first bead, as in the app (Match.isClosed) */
+export const centerClosed = (beads: Beads, fair: boolean) => fair && beads.filter((p) => p !== null).length < 2;
+
+export function canMove(beads: Beads, bead: number, to: number, fair = false) {
+    if (!isFree(beads, to) || (to === 4 && centerClosed(beads, fair))) return false;
     const from = beads[bead];
     if (placing(beads, owner(bead))) return from === null;
     return from !== null && !!(ADJ[from] & (1 << to));
 }
 
 /** The bead has somewhere to go */
-export const movable = (beads: Beads, bead: number) => Array.from({ length: 9 }, (_, p) => p).some((p) => canMove(beads, bead, p));
+export const movable = (beads: Beads, bead: number, fair = false) => Array.from({ length: 9 }, (_, p) => p).some((p) => canMove(beads, bead, p, fair));
 
 /** The player has at least one legal move */
-export const hasMoves = (beads: Beads, player: 1 | 2) => beadsOf(player).some((b) => movable(beads, b));
+export const hasMoves = (beads: Beads, player: 1 | 2, fair = false) => beadsOf(player).some((b) => movable(beads, b, fair));
 
 export const apply = (beads: Beads, bead: number, to: number): Beads => beads.map((p, i) => (i === bead ? to : p));
 
@@ -182,27 +185,30 @@ interface Option {
 }
 
 /** A player's moves, each scored with the solved table: higher is better for that player */
-function options(beads: Beads, seen: Record<number, number>, player: 1 | 2 = 2): Option[] {
+function options(beads: Beads, seen: Record<number, number>, player: 1 | 2 = 2, fair = false): Option[] {
     const val = table();
     const other = player === 1 ? 2 : 1;
     const op = maskOf(beads, other);
     const own = beadsOf(player);
     // Tray beads are all alike: try one of them
     const trayBead = own.find((b) => beads[b] === null);
+    // With a fair start the table doesn't know the center is closed to the reply, so the very first bead is a draw
+    // anywhere it may go (the app scores it 0 too)
+    const opening = fair && beads.every((p) => p === null);
     const list: Option[] = [];
     for (const b of own) {
         if (beads[b] === null && b !== trayBead) continue;
         for (let to = 0; to < 9; to++) {
-            if (!canMove(beads, b, to)) continue;
+            if (!canMove(beads, b, to, fair)) continue;
             const after = apply(beads, b, to);
             const next = maskOf(after, player);
             const v = val[op | (next << 9)]; // the opponent's view of the next position
             const wins = hasLine(next);
             // Win fast, lose slow; among draws, set traps (threats) and take the centre
-            let score = wins ? 10000 : v < 0 ? 5000 + v * 10 : v > 0 ? -5000 + v * 10 : threats(next, op) * 40 + (to === 4 ? 15 : 0) + Math.random() * 10;
+            let score = opening ? Math.random() * 10 : wins ? 10000 : v < 0 ? 5000 + v * 10 : v > 0 ? -5000 + v * 10 : threats(next, op) * 40 + (to === 4 ? 15 : 0) + Math.random() * 10;
             // Don't walk into a repeated position when something else is as good
             if (seen[positionKey(after, other)]) score -= 25;
-            list.push({ move: [b, to], score, wins, blunder: !wins && v === 1 });
+            list.push({ move: [b, to], score, wins, blunder: !opening && !wins && v === 1 });
         }
     }
     return list;
@@ -213,8 +219,8 @@ function options(beads: Beads, seen: Record<number, number>, player: 1 | 2 = 2):
  * among drawing moves sets traps. Normal plays like hard a third of the time and otherwise picks any move that
  * doesn't lose at once. Easy finishes its lines and often (not always) blocks yours.
  */
-export function cpuMove(beads: Beads, level: Level, seen: Record<number, number> = {}): [number, number] {
-    const list = options(beads, seen);
+export function cpuMove(beads: Beads, level: Level, seen: Record<number, number> = {}, fair = false): [number, number] {
+    const list = options(beads, seen, 2, fair);
     const best = list.reduce((a, b) => (b.score > a.score ? b : a));
     if (level === "hard") return best.move;
     const win = list.find((o) => o.wins);
@@ -228,8 +234,8 @@ export function cpuMove(beads: Beads, level: Level, seen: Record<number, number>
 }
 
 /** The best move for a player: what HARD plays, and what the hint button shows */
-export const bestMove = (beads: Beads, player: 1 | 2, seen: Record<number, number> = {}): [number, number] =>
-    options(beads, seen, player).reduce((a, b) => (b.score > a.score ? b : a)).move;
+export const bestMove = (beads: Beads, player: 1 | 2, seen: Record<number, number> = {}, fair = false): [number, number] =>
+    options(beads, seen, player, fair).reduce((a, b) => (b.score > a.score ? b : a)).move;
 
 /** Who wins the starting position with perfect play (1, 2 or 0 for a draw), and in how many plies */
 export function verdict(beads: Beads, turn: 1 | 2) {
@@ -238,7 +244,7 @@ export function verdict(beads: Beads, turn: 1 | 2) {
 }
 
 /** Any legal move for a player, picked at random: played for them when their move timer runs out */
-export function randomMove(beads: Beads, player: 1 | 2): [number, number] {
-    const list = beadsOf(player).flatMap((b) => Array.from({ length: 9 }, (_, to) => (canMove(beads, b, to) ? [[b, to] as [number, number]] : [])).flat());
+export function randomMove(beads: Beads, player: 1 | 2, fair = false): [number, number] {
+    const list = beadsOf(player).flatMap((b) => Array.from({ length: 9 }, (_, to) => (canMove(beads, b, to, fair) ? [[b, to] as [number, number]] : [])).flat());
     return pick(list);
 }

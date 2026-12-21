@@ -127,7 +127,7 @@ export function BeadDot({ player, size, className = "", style }: { player: 1 | 2
     return <span aria-hidden className={`bl-bead block shrink-0 ${className}`} style={{ width: size, height: size, "--bead": `var(--bl-p${player})`, ...style } as CSSProperties} />;
 }
 
-/** CPU level as dots: one filled per step */
+/** Bot level as dots: one filled per step */
 export function LevelDots({ level }: { level: Level }) {
     const n = LEVELS.indexOf(level);
     return (
