@@ -1,9 +1,9 @@
 import { type CSSProperties, Fragment, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { IconType } from "react-icons";
-import { MdHome, MdLightbulb, MdPause, MdPlayArrow, MdReplay, MdUndo, MdVolumeOff, MdVolumeUp } from "react-icons/md";
+import { MdBalance, MdHome, MdLightbulb, MdPause, MdPlayArrow, MdReplay, MdUndo, MdVolumeOff, MdVolumeUp } from "react-icons/md";
 import { screenScale } from "../../../utils/screenScale.ts";
 import { Backdrop, BeadDot, Btn, LevelDots, Note, Panel, RoundBtn, type Tone } from "./components.tsx";
-import { apply, bestMove, canMove, cpuMove, EMPTY, hasMoves, LEVELS, movable, nearestPoint, owner, pointXY, positionKey, randomMove, verdict, winningLine } from "./game.ts";
+import { apply, bestMove, canMove, centerClosed, cpuMove, EMPTY, hasMoves, LEVELS, movable, nearestPoint, owner, pointXY, positionKey, randomMove, verdict, winningLine } from "./game.ts";
 import { useSize } from "./hooks.ts";
 import { BoardArt } from "./scenery.tsx";
 import { BACKGROUNDS, BOARDS, type BlState, firstPlayer, HINTS, type Match, newMatch, saveSettings, saveStats, TIMERS, UNDO_EVERY, useBl } from "./state.ts";
@@ -69,7 +69,7 @@ function commit(s: BlState, bead: number, to: number): BlState {
     const turn = owner(bead) === 1 ? 2 : 1;
     const key = positionKey(beads, turn);
     const seen = { ...m.seen, [key]: (m.seen[key] ?? 0) + 1 };
-    const blocked = !winningLine(beads, owner(bead)) && !hasMoves(beads, turn);
+    const blocked = !winningLine(beads, owner(bead)) && !hasMoves(beads, turn, m.fair);
     const winner = winningLine(beads, owner(bead)) || blocked ? owner(bead) : 0;
     const draw = !winner && seen[key] >= 3;
     const past = [...m.past, { beads: m.beads, turn: m.turn, moves: m.moves, seen: m.seen, last: m.last }];
@@ -224,6 +224,7 @@ export default function GameScreen() {
     const done = !!m.winner || m.draw;
     const live = !done && !m.paused;
     const mayMove = (bead: number) => live && (m.turn === null || m.turn === owner(bead)) && !(cpu && owner(bead) === 2);
+    const fits = (bead: number, to: number) => canMove(m.beads, bead, to, m.fair);
 
     // Solve the game while you think about your first move, so the CPU answers at once
     useEffect(() => {
@@ -240,7 +241,7 @@ export default function GameScreen() {
             update((s) => {
                 const cur = s.match;
                 if (cur.turn !== 2 || cur.winner || cur.draw || cur.paused) return s;
-                const [bead, to] = cpuMove(cur.beads, cur.level, cur.seen);
+                const [bead, to] = cpuMove(cur.beads, cur.level, cur.seen, cur.fair);
                 return commit(s, bead, to);
             });
             play("drop");
@@ -279,7 +280,7 @@ export default function GameScreen() {
             update((s) => {
                 const cur = s.match;
                 if (cur.moves !== moves || cur.turn !== turn || cur.winner || cur.draw || cur.paused) return s;
-                const [bead, to] = randomMove(cur.beads, turn ?? (Math.random() < 0.5 ? 1 : 2));
+                const [bead, to] = randomMove(cur.beads, turn ?? (Math.random() < 0.5 ? 1 : 2), cur.fair);
                 return commit(s, bead, to);
             });
             play("time-up");
@@ -298,8 +299,9 @@ export default function GameScreen() {
 
     const move = (bead: number, to: number | null) => {
         setSelected(null);
-        if (to === null || !canMove(m.beads, bead, to)) {
+        if (to === null || !fits(bead, to)) {
             play("fail");
+            if (to === 4 && centerClosed(m.beads, m.fair)) setNotice({ text: S.fairStartNotice, key: Date.now() });
             setBounce({ bead, key: Date.now() });
             return;
         }
@@ -321,13 +323,13 @@ export default function GameScreen() {
     };
     const targetAt = (bead: number, x: number, y: number) => {
         const p = nearestPoint((x - g.left) / g.board, (y - g.top) / g.board);
-        return p !== null && canMove(m.beads, bead, p) ? p : null;
+        return p !== null && fits(bead, p) ? p : null;
     };
 
     const onDown = (bead: number) => (e: ReactPointerEvent<HTMLButtonElement>) => {
         if (!mayMove(bead) || e.button !== 0) return;
         e.stopPropagation();
-        if (!movable(m.beads, bead)) {
+        if (!movable(m.beads, bead, m.fair)) {
             play("fail");
             setSelected(null);
             setBounce({ bead, key: Date.now() });
@@ -360,7 +362,7 @@ export default function GameScreen() {
 
     const restart = () => {
         setSelected(null);
-        update((s) => ({ ...s, match: newMatch(s.match.mode, s.match.level, firstPlayer(s.match.mode, s.settings, s.match.first)) }));
+        update((s) => ({ ...s, match: newMatch(s.match.mode, s.match.level, firstPlayer(s.match.mode, s.settings, s.match.first), s.settings.fairStart) }));
     };
     const pause = (paused: boolean) => update((s) => ({ ...s, match: { ...s.match, paused } }));
 
@@ -369,7 +371,7 @@ export default function GameScreen() {
     const hintWait = turnsUntil(m, m.hintReadyAt);
     const canHint = live && m.turn === 1 && hintWait === 0;
     const showHint = () => {
-        if (canHint) update((s) => ({ ...s, match: { ...s.match, hint: bestMove(s.match.beads, 1, s.match.seen), hintReadyAt: s.match.moves + 2 * hintEvery } }));
+        if (canHint) update((s) => ({ ...s, match: { ...s.match, hint: bestMove(s.match.beads, 1, s.match.seen, s.match.fair), hintReadyAt: s.match.moves + 2 * hintEvery } }));
     };
     const undoWait = turnsUntil(m, m.undoReadyAt);
     const canUndo = live && undoWait === 0 && undoCount(m) > 0;
@@ -404,7 +406,8 @@ export default function GameScreen() {
     const humanWon = !cpu || m.winner === 1;
     // First drop of the game, then each player's first slide once the trays are empty
     const human = m.turn !== null && !(cpu && m.turn === 2);
-    const hint = m.moves === 0 ? S.dragHint : human && (m.moves === 6 || m.moves === 7) ? S.slideHint : null;
+    // With a fair start, the first beads' hint says where they can't go
+    const hint = (human || m.turn === null) && centerClosed(m.beads, m.fair) ? S.fairStartHint : m.moves === 0 ? S.dragHint : human && (m.moves === 6 || m.moves === 7) ? S.slideHint : null;
 
     return (
         <div className="relative h-full select-none">
@@ -463,7 +466,7 @@ export default function GameScreen() {
                             The dot is apart from the ring, so it is never seen large as a point closes. */}
                         {Array.from({ length: 9 }, (_, p) => {
                             const [x, y] = g.point(p);
-                            const target = holding !== null && holding !== undefined && canMove(m.beads, holding, p);
+                            const target = holding !== null && holding !== undefined && fits(holding, p);
                             const hot = drag?.moved && drag.target === p;
                             const hinted = m.hint?.[1] === p;
                             const s = hot ? g.bead * 1.1 : target || hinted ? g.bead * 0.92 : g.bead * 0.3;
@@ -582,6 +585,16 @@ export default function GameScreen() {
             {m.paused && (
                 <div className="bl-bleed absolute inset-x-0 z-30 flex flex-col items-center justify-center-safe overflow-y-auto bg-[rgb(59_35_20/0.45)] px-4 pt-[calc(2rem+var(--phone-inset-top,0px))] pb-[calc(1rem+var(--phone-inset-bottom,0px))] backdrop-blur-[2px]">
                     <Panel title={S.pauseMenu} tone="blue" width={220}>
+                        {/* What fair start means, where it's easy to check mid-game */}
+                        {m.fair && (
+                            <div className="bl-in mb-3 flex w-full items-start gap-2 rounded-2xl bg-[rgb(59_35_20/0.06)] px-3 py-2.5" style={{ "--i": 0 } as CSSProperties}>
+                                <MdBalance aria-hidden size={20} className="mt-0.5 shrink-0 text-on-surface" />
+                                <div className="flex flex-col gap-0.5">
+                                    <span className="font-fredoka text-[13px] font-bold leading-tight text-on-surface">{S.fairStartOn}</span>
+                                    <span className="font-fredoka text-[11.5px] font-medium leading-snug text-on-surface-variant">{S.fairStartNote}</span>
+                                </div>
+                            </div>
+                        )}
                         <div className="flex w-full flex-col gap-3">
                             <Btn i={1} tone="green" icon={MdPlayArrow} onClick={() => pause(false)}>
                                 {S.resume}

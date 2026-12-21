@@ -1,3 +1,4 @@
+import { img } from "./assets.ts";
 import { type CSSProperties, memo, useId } from "react";
 import { BOARD_COLORS, type BoardName, type SceneName, SCENES } from "./colors.ts";
 import { LINES, pointXY } from "./game.ts";
@@ -82,23 +83,12 @@ export const BoardArt = memo(function BoardArt({ name, className = "", style }: 
 
 /** The scene change: a disc with three beads in a line, in the colours being played with */
 export function WipeDisc({ className = "" }: { className?: string }) {
-    const beads = [
-        { x: -7.2, r: 2.3, fill: "var(--bl-p1)" },
-        { x: 7.2, r: 2.3, fill: "var(--bl-p2)" },
-        { x: 0, r: 3.4, fill: "var(--bl-cream)" },
-    ];
+    // The game's logo pops on the disc while it covers the screen, as in the app's transition
     return (
         <svg aria-hidden viewBox="-50 -50 100 100" className={className}>
             <circle r="50" fill="var(--bl-ink)" />
             <circle r="48.8" fill="var(--bl-yellow)" />
-            <path d="M-7.2 0H7.2" stroke="var(--bl-ink)" strokeWidth="1.4" />
-            <path d="M-7.2 0H7.2" stroke="var(--bl-cream)" strokeWidth=".6" />
-            {beads.map(({ x, r, fill }) => (
-                <g key={x}>
-                    <circle cx={x} r={r} fill={fill} stroke="var(--bl-ink)" strokeWidth=".5" />
-                    <circle cx={x - r * 0.32} cy={-r * 0.38} r={r * 0.17} fill="#fff" opacity=".9" />
-                </g>
-            ))}
+            <image href={img("logo.webp")} x="-12" y="-9.5" width="24" height="19" className="bl-wipe-logo" />
         </svg>
     );
 }

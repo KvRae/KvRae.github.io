@@ -44,7 +44,7 @@ export const APPS: RunApp[] = [
         module: "beads-leads",
         pkg: "com.kvrae.beadsleads",
         activity: ".MainActivity",
-        description: "BeadsLeads: my board game, vs. CPU or a friend",
+        description: "BeadsLeads: my board game, vs. the bot or a friend",
         launchFile: projectFile("BeadsLeads"),
         icon: "img/beadsleads/icon.webp",
         previewName: "MainActivity · com.kvrae.beadsleads",

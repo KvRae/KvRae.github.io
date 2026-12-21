@@ -14,6 +14,8 @@ export interface Match {
     mode: "cpu" | "pvp";
     /** CPU level (vs. CPU only) */
     level: Level;
+    /** Fair start, as set when the game began */
+    fair: boolean;
     /** Who made the first move; null with two players, when either may */
     first: 1 | 2 | null;
     beads: Beads;
@@ -58,6 +60,10 @@ export interface Settings {
     starter: number;
     hints: number;
     undo: boolean;
+    /** Neither player's first bead may go in the center */
+    fairStart: boolean;
+    /** Suggest how to play on PLAY, until it's taken or skipped */
+    tutorialOffer: boolean;
 }
 
 export const BEADS = ["classic", "lemon", "berry", "royal"] as const;
@@ -72,7 +78,7 @@ export const HINTS = [0, 3, 5] as const;
 /** The turns from one undo to the next */
 export const UNDO_EVERY = 3;
 
-export const DEFAULTS: Settings = { sound: true, beads: 0, board: 0, background: 0, timer: 2, starter: 0, hints: 1, undo: true };
+export const DEFAULTS: Settings = { sound: true, beads: 0, board: 0, background: 0, timer: 2, starter: 0, hints: 1, undo: true, fairStart: false, tutorialOffer: true };
 
 /** Games against the CPU */
 export interface Stats {
@@ -100,10 +106,11 @@ const STATS_KEY = "kvrae-beadsleads-stats";
 const SETTINGS_KEY = "kvrae-beadsleads-settings";
 
 let games = 0;
-export const newMatch = (mode: Match["mode"], level: Level = "normal", first: Match["first"] = mode === "cpu" ? 1 : null): Match => ({
+export const newMatch = (mode: Match["mode"], level: Level = "normal", first: Match["first"] = mode === "cpu" ? 1 : null, fair = false): Match => ({
     id: ++games,
     mode,
     level,
+    fair,
     first,
     beads: EMPTY,
     turn: first,
@@ -156,7 +163,7 @@ function loadSettings(): Settings {
     const s = read(SETTINGS_KEY) as Partial<Settings> | null;
     const settings = { ...DEFAULTS };
     if (typeof s?.sound === "boolean") settings.sound = s.sound;
-    if (typeof s?.undo === "boolean") settings.undo = s.undo;
+    for (const key of ["undo", "fairStart", "tutorialOffer"] as const) if (typeof s?.[key] === "boolean") settings[key] = s[key];
     for (const key of Object.keys(OPTIONS) as (keyof typeof OPTIONS)[]) {
         const v = s?.[key];
         if (typeof v === "number" && v in OPTIONS[key]) settings[key] = v;

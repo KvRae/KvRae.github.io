@@ -1,5 +1,5 @@
 import { createContext, type CSSProperties, type ReactNode, useContext, useState } from "react";
-import { MdArrowBack, MdBarChart, MdHistory, MdPalette, MdPeople, MdPlayArrow, MdQuestionMark, MdRefresh, MdSettings, MdSmartToy, MdSportsEsports, MdTune } from "react-icons/md";
+import { MdArrowBack, MdBalance, MdBarChart, MdHistory, MdSchool, MdPalette, MdPeople, MdPlayArrow, MdQuestionMark, MdRefresh, MdSettings, MdSmartToy, MdSportsEsports, MdTune } from "react-icons/md";
 import { img, stagger } from "./assets.ts";
 import { boardSwatch, sceneSwatch } from "./colors.ts";
 import { Backdrop, BeadDot, Btn, LevelDots, Note, Panel, RoundBtn } from "./components.tsx";
@@ -222,23 +222,47 @@ const TABS = [
 ] as const;
 
 /** The app's settings in their three tabs; every change is kept at once */
-function SettingsPanel({ onBack }: { onBack: () => void }) {
-    const { state, update, click } = useBl();
-    const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("general");
-    const settings = state.settings;
-    const change = (patch: Partial<Settings>) =>
+/** Changes settings and keeps them */
+function useChange() {
+    const { update } = useBl();
+    return (patch: Partial<Settings>) =>
         update((s) => {
             const next = { ...s.settings, ...patch };
             saveSettings(next);
             return { ...s, settings: next };
         });
+}
+
+/** The fair start switch with what it means: in Settings, and before a game in the modes and the bot level */
+function FairStart({ i }: { i: number }) {
+    const { state } = useBl();
+    const change = useChange();
+    return (
+        <Row i={i} className="flex w-full flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+                <Label className="flex items-center gap-1.5">
+                    <MdBalance aria-hidden size={16} />
+                    {S.fairStart}
+                </Label>
+                <Toggle on={state.settings.fairStart} onChange={(fairStart) => change({ fairStart })} label={S.fairStart} />
+            </div>
+            <p className="font-fredoka text-[11.5px] font-medium leading-snug text-on-surface-variant">{S.fairStartNote}</p>
+        </Row>
+    );
+}
+
+function SettingsPanel({ onBack }: { onBack: () => void }) {
+    const { state, click } = useBl();
+    const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("general");
+    const settings = state.settings;
+    const change = useChange();
     const pick = (i: number, key: "timer" | "starter" | "hints" | "beads" | "board" | "background", label: string, options: readonly string[], swatch?: (i: number) => ReactNode, perRow?: number) => (
         <Row i={i} className="flex flex-col gap-1.5">
             <Label>{label}</Label>
             <Choice value={settings[key]} options={options} onChange={(v) => change({ [key]: v })} label={label} swatch={swatch} perRow={perRow} />
         </Row>
     );
-    const flip = (i: number, key: "sound" | "undo", label: string) => (
+    const flip = (i: number, key: "sound" | "undo" | "tutorialOffer", label: string) => (
         <Row i={i} className="flex items-center justify-between">
             <Label>{label}</Label>
             <Toggle on={settings[key]} onChange={(on) => change({ [key]: on })} label={label} />
@@ -273,7 +297,8 @@ function SettingsPanel({ onBack }: { onBack: () => void }) {
                             <Label>{S.language}</Label>
                             <p className="font-fredoka text-[12px] font-medium leading-snug text-on-surface-variant">{S.languageNote}</p>
                         </Row>
-                        <ResetBtn i={2} label={S.resetSettings} onReset={() => change(DEFAULTS)} />
+                        {flip(2, "tutorialOffer", S.suggestTutorial)}
+                        <ResetBtn i={3} label={S.resetSettings} onReset={() => change(DEFAULTS)} />
                     </>
                 )}
                 {tab === "game" && (
@@ -282,6 +307,7 @@ function SettingsPanel({ onBack }: { onBack: () => void }) {
                         {pick(1, "starter", S.starter, S.starterOptions)}
                         {pick(2, "hints", S.hints, S.hintOptions)}
                         {flip(3, "undo", S.allowUndo)}
+                        <FairStart i={4} />
                     </>
                 )}
                 {tab === "look" && (
@@ -398,13 +424,23 @@ function HowToBoard() {
 
 /** The menu: the logo over a big PLAY, with the less used pages as round buttons, and their cards */
 export function MenuScene() {
-    const { state, set, go } = useBl();
+    const { state, set, go, click } = useBl();
+    const change = useChange();
     const panel = state.menuPanel;
     const open = (menuPanel: typeof panel) => set({ menuPanel });
     const main = () => open("main");
-    const play = (mode: "cpu" | "pvp", level: Level = state.level) => go("game", { match: newMatch(mode, level, firstPlayer(mode, state.settings)), series: NO_SERIES, level });
+    const play = (mode: "cpu" | "pvp", level: Level = state.level) =>
+        go("game", { match: newMatch(mode, level, firstPlayer(mode, state.settings), state.settings.fairStart), series: NO_SERIES, level });
+    // PLAY first suggests how to play, until it's taken or skipped (Settings can turn it back on)
+    const [offer, setOffer] = useState(false);
+    const answer = (panel: "howto" | "modes") => {
+        setOffer(false);
+        change({ tutorialOffer: false });
+        open(panel);
+    };
 
     return (
+        <>
         <Scene key={panel} row={panel === "main"}>
             {panel === "main" && (
                 <>
@@ -415,7 +451,7 @@ export function MenuScene() {
                                 {S.continueGame}
                             </Btn>
                         )}
-                        <Btn i={1} size="lg" tone="green" icon={MdPlayArrow} onClick={() => open("modes")}>
+                        <Btn i={1} size="lg" tone="green" icon={MdPlayArrow} onClick={() => (state.settings.tutorialOffer ? setOffer(true) : open("modes"))}>
                             {S.play}
                         </Btn>
                         <div className="mt-2 flex items-center justify-center gap-4">
@@ -437,7 +473,10 @@ export function MenuScene() {
                             {S.vsPlayer}
                         </Btn>
                     </div>
-                    <Back i={3} onClick={main} />
+                    <div className="mt-3 w-full">
+                        <FairStart i={3} />
+                    </div>
+                    <Back i={4} onClick={main} />
                 </Panel>
             )}
 
@@ -456,7 +495,10 @@ export function MenuScene() {
                             </div>
                         ))}
                     </div>
-                    <Back i={4} onClick={() => open("modes")} />
+                    <div className="mt-3 w-full">
+                        <FairStart i={4} />
+                    </div>
+                    <Back i={5} onClick={() => open("modes")} />
                 </Panel>
             )}
 
@@ -487,5 +529,34 @@ export function MenuScene() {
                 </WidePanel>
             )}
         </Scene>
+
+        {offer && (
+            <div
+                className="bl-bleed absolute inset-x-0 z-30 flex flex-col items-center justify-center-safe overflow-y-auto bg-[rgb(59_35_20/0.45)] px-4 pt-[calc(2rem+var(--phone-inset-top,0px))] pb-[calc(1rem+var(--phone-inset-bottom,0px))] backdrop-blur-[2px]"
+                onClick={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    click();
+                    setOffer(false);
+                }}
+            >
+                <Panel title={S.offerTitle} tone="yellow" width={236}>
+                    <Note i={0} className="mb-3 text-[12.5px]! text-on-surface!">
+                        {S.offerText}
+                    </Note>
+                    <div className="flex w-full flex-col gap-3">
+                        <Btn i={1} tone="green" icon={MdSchool} onClick={() => answer("howto")}>
+                            {S.offerLearn}
+                        </Btn>
+                        <Btn i={2} tone="cream" size="sm" icon={MdPlayArrow} onClick={() => answer("modes")}>
+                            {S.offerSkip}
+                        </Btn>
+                    </div>
+                    <Note i={3} className="mt-2.5">
+                        {S.offerNote}
+                    </Note>
+                </Panel>
+            </div>
+        )}
+        </>
     );
 }
