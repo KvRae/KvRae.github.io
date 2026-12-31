@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&family=Poppins:wght@400;500;600;700;800&family=El+Messiri:wght@400..700&family=Almarai:wght@300;400;700&family=Fredoka:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Fira+Code:wght@400..600&family=Roboto+Flex:opsz,wght@8..144,300..800&family=Poppins:wght@400;500;600;700;800&family=El+Messiri:wght@400..700&family=Almarai:wght@300;400;700&family=Fredoka:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=Readex+Pro:wght@400;600&family=Amiri+Quran&display=swap");
 @import "tailwindcss";
 
 /* Phone screens narrower than 240px (the foldable's cover screen): tighter navigation, stacked buttons, smaller indents */
@@ -41,6 +41,9 @@
     --font-fraunces: "Fraunces", Georgia, serif;
     /* BeadsLeads' typeface (Fredoka), only inside that app's screens */
     --font-fredoka: "Fredoka", system-ui, sans-serif;
+    /* Hisn Al-Basar's typefaces: Readex Pro, and Amiri Quran for verses and prayers. Only inside that app's screens. */
+    --font-readex: "Readex Pro", system-ui, sans-serif;
+    --font-amiri-quran: "Amiri Quran", "Amiri", serif;
 
     --color-surface: #111112;
     --color-surface-container-low: #161618;
@@ -897,6 +900,57 @@ html[data-covered] body *:not(.splash-root, .splash-root *) {
     --color-error: #ffb4ab;
     color-scheme: dark;
 }
+
+/* Hisn Al-Basar's color schemes (ui/theme/Color.kt) */
+.hsn-light {
+    --color-primary: #0e6469;
+    --color-on-primary: #ffffff;
+    --color-primary-container: #e3f0f0;
+    --color-on-primary-container: #10262a;
+    --color-surface: #ffffff;
+    --color-surface-container: #eef4f4;
+    --color-on-surface: #10262a;
+    --color-on-surface-variant: #4a6165;
+    --color-outline: #d5dfe0;
+    --color-error: #a2361a;
+    --color-error-container: #fdeae2;
+    --color-on-error-container: #10262a;
+    color-scheme: light;
+}
+.hsn-dark {
+    --color-primary: #8ad3d6;
+    --color-on-primary: #0b1f23;
+    --color-primary-container: #1c4a50;
+    --color-on-primary-container: #e6f0f0;
+    --color-surface: #0b1f23;
+    --color-surface-container: #15353a;
+    --color-on-surface: #e6f0f0;
+    --color-on-surface-variant: #a9c0c3;
+    --color-outline: #2e5056;
+    --color-error: #ffb4a0;
+    --color-error-container: #5a2415;
+    --color-on-error-container: #ffd9cc;
+    color-scheme: dark;
+}
+/* Pages on the deep ground: the bars are deep too. On Home, the status bar and the bottom bar. */
+.phone-screen.hsn-deep { background: #0f2e33; }
+.hsn-deep > div:first-child, .hsn-deep > div:nth-child(3), .hsn-main > div:first-child { background: #0f2e33; color: #fff; }
+.hsn-main:has(.hsn-battlements) > div:nth-child(3) { background: #0f2e33; }
+.hsn-deep > div:nth-child(3) > div:last-child > span, .hsn-main:has(.hsn-battlements) > div:nth-child(3) > div:last-child > span { background: rgb(255 255 255 / 0.6); }
+/* A faint wall of eight-pointed stars */
+.hsn-tiles { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23fff' stroke-opacity='.05'%3E%3Cpath d='M22 6l5 5h7v7l5 4-5 5v7h-7l-5 5-5-5h-7v-7l-5-5 5-4v-7h7zM0 0l6 6M44 0l-6 6M0 44l6-6M44 44l-6-6'/%3E%3C/svg%3E"); }
+/* Battlements along the top of the bottom bar */
+.hsn-battlements::before { content: ""; position: absolute; inset: -5px 0 auto; height: 5px; background: repeating-linear-gradient(90deg, #0f2e33 0 10px, transparent 10px 20px); }
+.hsn-lantern { transform-origin: top; animation: hsn-swing 5s ease-in-out infinite alternate; }
+@keyframes hsn-swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.hsn-rise { animation: hsn-rise 420ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes hsn-rise { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.hsn-breathe { animation: hsn-breathe 7s ease-in-out infinite; }
+@keyframes hsn-breathe { 50% { transform: scale(1.06); } }
+/* "New" on a project: one short shine every few seconds */
+.new-badge { background-image: linear-gradient(100deg, transparent 40%, rgb(255 255 255 / 0.55) 50%, transparent 60%); background-size: 250% 100%; background-position: 130% 0; background-repeat: no-repeat; animation: new-shine 5s ease-in-out infinite; }
+@keyframes new-shine { 0%, 70% { background-position: 130% 0; } 90%, 100% { background-position: -60% 0; } }
+@media (prefers-reduced-motion: reduce) { .hsn-lantern, .hsn-breathe, .hsn-rise, .new-badge { animation: none; } }
 
 /* Slikoo (ui/theme/Color.kt + Theme.kt): light only; roles the app leaves unset keep the Material 3 baseline */
 .slk-light {

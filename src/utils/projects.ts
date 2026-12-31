@@ -23,6 +23,10 @@ export interface Project {
     storeNote?: string;
     /** Where to get the Android app itself, for an app that isn't (or not yet) on a store */
     download?: string;
+    /** Released lately: a "New" badge */
+    isNew?: boolean;
+    /** The store that will have it next, e.g. "Huawei AppGallery". Replace it with `playstore` once it is there. */
+    comingSoon?: string;
 }
 
 export const projects = projectsData as Project[];

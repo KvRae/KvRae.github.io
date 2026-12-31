@@ -2,7 +2,7 @@ import { projects } from "../utils/projects.ts";
 import { pascal } from "./tokens.ts";
 
 /** Run configurations: the apps the emulator can run, picked next to Run in the toolbar. */
-export type AppId = "kvrae" | "easykitchen" | "ainaa" | "slikoo" | "mine" | "beadsleads";
+export type AppId = "kvrae" | "hisn" | "easykitchen" | "ainaa" | "slikoo" | "mine" | "beadsleads";
 
 export interface RunApp {
     id: AppId;
@@ -37,6 +37,17 @@ export const APPS: RunApp[] = [
         description: "My portfolio, as an Android app",
         launchFile: "about",
         previewName: "MainActivity · dev.kvrae.portfolio",
+    },
+    {
+        id: "hisn",
+        name: "hisn-al-basar",
+        module: "hisn-al-basar",
+        pkg: "com.kvrae.hisn",
+        activity: ".MainActivity",
+        description: "Hisn Al-Basar: a calmer phone, checked on the phone",
+        launchFile: projectFile("Hisn Al-Basar"),
+        icon: "img/hisn/icon.webp",
+        previewName: "MainActivity · com.kvrae.hisn",
     },
     {
         id: "beadsleads",

@@ -16,6 +16,7 @@ Both modes are built from the same data in `src/data/*.json`.
 ## Features
 
 - **Apps you can run**: web rebuilds of my apps. You can pick any of them from the run menu.
+  - **Hisn Al-Basar**: a privacy-first app that keeps inappropriate images off the screen, in Arabic (right to left) or English. Detections are simulated.
   - **BeadsLeads**: my board game, against a bot that plays a solved position table or a friend.
   - **Easy Kitchen**: a recipe app.
   - **Slikoo**: an app for booking meals hosted by locals.
