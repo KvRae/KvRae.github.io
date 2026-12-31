@@ -1,5 +1,30 @@
 [
   {
+    "name": "Hisn Al-Basar",
+    "isNew": true,
+    "screenshots": [
+      "img/hisn/screens/1-home.webp",
+      "img/hisn/screens/2-cover.webp",
+      "img/hisn/screens/3-strict.webp"
+    ],
+    "description": "Privacy-first app for a calmer phone",
+    "summary": "Helps people keep inappropriate images off their own phone. It checks the screen with models that run on the phone, covers what it finds and goes back to the home screen. It has no internet permission, no ads and no account, so nothing on the screen can be sent. Protection starts with one switch, and each layer added makes a castle grow. Arabic first, with English. Version 1.0.0 is out as an APK, and Huawei AppGallery is next.",
+    "icon": "img/hisn/icon.webp",
+    "platform": "android",
+    "stack": [
+      "Kotlin",
+      "Jetpack Compose",
+      "Clean Architecture",
+      "On-device ML (LiteRT)",
+      "Accessibility Service",
+      "GitHub Actions"
+    ],
+    "link": "https://kvrae.tech/hisn-al-basar-website/en/",
+    "github": "https://github.com/KvRae/Hisn-Al-Basar",
+    "download": "https://github.com/KvRae/hisn-al-basar-website/releases/latest/download/Hisn-Al-Basar.apk",
+    "comingSoon": "Huawei AppGallery"
+  },
+  {
     "name": "BeadsLeads",
     "screenshots": [
       "img/beadsleads/screens/1-game.webp",
@@ -20,7 +45,7 @@
     ],
     "link": "https://kvrlabs.github.io/BeadsLeadsAndroid/",
     "github": "https://github.com/KVRLabs/BeadsLeadsAndroid",
-    "download": "https://github.com/KVRLabs/BeadsLeadsAndroid/releases/latest",
+    "download": "https://github.com/KVRLabs/BeadsLeadsAndroid/releases/latest/download/BeadsLeads.apk",
     "playstore": "https://appgallery.huawei.com/app/C120296817"
   },
   {
@@ -45,7 +70,8 @@
     ],
     "link": "https://kvrae.github.io/EasyKitchenWebsite/",
     "github": "https://github.com/KvRae/Easy-Kitchen",
-    "playstore": "https://appgallery.huawei.com/#/app/C116762135"
+    "download": "https://github.com/KvRae/Easy-Kitchen-Compose/releases/latest",
+    "playstore": "https://appgallery.huawei.com/app/C116762135"
   },
   {
     "name": "Slikoo",

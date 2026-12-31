@@ -30,6 +30,7 @@ type Corner = "tl" | "tr" | "bl" | "br";
 /** Plain names for the title bar */
 const APP_NAMES: Record<AppId, string> = {
     kvrae: "My portfolio app",
+    hisn: "Hisn Al-Basar",
     beadsleads: "BeadsLeads",
     easykitchen: "Easy Kitchen",
     slikoo: "Slikoo",

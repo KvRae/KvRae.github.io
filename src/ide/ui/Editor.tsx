@@ -10,6 +10,7 @@ import type { AppId } from "../apps.ts";
 import EasyKitchenApp from "../apps/easykitchen/EasyKitchenApp.tsx";
 import AinaaApp from "../apps/ainaa/AinaaApp.tsx";
 import SlikooApp from "../apps/slikoo/SlikooApp.tsx";
+import HisnApp from "../apps/hisn/HisnApp.tsx";
 import MineApp from "../apps/mine/MineApp.tsx";
 import BeadsLeadsApp from "../apps/beadsleads/BeadsLeadsApp.tsx";
 import { APP_BY_ID, APPS } from "../apps.ts";
@@ -400,7 +401,9 @@ export function PreviewPane({ file, ctx, launchKey, device: chosen, runningApp, 
                     {stopped ? (
                         <IdleScreen device={device} onRunApp={onRunApp} />
                     ) : otherApp ? (
-                        runningApp === "ainaa" ? (
+                        runningApp === "hisn" ? (
+                            <HisnApp device={device} launchKey={launchKey} />
+                        ) : runningApp === "ainaa" ? (
                             <AinaaApp device={device} launchKey={launchKey} />
                         ) : runningApp === "slikoo" ? (
                             <SlikooApp device={device} launchKey={launchKey} />

@@ -13,6 +13,7 @@ import {
     MdLightMode,
     MdOpenInNew,
     MdPlayArrow,
+    MdSchedule,
     MdOutlineArchitecture,
     MdOutlineMail,
     MdOutlineRateReview,
@@ -39,6 +40,7 @@ import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import { AppIcon } from "../../components/ui.tsx";
 import { about, asset, countryCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../../utils/content.ts";
 import { useAvatarSwap } from "../../utils/useAvatarSwap.ts";
+import { useLatestApk } from "../../utils/latestApk.ts";
 import { APP_GROUPS, isAndroidProject, storeAppCount, PLATFORM_LABELS, type Project, projects, storeLabel, storeNote } from "../../utils/projects.ts";
 import useContactForm from "../../utils/useContactForm.ts";
 import { pascal } from "../tokens.ts";
@@ -298,6 +300,7 @@ function HomeAppCard({ project }: { project: Project }) {
             style={at(i)}
         >
             <span className="relative grid h-[60px] w-[60px] place-items-center">
+                {project.isNew && <span className="new-badge m3-label-sm absolute -right-9 top-0 z-10 rounded-full bg-primary px-1.5 py-0.5 text-on-primary">New</span>}
                 <Shape name={shapeAt(i)} className={`m3x-wiggle absolute inset-0 h-full w-full ${TONE_CLASS[toneAt(i)].fill}`} />
                 <span className="relative">
                     <AppIcon name={project.name} icon={project.icon} size="sm" />
@@ -521,6 +524,7 @@ export function AppDetailScreen({ project }: { project: Project }) {
     const shots = project.screenshots ?? [];
     // Apps with a web build can run on the emulator
     const runnable = runnableApp(project);
+    const apk = useLatestApk(project.download);
 
     return (
         <Screen title={project.name} variant="small" onBack={back}>
@@ -542,6 +546,7 @@ export function AppDetailScreen({ project }: { project: Project }) {
                     <span className="m3x-item mt-1 flex flex-wrap gap-1" style={at(3)}>
                         <span className="m3-label-sm rounded-full bg-surface-container-high px-2 py-0.5 text-on-surface-variant">{PLATFORM_LABELS[project.platform]}</span>
                         <span className="m3-label-sm rounded-full bg-secondary-container px-2 py-0.5 text-on-secondary-container">{project.client ? "Client app" : "Personal project"}</span>
+                        {project.isNew && <span className="new-badge m3-label-sm rounded-full bg-primary px-2 py-0.5 text-on-primary">New</span>}
                     </span>
                 </div>
             </div>
@@ -553,7 +558,7 @@ export function AppDetailScreen({ project }: { project: Project }) {
                     </Button>
                 )}
                 {project.download && (
-                    <Button variant={runnable ? "tonal" : "filled"} size={runnable ? "md" : "lg"} icon={MdDownload} href={project.download} className="w-full">
+                    <Button variant={runnable ? "tonal" : "filled"} size={runnable ? "md" : "lg"} icon={MdDownload} href={apk} className="w-full">
                         Download APK
                     </Button>
                 )}
@@ -561,6 +566,11 @@ export function AppDetailScreen({ project }: { project: Project }) {
                     <Button variant={runnable ? "tonal" : "filled"} size={runnable ? "md" : "lg"} icon={MdShop} href={project.playstore} className="w-full">
                         {storeLabel(project.playstore).replace(/^Get it on /, project.storeNote ? "" : "Install from ") + storeNote(project)}
                     </Button>
+                )}
+                {project.comingSoon && (
+                    <p className="m3-label-lg flex items-center justify-center gap-1.5 rounded-full border border-dashed border-outline px-3 py-2 text-on-surface-variant">
+                        <MdSchedule size={15} aria-hidden /> Coming soon to {project.comingSoon}
+                    </p>
                 )}
                 {(project.github || project.link) && (
                     <ButtonGroup>

@@ -125,7 +125,7 @@ export function seo() {
             <h3>${esc(p.name)}: ${esc(p.description)}</h3>
             <p>${esc(owner(p))}</p>
             <p>${esc(p.summary)}</p>
-            <p>${[p.playstore && link(p.playstore, storePage(p)), p.download && link(p.download, "Download APK"), p.link && link(p.link, "Website"), p.github && link(p.github, "Source code")].filter(Boolean).join(" · ")}</p>
+            <p>${[p.playstore && link(p.playstore, storePage(p)), p.download && link(p.download, "Download APK"), p.comingSoon && esc(`Coming soon to ${p.comingSoon}`), p.link && link(p.link, "Website"), p.github && link(p.github, "Source code")].filter(Boolean).join(" · ")}</p>
             ${p.stack ? `<p>Technologies: ${p.stack.map(esc).join(", ")}</p>` : ""}
           </article>`
               )
@@ -149,7 +149,7 @@ export function seo() {
     // llms-full.txt carries the whole profile, so one fetch answers "who is this candidate?".
     const md = (t = "") => String(t).replace(/\s+/g, " ").trim();
     const projectLinks = (p) =>
-        [p.playstore && `[${storePage(p)}](${p.playstore})`, p.download && `[Download APK](${p.download})`, p.link && `[Website](${p.link})`, p.github && `[Source code](${p.github})`].filter(Boolean).join(" · ");
+        [p.playstore && `[${storePage(p)}](${p.playstore})`, p.download && `[Download APK](${p.download})`, p.comingSoon && `Coming soon to ${p.comingSoon}`, p.link && `[Website](${p.link})`, p.github && `[Source code](${p.github})`].filter(Boolean).join(" · ");
     const intro = `# ${name} (${about.alias})
 
 > ${md(profile.headline)}. Based in ${about.location}. ${md(profile.openTo)}

@@ -11,6 +11,7 @@ import {
     MdArrowForward,
     MdCode,
     MdPlayArrow,
+    MdSchedule,
     MdPlayCircle,
     MdDarkMode,
     MdDownload,
@@ -55,6 +56,7 @@ import { FaGithub, FaLinkedin, FaMedium } from "react-icons/fa6";
 import type { IconType } from "react-icons";
 import { AppIcon } from "../components/ui.tsx";
 import { about, asset, countryCount, resumeFileName, resumeUrl, currentRole, experience, profile, testimonials, yearsOfExperience } from "../utils/content.ts";
+import { useLatestApk } from "../utils/latestApk.ts";
 import { APP_GROUPS, isAndroidProject, ownerLabel, PLATFORM_LABELS, projects, storeAppCount, storeLabel, storeNote } from "../utils/projects.ts";
 import { pascal } from "../ide/tokens.ts";
 import { APPS, type AppId } from "../ide/apps.ts";
@@ -502,6 +504,11 @@ function Skills() {
     );
 }
 
+/** Downloads the newest APK */
+function DownloadApk({ url }: { url: string }) {
+    return <M3Button icon={MdDownload} href={useLatestApk(url)}>Download APK</M3Button>;
+}
+
 function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "onTryApp">) {
     return (
         <Section id="apps" title="Android apps I've built" subtitle="My own apps and apps I built for clients. Most can be tried right here, on a virtual phone in your browser.">
@@ -541,6 +548,7 @@ function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "on
                                     <span className="inline-flex h-6 items-center rounded-full bg-tertiary-container px-2.5 text-xs font-semibold text-on-tertiary-container">
                                         {PLATFORM_LABELS[app.platform]}
                                     </span>
+                                    {app.isNew && <span className="new-badge inline-flex h-6 items-center rounded-full bg-primary px-2.5 text-xs font-bold text-on-primary">New</span>}
                                     {/* The company a client app was built for (the group heading already says which kind it is) */}
                                     {app.client && (
                                         <span className="inline-flex h-6 items-center rounded-full bg-secondary-container px-2.5 text-xs font-semibold text-on-secondary-container">
@@ -554,8 +562,14 @@ function Apps({ onOpenInIde, onTryApp }: Pick<OverviewProps, "onOpenInIde" | "on
                         <p className="mt-1 flex-1 text-sm leading-6 text-on-surface-variant">{app.summary}</p>
                         <div className="mt-4 flex flex-wrap gap-2">{app.stack.map((s) => <Chip key={s}>{s}</Chip>)}</div>
                         <div className="mt-5 flex flex-wrap items-center gap-2">
-                            {app.download && <M3Button icon={MdDownload} href={app.download}>Download APK</M3Button>}
+                            {app.download && <DownloadApk url={app.download} />}
                             {app.playstore && <M3Button variant={app.download ? "tonal" : undefined} icon={MdShop} href={app.playstore}>{storeLabel(app.playstore).replace(/^Get it on /, "") + storeNote(app)}</M3Button>}
+                            {/* Not a button: there is nothing to open yet */}
+                            {app.comingSoon && (
+                                <span className="inline-flex h-10 items-center gap-2 rounded-full border border-dashed border-outline pl-4 pr-5 text-sm font-medium text-on-surface-variant">
+                                    <MdSchedule size={18} aria-hidden /> Coming soon to {app.comingSoon}
+                                </span>
+                            )}
                             {app.link && <M3Button variant="tonal" icon={MdOpenInNew} href={app.link}>Website</M3Button>}
                             {!demo && (
                                 <M3Button variant="outlined" icon={MdCode} onClick={() => onOpenInIde(`project-${pascal(app.name)}`)}>See how it's built</M3Button>
